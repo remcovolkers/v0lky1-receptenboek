@@ -1,0 +1,169 @@
+{
+  "id": "eenpansgerecht-rookworst-rijst",
+  "titel": "Eenpansgerecht met Rookworst, Rijst en Groenten",
+  "categorie": "Pasta, Rijst & Noedels",
+  "effort": "Gemiddeld",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 45 minuten",
+  "extraKostenSchatting": 8.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 350,
+          "unit": "gram",
+          "name": "stevige rookworst",
+          "note": "bijv. Gelderse of ambachtelijke rookworst, in plakjes",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 1,
+          "unit": null,
+          "name": "ui",
+          "note": "gesnipperd",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "rode paprika",
+          "note": "in kleine blokjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "stengels bleekselderij",
+          "note": "in kleine blokjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 3,
+          "unit": null,
+          "name": "teentjes knoflook",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 250,
+          "unit": "gram",
+          "name": "langkorrelige witte rijst",
+          "note": "bijv. pandan of basmati",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 400,
+          "unit": "gram",
+          "name": "boterbonen of witte bonen",
+          "note": "uit blik, afgespoeld",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1000,
+          "unit": "ml",
+          "name": "kippenbouillon",
+          "note": "warm, van bouillonblokjes",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "gerookt paprikapoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "gedroogde tijm",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "laurierblaadjes",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Olijfolie of boter om te bakken",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zout en versgemalen zwarte peper",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote gietijzeren pan met goed sluitende deksel",
+    "Snijplank, koksmes en spatel of houten lepel",
+    "Zeef voor rijst en bonen"
+  ],
+  "miseEnPlace": [
+    "Snijd de rookworst in plakjes van een halve centimeter dik.",
+    "Snipper de ui, snijd de paprika en bleekselderij in gelijke kleine blokjes en hak de knoflook fijn.",
+    "Spoel de rijst in een zeef tot het water helder is; spoel de bonen af en laat beide uitlekken.",
+    "Los de kippenbouillonblokjes op in warm water zodat de bouillon klaarstaat."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Rookworst krokant aanbakken",
+      "tekst": "Verhit een klein scheutje olie of klontje boter in de gietijzeren pan op middelhoog vuur. Bak de plakjes worst in enkele minuten goudbruin en licht krokant. Schep op een bord en laat het smaakvolle bakvet in de pan."
+    },
+    {
+      "stap": 2,
+      "titel": "Groenten rustig zweten",
+      "tekst": "Draai het vuur naar de laagste stand zodat de hete pan iets bedaart. Voeg ui, rode paprika en bleekselderij toe en laat 5 tot 8 minuten zacht en glazig fruiten zonder te bruinen."
+    },
+    {
+      "stap": 3,
+      "titel": "Smaakmakers en worst terug",
+      "tekst": "Voeg de knoflook, gedroogde tijm, gerookt paprikapoeder en laurierblaadjes toe en bak een minuut geurig mee zonder te verbranden. Doe de gebakken worst weer terug in de pan."
+    },
+    {
+      "stap": 4,
+      "titel": "Rijst garen in de bouillon",
+      "tekst": "Schep de gewassen rijst goed door het mengsel zodat elke korrel bedekt is, giet de kippenbouillon erbij en breng tegen de kook aan. Stoof met de deksel op de pan 15 tot 20 minuten op heel laag vuur gaar."
+    },
+    {
+      "stap": 5,
+      "titel": "Bonen doorwarmen en afronden",
+      "tekst": "Roer de uitgelekte bonen erdoor en laat met de deksel op de pan nog 5 minuten rusten op gedoofd vuur. Verwijder de laurierblaadjes en breng op smaak met zout en zwarte peper."
+    }
+  ]
+}

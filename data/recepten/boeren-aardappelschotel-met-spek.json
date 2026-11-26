@@ -1,0 +1,126 @@
+{
+  "id": "boeren-aardappelschotel-met-spek",
+  "titel": "Eenpans Boeren-Aardappelschotel met Spek en Groente",
+  "categorie": "Doordeweeks & Snel",
+  "effort": "Laag",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 2,
+  "bereidingstijd": "ca. 25 minuten",
+  "extraKostenSchatting": 7.5,
+  "aanbevolenErbij": {
+    "label": "Ook beenham uit de oven erbij?",
+    "receptIds": ["honing-mosterd-glaze"]
+  },
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 150,
+          "unit": "gram",
+          "name": "gerookte spekreepjes",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 450,
+          "unit": "gram",
+          "name": "voorgekookte aardappelblokjes of krieltjes",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "rode paprika",
+          "note": "in blokjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "prei",
+          "note": "goed gewassen, in halve ringen",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 250,
+          "unit": "gram",
+          "name": "kastanjechampignons",
+          "note": "in kwarten",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": null,
+          "name": "teentje knoflook",
+          "note": "optioneel, fijngehakt",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "paprikapoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zwarte peper (en evt. zout naar smaak)",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote koekenpan of wok",
+    "Snijplank, koksmes en spatel"
+  ],
+  "miseEnPlace": [
+    "Snijd de rode paprika in blokjes en de champignons in kwarten.",
+    "Snijd de prei in halve ringen en was grondig in een vergiet.",
+    "Hak optioneel de knoflook fijn en zet de aardappelblokjes en spekreepjes klaar."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Spekreepjes uitbakken",
+      "tekst": "Zet de ruime koekenpan op middelhoog vuur en bak de spekreepjes zonder extra vet krokant; het uitgebakken spekvet geeft straks alle smaak."
+    },
+    {
+      "stap": 2,
+      "titel": "Aardappeltjes goudbruin bakken",
+      "tekst": "Voeg de voorgekookte aardappelblokjes toe aan het spekvet en bak in 8 tot 10 minuten onder regelmatig omscheppen mooi goudbruin."
+    },
+    {
+      "stap": 3,
+      "titel": "Groenten meebakken",
+      "tekst": "Voeg de prei, rode paprika, champignons en eventueel knoflook toe en bak 5 tot 7 minuten mee tot de groenten zacht en licht geslonken zijn."
+    },
+    {
+      "stap": 4,
+      "titel": "Kruiden en proeven",
+      "tekst": "Bestrooi met het paprikapoeder en royale versgemalen zwarte peper, schep om en proef of er naast het zoute spek nog extra zout nodig is."
+    }
+  ]
+}

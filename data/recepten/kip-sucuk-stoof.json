@@ -1,0 +1,180 @@
+{
+  "id": "kip-sucuk-stoof",
+  "titel": "Één-Pan Wonder (Kip & Sucuk Stoof)",
+  "categorie": "Stoof, Oven & Comfort",
+  "effort": "Gemiddeld",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 45 minuten",
+  "extraKostenSchatting": 16.0,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 300,
+          "unit": "gram",
+          "name": "kipdijfilet blokjes",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 200,
+          "unit": "gram",
+          "name": "sucuk",
+          "note": "in halve maantjes of blokjes",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 1,
+          "unit": null,
+          "name": "ui",
+          "note": "gewoon of rood, fijngesneden",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 3,
+          "unit": null,
+          "name": "teentjes knoflook",
+          "note": "grof gehakt",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 400,
+          "unit": "gram",
+          "name": "stevige groenten",
+          "note": "bijv. paprika en courgette, in grove stukken",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 250,
+          "unit": "gram",
+          "name": "groene groenten",
+          "note": "bijv. broccolini, asperges of sperziebonen",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Verse harde kruiden (rozemarijn en/of tijm)",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Verse zachte kruiden (basilicum of spinazie)",
+          "note": "handje voor het afronden",
+          "scalable": false,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 800,
+          "unit": "gram",
+          "name": "gepelde tomaten of tomatenblokjes",
+          "note": "groot blik",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 400,
+          "unit": "gram",
+          "name": "boterbonen of cannellinibonen",
+          "note": "uit blik, afgespoeld",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "gemalen komijn",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "gemalen koriander",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "gerookt paprikapoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Olijfolie",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zout en versgemalen zwarte peper",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote gietijzeren pan (Dutch oven) of ruime braadpan",
+    "Snijplank, koksmes en spatel of pollepel",
+    "Vergiet of zeefje"
+  ],
+  "miseEnPlace": [
+    "Snijd de ui fijn en hak de knoflook grof.",
+    "Snijd de stevige en groene groenten in grove, gelijke stukken.",
+    "Snijd de sucuk in hapklare halve maantjes of blokjes.",
+    "Spoel de bonen af in een vergiet en laat uitlekken."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Basis en vlees aanzetten",
+      "tekst": "Verhit een gulle scheut olijfolie in de grote pan op middelhoog tot hoog vuur. Fruit de ui met de harde kruiden en een snuf zout. Voeg de sucuk toe om het smaakvolle vet iets uit te bakken en bak daarna de kipdijblokjes met peper en zout rondom aan."
+    },
+    {
+      "stap": 2,
+      "titel": "Specerijen meebakken",
+      "tekst": "Zodra de kip wat kleur krijgt, voeg je de knoflook, komijn, koriander en het gerookte paprikapoeder toe. Schep goed door en bak kort geurig mee."
+    },
+    {
+      "stap": 3,
+      "titel": "Stevige groenten en tomaten stoven",
+      "tekst": "Voeg de stevige groenten en tomaten toe (spoel het blik om met een scheutje water en giet erbij). Breng aan de kook, zet op de laagste stand met deksel en laat 15 minuten rustig pruttelen."
+    },
+    {
+      "stap": 4,
+      "titel": "Groene groenten, bonen en serveren",
+      "tekst": "Haal de deksel van de pan, voeg de groene groenten en zachte kruiden toe en laat 5 minuten pruttelen tot beetgaar. Warm de uitgelekte bonen in de laatste minuut mee, proef op zout en peper en serveer in diepe borden."
+    }
+  ]
+}

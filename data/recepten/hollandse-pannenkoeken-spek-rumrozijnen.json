@@ -1,0 +1,131 @@
+{
+  "id": "hollandse-pannenkoeken-spek-rumrozijnen",
+  "titel": "Klassieke Hollandse Pannenkoeken (Spek & Rumrozijnen)",
+  "categorie": "Ontbijt, Lunch & Bakken",
+  "effort": "Gemiddeld",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 45 minuten",
+  "extraKostenSchatting": 7.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 200,
+          "unit": "gram",
+          "name": "ontbijtspek",
+          "note": "in plakjes",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 800,
+          "unit": "ml",
+          "name": "halfvolle lactosevrije melk",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 4,
+          "unit": "stuks",
+          "name": "eieren",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Roomboter om in te bakken",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 400,
+          "unit": "gram",
+          "name": "tarwebloem",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "vanillesuiker",
+          "note": "ca. 1 zakje",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 150,
+          "unit": "gram",
+          "name": "rozijnen",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Flinke scheut rum (of warm water)",
+          "note": "om de rozijnen in te wellen",
+          "scalable": false,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Snufje zout",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote beslagkom, garde (of handmixer) en soeplepel",
+    "Koekenpan en spatel",
+    "RVS kookpan met passend bord en deksel (warmhoud-methode) + klein schaaltje"
+  ],
+  "miseEnPlace": [
+    "Doe de rozijnen in een klein schaaltje, overgiet met rum (of warm water) tot ze net onder staan en laat minimaal 15 minuten wellen.",
+    "Weeg de tarwebloem af en zet de eieren, vanillesuiker en lactosevrije melk klaar.",
+    "Zet de RVS pan, het passende bord en de deksel alvast gereed voor het warmhouden."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Glad beslag kloppen en laten rusten",
+      "tekst": "Meng bloem, vanillesuiker en zout in een grote kom. Maak een kuiltje, breek de eieren erin en klop vanuit het midden los met een scheutje melk. Schenk al kloppend de rest van de melk erbij tot een glad beslag; laat optioneel 30 minuten rusten tegen scheuren."
+    },
+    {
+      "stap": 2,
+      "titel": "Warmhoud-pan opzetten",
+      "tekst": "Vul de RVS kookpan met een laag heet water (op heel laag pitje of aanrecht) en zet het bord erop met de deksel binnen handbereik. Giet de gewelde rozijnen af."
+    },
+    {
+      "stap": 3,
+      "titel": "Spek en pannenkoek bakken",
+      "tekst": "Smelt een klontje roomboter op middelhoog vuur, leg een paar plakjes ontbijtspek in de pan en bak heel kort aan. Giet een soeplepel beslag erover, draai de pan rond en strooi direct rumrozijnen over de nog natte bovenkant."
+    },
+    {
+      "stap": 4,
+      "titel": "Keren, stapelen en warmhouden",
+      "tekst": "Bak tot de bovenkant droog en de onderkant goudbruin is, keer om en bak de andere kant nog 1 tot 2 minuten. Stapel elke hete pannenkoek op het warme bord onder de deksel en bak door tot het beslag op is."
+    }
+  ]
+}

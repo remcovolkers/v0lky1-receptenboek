@@ -1,0 +1,68 @@
+{
+  "id": "honing-mosterd-glaze",
+  "titel": "Simpele Honing-Mosterd Glaze (voor Beenham)",
+  "categorie": "Bijgerechten, Sauzen & Basis",
+  "effort": "Laag",
+  "rol": "bijgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 5 minuten",
+  "extraKostenSchatting": 1.5,
+  "boodschappen": [
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "honing",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "grove mosterd",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "bruine basterdsuiker",
+          "note": "optioneel, voor extra karamelisatie",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Snufje versgemalen zwarte peper",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Klein kommetje",
+    "Kwastje of lepel"
+  ],
+  "miseEnPlace": [
+    "Zet honing, grove mosterd, bruine basterdsuiker en zwarte peper klaar bij een klein kommetje."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Glaze mengen",
+      "tekst": "Roer de honing, grove mosterd, bruine basterdsuiker en zwarte peper in een kommetje tot een glanzende, smeerbare glaze."
+    },
+    {
+      "stap": 2,
+      "titel": "Beenham insmeren en karamelliseren",
+      "tekst": "Haal je beenham 15 tot 20 minuten voor het einde van de baktijd uit de oven, bestrijk boven- en zijkanten royaal met de glaze en zet terug in de oven. Blijf erbij: door de honing en suiker kleurt de korst snel donker."
+    }
+  ]
+}

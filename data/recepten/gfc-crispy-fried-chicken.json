@@ -1,0 +1,196 @@
+{
+  "id": "gfc-crispy-fried-chicken",
+  "titel": "GFC (Homemade Crispy Fried Chicken)",
+  "categorie": "Vlees, Burgers & Streetfood",
+  "effort": "Hoog",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 3,
+  "bereidingstijd": "ca. 45 min (+ 2 uur marineren)",
+  "extraKostenSchatting": 13.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 600,
+          "unit": "gram",
+          "name": "kipdijfilet",
+          "note": "zonder vel/bot, in gelijke stukken",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 250,
+          "unit": "ml",
+          "name": "karnemelk",
+          "note": "om te marineren",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "ei",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Frituurolie (ca. 1 liter, 3–4 cm diep)",
+          "note": "arachide- of zonnebloemolie",
+          "scalable": false,
+          "inVoorraad": false
+        },
+        {
+          "amount": 200,
+          "unit": "gram",
+          "name": "tarwebloem",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 0.5,
+          "unit": "el",
+          "name": "Ve-Tsin (MSG)",
+          "note": "echt doen voor de smaak",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "witte peper",
+          "note": "flinke lepel — sleutel tot succes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "tl",
+          "name": "zout",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "tl",
+          "name": "paprikapoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "gedroogde tijm",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "gedroogde basilicum",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 0.5,
+          "unit": "tl",
+          "name": "gedroogde oregano",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "selderijzout",
+          "note": "of extra gewoon zout",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "zwarte peper",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "mosterdpoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "knoflookpoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 0.5,
+          "unit": "tl",
+          "name": "gemberpoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Gietijzeren braadpan (ca. 30 cm) + keukenthermometer",
+    "Oven met rooster + opvangbakplaat eronder",
+    "Brede paneerbak, mengkom, vork en keukentang"
+  ],
+  "miseEnPlace": [
+    "Snijd de kipdijfilets in gelijke, even dikke stukken en verwijder of vouw losse flapjes naar binnen.",
+    "Meng de karnemelk en het ei, leg de kip erin en marineer minimaal 2 uur (langer is beter) in de koelkast.",
+    "Verwarm de oven voor op 80°C (niet heter) met een rooster in het midden en een opvangbakplaat eronder.",
+    "Meng de bloem, Ve-Tsin en alle kruiden uit de blend goed door elkaar in een brede bak."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Extra crunchy paneren",
+      "tekst": "Druppel een klein beetje marinade in de bloemmix en roer los met een vork voor krokante klontjes. Haal de kip kort uitgelekt stuk voor stuk door de bloemmix, druk aan beide kanten stevig aan, schud overtollige bloem af en leg op een bord."
+    },
+    {
+      "stap": 2,
+      "titel": "Korst laten hechten",
+      "tekst": "Laat de gepaneerde kip 15 minuten rusten op het bord zodat de bloem licht plakkerig wordt — zo blijft de korst tijdens het frituren strak zitten."
+    },
+    {
+      "stap": 3,
+      "titel": "Frituren in batches op 175°C",
+      "tekst": "Verhit de frituurolie in de braadpan tot exact 175°C. Laat een kleine batch voorzichtig van je af in de olie zakken en bak 5 tot 6 minuten (halverwege keren) tot de kip diep goudbruin is en drijft."
+    },
+    {
+      "stap": 4,
+      "titel": "Krokant warmhouden en herhalen",
+      "tekst": "Leg gebakken kip direct met een tang op het ovenrooster (80°C; luchtcirculatie houdt de korst krokant). Laat de olie tussen elke batch eerst terug op 175°C komen voordat de volgende lading erin gaat."
+    }
+  ]
+}

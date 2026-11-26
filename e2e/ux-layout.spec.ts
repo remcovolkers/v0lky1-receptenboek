@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, Page, test } from '@playwright/test';
 
@@ -153,15 +155,23 @@ test('laptop-viewport (1280×768) toont geen horizontale overflow op kernroutes'
   }
 });
 
-test('A4-printkaart past op 1 enkele A4-pagina onder @media print (los én samengesteld)', async ({
+test('A4-printkaart past op 1 enkele A4-pagina onder @media print (alle recepten én samengesteld)', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'Print-layout controle op A4 desktop-breedte');
+  test.setTimeout(60_000);
+
+  const indexRaw = fs.readFileSync(
+    path.resolve(process.cwd(), 'data', 'recepten', 'index.json'),
+    'utf8'
+  );
+  const indexJson = JSON.parse(indexRaw) as { recepten: Array<{ id: string }> };
 
   const printCases = [
-    '/recept/sticky-korean-beef-noodles',
+    ...indexJson.recepten.map((r) => `/recept/${r.id}`),
     '/recept/hutspot?erbij=omas-gehaktballen',
     '/recept/hutspot?erbij=rookworst-met-stamppotjus',
+    '/recept/boeren-aardappelschotel-met-spek?erbij=honing-mosterd-glaze',
   ];
 
   await page.setViewportSize({ width: 794, height: 1123 });

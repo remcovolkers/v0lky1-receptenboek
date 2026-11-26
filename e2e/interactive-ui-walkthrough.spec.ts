@@ -219,11 +219,13 @@ test('zoeken op combinatie, rolfilter, lege staat en URL-behoud op overzicht', a
   await searchBox.fill('onbestaand-gerecht');
   await expect(page.getByRole('heading', { name: /geen recepten voor deze selectie/i })).toBeVisible();
   await page.getByRole('button', { name: /alle filters wissen/i }).click();
+  await expect(searchBox).toHaveValue('');
 
-  // Rolfilter "Erbij" toont gehaktballen & rookworst en verbergt hutspot
+  // Rolfilter "Erbij" toont bijgerechten en verbergt hoofdgerechten
   await page.getByRole('button', { name: /^erbij \(/i }).click();
   await expect(page.getByRole('heading', { name: /oma's sappige gehaktballen/i })).toBeVisible();
   await expect(page.getByRole('heading', { name: /gelderse rookworst/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /honing-mosterd glaze/i })).toBeVisible();
   await expect(page.getByRole('heading', { name: /klassieke smeuïge hutspot/i })).toBeHidden();
 
   await page.getByRole('button', { name: /filters wissen/i }).click();

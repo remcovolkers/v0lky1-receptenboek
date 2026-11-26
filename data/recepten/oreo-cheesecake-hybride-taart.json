@@ -1,0 +1,211 @@
+{
+  "id": "oreo-cheesecake-hybride-taart",
+  "titel": "Oreo Cheesecake Hybride Taart (26 cm)",
+  "categorie": "Ontbijt, Lunch & Bakken",
+  "effort": "Hoog",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 12,
+  "bereidingstijd": "ca. 45 min (+ 5 uur bakken & koelen)",
+  "extraKostenSchatting": 19.5,
+  "boodschappen": [
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 600,
+          "unit": "gram",
+          "name": "verse roomkaas (cheesecake)",
+          "note": "bijv. Philadelphia naturel, op kamertemperatuur",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 300,
+          "unit": "gram",
+          "name": "verse roomkaas (frosting)",
+          "note": "op kamertemperatuur",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 250,
+          "unit": "gram",
+          "name": "ongezouten roomboter",
+          "note": "zacht, op kamertemperatuur",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "eieren (cheesecake)",
+          "note": "op kamertemperatuur",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 3,
+          "unit": "stuks",
+          "name": "eieren (chocoladecake)",
+          "note": "op kamertemperatuur",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 120,
+          "unit": "ml",
+          "name": "karnemelk",
+          "note": "op kamertemperatuur",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 125,
+          "unit": "gram",
+          "name": "zure room",
+          "note": "op kamertemperatuur",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 300,
+          "unit": "gram",
+          "name": "Oreo-koekjes",
+          "note": "helft grof gehakt, helft fijngemalen",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 200,
+          "unit": "gram",
+          "name": "tarwebloem",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 60,
+          "unit": "gram",
+          "name": "donkere cacaopoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 200,
+          "unit": "gram",
+          "name": "fijne kristalsuiker (cheesecake)",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 250,
+          "unit": "gram",
+          "name": "fijne kristalsuiker (chocoladecake)",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 300,
+          "unit": "gram",
+          "name": "poedersuiker",
+          "note": "voor de frosting",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 120,
+          "unit": "ml",
+          "name": "zonnebloemolie",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 120,
+          "unit": "ml",
+          "name": "heet water",
+          "note": "uit de waterkoker",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "tl",
+          "name": "vanille-extract",
+          "note": "helft cheesecake, helft cake",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "bakpoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "baking soda",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Snufje zout",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "3 ronde springvormen (26 cm) + bakpapier & schaar",
+    "Stand- of handmixer, 2 beslagkommen, spatel & paletmes",
+    "Taartzaag (of gekarteld mes), plat pizzabord & stevige kom als verhoging"
+  ],
+  "miseEnPlace": [
+    "Haal roomkaas, roomboter, eieren, karnemelk en zure room ruim op tijd uit de koelkast (kamertemperatuur voorkomt klontjes).",
+    "Verwarm de oven voor op 175°C; vet de randen van de springvormen in, bekleed bodems met bakpapier en knip losse stroken bakpapier voor het pizzabord.",
+    "Hak de helft van de Oreo-koekjes grof (vulling) en maal de andere helft fijn (decoratie); kook alvast water."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Cheesecake-laag bakken en invriezen",
+      "tekst": "Mix de roomkaas en kristalsuiker voor de cheesecake glad. Mix één voor één de cheesecake-eieren erdoor, daarna kort de zure room en helft vanille, en spatel de grove Oreo's erdoor. Bak 35–40 minuten (midden mag nog wiebelen), koel volledig af en vries minimaal 2 uur in."
+    },
+    {
+      "stap": 2,
+      "titel": "Chocoladecakes bakken en recht snijden",
+      "tekst": "Meng bloem, cacao, cakesuiker, bakpoeder, baking soda en zout. Klop de cake-eieren, karnemelk, olie en rest vanille erdoor en roer als laatste het hete water erbij (dun beslag = smeuïge cake). Verdeel over de andere twee vormen, bak 15–20 minuten (satéprikker schoon), laat afkoelen en snijd bolle toppen recht."
+    },
+    {
+      "stap": 3,
+      "titel": "Roomkaas-frosting kloppen",
+      "tekst": "Klop de zachte roomboter in 5 minuten op hoge snelheid wit en luchtig. Mix de frosting-roomkaas heel kort (max. 1 minuut) erdoor en klop geleidelijk de poedersuiker erdoor tot een stevige, gladde frosting."
+    },
+    {
+      "stap": 4,
+      "titel": "Verhoogd stapelen en schoon afsmeren",
+      "tekst": "Zet het pizzabord op een omgekeerde kom en leg de bakpapierstroken overlappend in het midden. Stapel: chocoladecake, dunne frosting, (licht)bevroren cheesecake, frosting en de tweede cake ondersteboven. Smeer strak af met het paletmes."
+    },
+    {
+      "stap": 5,
+      "titel": "Oreo-kruimels en opstijven",
+      "tekst": "Druk de fijne Oreo-kruimels royaal tegen de zijkanten, trek de bakpapierstroken voorzichtig onder de taart weg voor een brandschoon bord en laat minimaal 1 uur opstijven in de koelkast."
+    }
+  ]
+}

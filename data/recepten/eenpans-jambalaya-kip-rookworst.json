@@ -1,0 +1,185 @@
+{
+  "id": "eenpans-jambalaya-kip-rookworst",
+  "titel": "Kruidige Eenpans-Jambalaya (Kip & Rookworst)",
+  "categorie": "Pasta, Rijst & Noedels",
+  "effort": "Gemiddeld",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 45 minuten",
+  "extraKostenSchatting": 12.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 300,
+          "unit": "gram",
+          "name": "kippendijfilet",
+          "note": "in hapklare blokjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 275,
+          "unit": "gram",
+          "name": "Gelderse rookworst",
+          "note": "ca. 1 worst, in plakjes",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 1,
+          "unit": null,
+          "name": "ui",
+          "note": "groot, gesnipperd",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "groene paprika",
+          "note": "in blokjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "stengels bleekselderij",
+          "note": "in dunne boogjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 3,
+          "unit": null,
+          "name": "teentjes knoflook",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "bosui",
+          "note": "in ringetjes voor garnering",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 300,
+          "unit": "gram",
+          "name": "langkorrelrijst",
+          "note": "ongekookt",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 400,
+          "unit": "gram",
+          "name": "tomatenblokjes",
+          "note": "uit blik",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 800,
+          "unit": "ml",
+          "name": "kippenbouillon",
+          "note": "warm, van bouillonblokjes",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "Cajun-kruiden",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "tl",
+          "name": "zoet paprikapoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "komijnpoeder (djinten)",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 0.5,
+          "unit": "tl",
+          "name": "cayennepeper",
+          "note": "naar smaak voor extra pit",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "bak- of olijfolie",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote braadpan of hapjespan met goed passend deksel",
+    "Snijplank, koksmes, spatel en extra bord",
+    "Vork voor het losroeren van de rijst"
+  ],
+  "miseEnPlace": [
+    "Snijd de kippendijfilet in hapklare blokjes en de rookworst in plakjes.",
+    "Snipper de ui, snijd groene paprika in blokjes, bleekselderij in dunne boogjes, bosui in ringetjes en hak de knoflook fijn.",
+    "Meng Cajun-kruiden, paprikapoeder, komijn en cayennepeper in een klein schaaltje.",
+    "Los de kippenbouillonblokjes op in kokend water zodat de warme bouillon klaarstaat."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Kip en rookworst aanbakken",
+      "tekst": "Verhit de olie in de braadpan op middelhoog vuur. Bak de kipblokjes goudbruin en schep op een bord. Bak in het achtergebleven vet de rookworst 3 tot 4 minuten mooi bruin en leg bij de kip."
+    },
+    {
+      "stap": 2,
+      "titel": "Heilige Drie-eenheid fruiten",
+      "tekst": "Fruit ui, groene paprika en bleekselderij in het achtergebleven smaakvolle bakvet 5 tot 7 minuten op middelhoog vuur tot ze zacht en glazig zijn."
+    },
+    {
+      "stap": 3,
+      "titel": "Kruiden en rijst aanzetten",
+      "tekst": "Voeg de knoflook en het kruidenmengsel toe en bak een minuut geurig mee. Roer daarna de ongekookte rijst erdoor tot elke korrel bedekt is met de kruidige olie."
+    },
+    {
+      "stap": 4,
+      "titel": "Ongestoord gaar stoven",
+      "tekst": "Voeg tomatenblokjes, warme bouillon, kip en rookworst toe, roer één keer door en breng aan de kook. Zet op de laagste stand met deksel en laat 20 tot 25 minuten zachtjes garen — til de deksel niet op en roer niet."
+    },
+    {
+      "stap": 5,
+      "titel": "Rusten, losroeren en serveren",
+      "tekst": "Haal de pan van het vuur en laat nog 5 minuten rusten met de deksel erop. Roer de rijst voorzichtig luchtig los met een vork en garneer met de ringetjes bosui."
+    }
+  ]
+}

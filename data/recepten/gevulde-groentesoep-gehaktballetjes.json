@@ -1,0 +1,99 @@
+{
+  "id": "gevulde-groentesoep-gehaktballetjes",
+  "titel": "Gevulde Groentesoep met Gehaktballetjes en Vermicelli",
+  "categorie": "Soepen & Maaltijdsalades",
+  "effort": "Gemiddeld",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 45 minuten",
+  "extraKostenSchatting": 6.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 300,
+          "unit": "gram",
+          "name": "gehakt",
+          "note": "runder- of half-om-half gehakt",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 400,
+          "unit": "gram",
+          "name": "soepgroente",
+          "note": "met o.a. prei, bloemkool en selderij",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 1500,
+          "unit": "ml",
+          "name": "runderbouillon",
+          "note": "van 2 tot 3 runderbouillonblokjes + water",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 75,
+          "unit": "gram",
+          "name": "vermicelli",
+          "note": "naar wens iets meer of minder",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Gehaktkruiden (of peper, zout en snuf nootmuskaat)",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote soeppan",
+    "Mengkom voor het gehakt",
+    "Houten lepel en waterkoker (optioneel)"
+  ],
+  "miseEnPlace": [
+    "Kruid het gehakt naar wens in een mengkom, kneed goed door en draai er met vochtige handen kleine gelijke soepballetjes van.",
+    "Breng eventueel het water in de waterkoker alvast aan de kook voor de bouillon.",
+    "Zet de bouillonblokjes, geopende zak soepgroente en afgewogen vermicelli klaar."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Bouillon opzetten",
+      "tekst": "Breng het water in de grote soeppan aan de kook en los de runderbouillonblokjes al roerend helemaal op."
+    },
+    {
+      "stap": 2,
+      "titel": "Groenten koken",
+      "tekst": "Voeg de soepgroente toe aan de zacht kokende bouillon, breng opnieuw tegen de kook aan en laat op middellaag vuur 10 minuten trekken."
+    },
+    {
+      "stap": 3,
+      "titel": "Gehaktballetjes garen",
+      "tekst": "Laat de gedraaide gehaktballetjes voorzichtig in de zacht kokende soep glijden, roer rustig los en laat 5 tot 8 minuten pruttelen tot de balletjes bovendrijven."
+    },
+    {
+      "stap": 4,
+      "titel": "Vermicelli koken en rusten",
+      "tekst": "Roer de vermicelli erdoor en kook op laag vuur 5 tot 10 minuten gaar. Zet het vuur uit, proef en breng op smaak met peper en zout, en laat 5 minuten met deksel rusten voor het serveren."
+    }
+  ]
+}

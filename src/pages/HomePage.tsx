@@ -84,6 +84,11 @@ export function HomePage() {
   const selectedEffort = parseEffort(searchParams.get('effort'));
   const selectedRole = parseRoleFilter(searchParams.get('rol'));
 
+  const latestParamsRef = useRef<URLSearchParams>(new URLSearchParams(searchParams));
+  useEffect(() => {
+    latestParamsRef.current = new URLSearchParams(searchParams);
+  }, [searchParams]);
+
   useEffect(() => {
     document.title = 'Receptenboek — Koken vanaf de basis';
   }, []);
@@ -110,18 +115,14 @@ export function HomePage() {
   }, []);
 
   const updateParam = (key: 'q' | 'cat' | 'effort' | 'rol', value: string) => {
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (!value || value === 'Alle') {
-          next.delete(key);
-        } else {
-          next.set(key, value);
-        }
-        return next;
-      },
-      { replace: true }
-    );
+    const next = new URLSearchParams(latestParamsRef.current);
+    if (!value || value === 'Alle') {
+      next.delete(key);
+    } else {
+      next.set(key, value);
+    }
+    latestParamsRef.current = next;
+    setSearchParams(next, { replace: true });
   };
 
   const categoryCounts = useMemo(() => {
@@ -171,7 +172,9 @@ export function HomePage() {
     selectedRole !== 'Alle';
 
   const resetFilters = () => {
-    setSearchParams({}, { replace: true });
+    const empty = new URLSearchParams();
+    latestParamsRef.current = empty;
+    setSearchParams(empty, { replace: true });
   };
 
   const currentSearch = searchParams.toString() ? `?${searchParams.toString()}` : '';

@@ -1,0 +1,150 @@
+{
+  "id": "kimchi-crunch-smashburgers",
+  "titel": "Kimchi Crunch Smashburgers",
+  "categorie": "Vlees, Burgers & Streetfood",
+  "effort": "Laag",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 30 minuten",
+  "extraKostenSchatting": 13.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 500,
+          "unit": "gram",
+          "name": "rundergehakt",
+          "note": "ca. 20% vet voor een krokante smash",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 150,
+          "unit": "gram",
+          "name": "kimchi",
+          "note": "iets uitgelekt en fijner gesneden",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "bosui",
+          "note": "in dunne ringetjes",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Bakkerij",
+      "items": [
+        {
+          "amount": 4,
+          "unit": "stuks",
+          "name": "witte bollen",
+          "note": "gehalveerd",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Roomboter om de bollen te besmeren",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 4,
+          "unit": "el",
+          "name": "mayonaise",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "tl",
+          "name": "gochujang",
+          "note": "Koreaanse chilipasta, naar pit",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Geroosterde sesamolie (paar druppels)",
+          "note": "sterk geconcentreerd, voorzichtig doseren",
+          "scalable": false,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zonnebloemolie om te bakken",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zout en versgemalen zwarte peper",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote gietijzeren pan of zware koekenpan",
+    "Zware brede spatel (en evt. pureestamper om te smashen)",
+    "Klein kommetje, snijplank, mes en stukjes bakpapier"
+  ],
+  "miseEnPlace": [
+    "Verdeel het rundergehakt in gelijke porties (één per bol), rol er losse ballen van zonder stevig te kneden en zet koud terug.",
+    "Snijd de witte bollen doormidden en besmeer de binnenkanten royaal met roomboter.",
+    "Snijd de bosui in dunne ringetjes en hak grote stukken uitgelekte kimchi iets fijner.",
+    "Meng de mayonaise, gochujang en enkele druppels sesamolie in een kommetje tot secret sauce."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Witte bollen krokant roosteren",
+      "tekst": "Verhit de droge koekenpan op middelhoog vuur en rooster de beboterde bollen met de snijkant naar beneden goudbruin en knapperig (zo worden ze niet sompig). Leg klaar om op te bouwen."
+    },
+    {
+      "stap": 2,
+      "titel": "Burgers loeiheet smashen",
+      "tekst": "Zet het vuur hoog, voeg een klein scheutje zonnebloemolie toe en leg het gehakt in de loeihete pan (bak in batches indien nodig). Druk met een stukje bakpapier en zware spatel direct stevig plat tot een dunne schijf en bestrooi royaal met zout en peper."
+    },
+    {
+      "stap": 3,
+      "titel": "Kimchi meebakken en draaien",
+      "tekst": "Leg de gesneden kimchi direct naast de burgers in de pan zodat ze warm wordt en licht karamelliseert. Laat de burgers 2 minuten ongestoord bakken tot de randjes knapperig zijn, schraap de korst netjes los, draai om en bak de andere kant nog een minuut."
+    },
+    {
+      "stap": 4,
+      "titel": "Opbouwen en direct serveren",
+      "tekst": "Besmeer onder- en bovenkant van de geroosterde bollen rijkelijk met de gochujang-sesamsaus. Beleg met de hete smashburger, warme kimchi en bosuiringetjes en serveer direct."
+    }
+  ]
+}

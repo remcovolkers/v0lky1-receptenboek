@@ -1,0 +1,162 @@
+{
+  "id": "aardappel-roast-met-varkenshaas",
+  "titel": "Aardappel Roast met Varkenshaas en Komkommersla",
+  "categorie": "Stoof, Oven & Comfort",
+  "effort": "Gemiddeld",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 2,
+  "bereidingstijd": "ca. 45 minuten",
+  "extraKostenSchatting": 11.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 350,
+          "unit": "gram",
+          "name": "varkenshaas",
+          "note": "ca. 1 hele varkenshaas",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 800,
+          "unit": "gram",
+          "name": "voorgekookte aardappelpartjes",
+          "note": "uit het koelvak",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "komkommer",
+          "note": "in dunne plakjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 0.5,
+          "unit": "stuks",
+          "name": "rode ui",
+          "note": "in flinterdunne halve ringen",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "verse dille",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 40,
+          "unit": "gram",
+          "name": "roomboter",
+          "note": "flinke klont om te arroseren",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "bloem of maïzena",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 5,
+          "unit": "el",
+          "name": "olijfolie",
+          "note": "voor de aardappels + scheutje voor het vlees",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 3,
+          "unit": "el",
+          "name": "witte natuurazijn",
+          "note": "of appelciderazijn",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "suiker of honing",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zout en versgemalen zwarte peper",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Knoflookpoeder of rozemarijn (optioneel)",
+          "note": "voor de aardappels",
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Oven + grote bakplaat met bakpapier",
+    "Grote mengkom, mandoline of kaasschaaf",
+    "Ruime koekenpan, vleestang, lepel en aluminiumfolie",
+    "Vleesthermometer (optioneel)"
+  ],
+  "miseEnPlace": [
+    "Verwarm de oven voor op 200°C en bekleed een bakplaat met bakpapier.",
+    "Dep de aardappelpartjes droog en schaaf de komkommer (ongeschild) in dunne plakjes.",
+    "Snijd de rode ui in flinterdunne halve ringen en hak de verse dille fijn.",
+    "Dep de varkenshaas droog en leg de aluminiumfolie alvast klaar."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Aardappels coaten en roosteren",
+      "tekst": "Schep de aardappelpartjes in de mengkom om met de bloem (of maïzena) tot elk partje een dun laagje heeft. Meng daarna met de olijfolie, zout, zwarte peper en optioneel knoflookpoeder of rozemarijn. Verdeel ruim over de bakplaat en rooster 30 tot 40 minuten goudbruin en krokant; schep halverwege om."
+    },
+    {
+      "stap": 2,
+      "titel": "Komkommersalade marineren",
+      "tekst": "Roer in een kom de azijn, suiker (of honing), dille, zout en peper los tot de suiker is opgelost. Schep de komkommerplakjes en rode ui erdoor en zet tot serveren in de koelkast."
+    },
+    {
+      "stap": 3,
+      "titel": "Varkenshaas aanbraden en arroseren",
+      "tekst": "Bestrooi de drooggedepte varkenshaas vlak voor het bakken royaal met zout en peper. Verhit de roomboter met een scheutje olijfolie op middelhoog vuur, schroei het vlees in 3 tot 4 minuten rondom goudbruin en lepel de hete boter er steeds overheen."
+    },
+    {
+      "stap": 4,
+      "titel": "Doorgaren, rusten en serveren",
+      "tekst": "Zet het vuur lager en gaar de varkenshaas nog 10 tot 12 minuten zachtjes door (of tot 60–63°C kerntemperatuur). Wikkel losjes in aluminiumfolie, laat 5 tot 8 minuten rusten, snijd in plakken en serveer met de krokante aardappels en koude komkommersla."
+    }
+  ]
+}

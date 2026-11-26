@@ -1,0 +1,123 @@
+{
+  "id": "klassieke-hollandse-kippensoep",
+  "titel": "Klassieke Hollandse Kippensoep (Rijkgevuld)",
+  "categorie": "Soepen & Maaltijdsalades",
+  "effort": "Gemiddeld",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 8,
+  "bereidingstijd": "ca. 2,5 uur (2 uur trekken)",
+  "extraKostenSchatting": 12.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 1200,
+          "unit": "gram",
+          "name": "kippenpoten",
+          "note": "ca. 4 grote poten",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 300,
+          "unit": "gram",
+          "name": "soepballetjes",
+          "note": "kant-en-klaar of zelf gedraaid van gehakt",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 600,
+          "unit": "gram",
+          "name": "soepgroenten",
+          "note": "kant-en-klare mix",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 3000,
+          "unit": "ml",
+          "name": "koud kraanwater",
+          "note": "voor de bouillon",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 5,
+          "unit": "stuks",
+          "name": "kippenbouillonblokjes",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "laurierblaadjes",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 4,
+          "unit": "stuks",
+          "name": "kruidnagels",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zout en versgemalen zwarte peper",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote soeppan (minimaal 5 liter)",
+    "Schuimspaan en schaal om kip te laten afkoelen",
+    "Snijplank en twee vorken om kip te plukken"
+  ],
+  "miseEnPlace": [
+    "Meet het koude water af en zet de grote soeppan klaar.",
+    "Leg de kippenbouillonblokjes, laurierblaadjes en kruidnagels bij elkaar klaar.",
+    "Zet een schaal en schuimspaan gereed voor het afschuimen en plukken."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Bouillon rustig trekken",
+      "tekst": "Doe de kippenpoten met het koude water, de bouillonblokjes, laurierblaadjes en kruidnagels in de soeppan. Breng rustig aan de kook, schep eventueel grijs schuim af voor heldere soep en laat op de laagste stand met schuine deksel 1,5 tot 2 uur trekken."
+    },
+    {
+      "stap": 2,
+      "titel": "Kip en specerijen uit de pan halen",
+      "tekst": "Til de kippenpoten met de schuimspaan uit de bouillon op een schaal om af te koelen. Vis de laurierblaadjes en kruidnagels uit de soep en gooi ze weg."
+    },
+    {
+      "stap": 3,
+      "titel": "Kippenvlees plukken",
+      "tekst": "Zodra de kip handelbaar is, pluk je het vlees met twee vorken (of je handen) in hapklare stukjes van de botten. Gooi vel, kraakbeen en botten weg en doe het vlees terug in de bouillon."
+    },
+    {
+      "stap": 4,
+      "titel": "Soepgroenten en balletjes garen",
+      "tekst": "Breng de soep opnieuw tegen de kook aan, voeg de soepgroenten en soepballetjes toe en kook 10 tot 15 minuten zachtjes door tot de groenten beetgaar zijn en de balletjes bovendrijven. Breng op smaak met peper en zout."
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+{
+  "id": "chicken-pot-pie-gietijzeren-pan",
+  "titel": "Chicken Pot Pie uit de Gietijzeren Pan",
+  "categorie": "Stoof, Oven & Comfort",
+  "effort": "Hoog",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 65 minuten",
+  "extraKostenSchatting": 14.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 600,
+          "unit": "gram",
+          "name": "kipdijfilet",
+          "note": "in blokjes",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 1,
+          "unit": null,
+          "name": "ui",
+          "note": "groot, gesnipperd",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "wortels",
+          "note": "in kleine blokjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "stengels bleekselderij",
+          "note": "in smalle boogjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": null,
+          "name": "teentjes knoflook",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "verse tijm",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "verse peterselie",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "rol vers quiche- en taartdeeg",
+          "note": "ca. 230 gram, of bladerdeeg",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 50,
+          "unit": "gram",
+          "name": "roomboter",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 100,
+          "unit": "ml",
+          "name": "slagroom",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "ei",
+          "note": "losgeklopt om te bestrijken",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 50,
+          "unit": "gram",
+          "name": "bloem",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 500,
+          "unit": "ml",
+          "name": "kippenbouillon",
+          "note": "warm, van bouillonblokje",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Olijfolie om te bakken",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zout en versgemalen zwarte peper",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Diepvries",
+      "items": [
+        {
+          "amount": 150,
+          "unit": "gram",
+          "name": "diepvries doperwten",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote ovenvaste gietijzeren pan",
+    "Snijplank, koksmes en houten lepel",
+    "Kwastje voor het eistrijksel"
+  ],
+  "miseEnPlace": [
+    "Verwarm de oven voor op 200°C.",
+    "Snijd de kipdijfilet in blokjes; snipper ui, snijd wortel in blokjes, bleekselderij in boogjes en hak knoflook en kruiden fijn.",
+    "Weeg roomboter, bloem, warme bouillon, slagroom en doperwten af en klop het ei los in een kommetje."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Kip goudbruin aanbakken",
+      "tekst": "Verhit een scheutje olijfolie in de gietijzeren pan op middelhoog vuur. Kruid de kipblokjes met zout en peper, bak ze in 5 tot 7 minuten rondom goudbruin en schep op een bord (aanbaksels in de pan laten)."
+    },
+    {
+      "stap": 2,
+      "titel": "Groenten fruiten en roux maken",
+      "tekst": "Draai het vuur iets lager, smelt de roomboter en fruit ui, wortel en bleekselderij 5 minuten tot glazig. Bak knoflook en verse tijm een minuut mee, strooi de bloem erover en bak al roerend 1 tot 2 minuten mee."
+    },
+    {
+      "stap": 3,
+      "titel": "Fluweelzachte ragout binden",
+      "tekst": "Giet al roerend in kleine scheutjes de warme kippenbouillon erbij zodat er geen klontjes ontstaan. Roer de slagroom erdoor en laat 3 tot 5 minuten zachtjes indikken."
+    },
+    {
+      "stap": 4,
+      "titel": "Vulling afmaken",
+      "tekst": "Roer de gebakken kip (inclusief vocht), doperwten en verse peterselie door de saus. Proef, breng royaal op smaak met peper en zout en haal de pan van het vuur."
+    },
+    {
+      "stap": 5,
+      "titel": "Deegkorst aanbrengen en afbakken",
+      "tekst": "Dek de hete pan af met het deeg, maak een paar kleine stoominkepingen in het midden en bestrijk royaal met het losgeklopte ei. Bak 20 tot 25 minuten in het midden van de oven goudbruin."
+    },
+    {
+      "stap": 6,
+      "titel": "Rusten en serveren",
+      "tekst": "Laat de Chicken Pot Pie na het bakken 5 tot 10 minuten rusten zodat de ragout iets opstijft, en serveer direct vanuit de gietijzeren pan."
+    }
+  ]
+}

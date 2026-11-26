@@ -43,6 +43,160 @@
       "basisPersonen": 4,
       "bereidingstijd": "ca. 20 minuten",
       "extraKostenSchatting": 8.5
+    },
+    {
+      "id": "boeren-aardappelschotel-met-spek",
+      "bestand": "boeren-aardappelschotel-met-spek.json",
+      "titel": "Eenpans Boeren-Aardappelschotel met Spek en Groente",
+      "categorie": "Doordeweeks & Snel",
+      "effort": "Laag",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 2,
+      "bereidingstijd": "ca. 25 minuten",
+      "extraKostenSchatting": 7.5
+    },
+    {
+      "id": "honing-mosterd-glaze",
+      "bestand": "honing-mosterd-glaze.json",
+      "titel": "Simpele Honing-Mosterd Glaze (voor Beenham)",
+      "categorie": "Bijgerechten, Sauzen & Basis",
+      "effort": "Laag",
+      "rol": "bijgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 5 minuten",
+      "extraKostenSchatting": 1.5
+    },
+    {
+      "id": "aardappel-roast-met-varkenshaas",
+      "bestand": "aardappel-roast-met-varkenshaas.json",
+      "titel": "Aardappel Roast met Varkenshaas en Komkommersla",
+      "categorie": "Stoof, Oven & Comfort",
+      "effort": "Gemiddeld",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 2,
+      "bereidingstijd": "ca. 45 minuten",
+      "extraKostenSchatting": 11.5
+    },
+    {
+      "id": "eenpansgerecht-rookworst-rijst",
+      "bestand": "eenpansgerecht-rookworst-rijst.json",
+      "titel": "Eenpansgerecht met Rookworst, Rijst en Groenten",
+      "categorie": "Pasta, Rijst & Noedels",
+      "effort": "Gemiddeld",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 45 minuten",
+      "extraKostenSchatting": 8.5
+    },
+    {
+      "id": "eenpans-jambalaya-kip-rookworst",
+      "bestand": "eenpans-jambalaya-kip-rookworst.json",
+      "titel": "Kruidige Eenpans-Jambalaya (Kip & Rookworst)",
+      "categorie": "Pasta, Rijst & Noedels",
+      "effort": "Gemiddeld",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 45 minuten",
+      "extraKostenSchatting": 12.5
+    },
+    {
+      "id": "kip-sucuk-stoof",
+      "bestand": "kip-sucuk-stoof.json",
+      "titel": "Één-Pan Wonder (Kip & Sucuk Stoof)",
+      "categorie": "Stoof, Oven & Comfort",
+      "effort": "Gemiddeld",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 45 minuten",
+      "extraKostenSchatting": 16.0
+    },
+    {
+      "id": "chicken-pot-pie-gietijzeren-pan",
+      "bestand": "chicken-pot-pie-gietijzeren-pan.json",
+      "titel": "Chicken Pot Pie uit de Gietijzeren Pan",
+      "categorie": "Stoof, Oven & Comfort",
+      "effort": "Hoog",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 65 minuten",
+      "extraKostenSchatting": 14.5
+    },
+    {
+      "id": "kimchi-crunch-smashburgers",
+      "bestand": "kimchi-crunch-smashburgers.json",
+      "titel": "Kimchi Crunch Smashburgers",
+      "categorie": "Vlees, Burgers & Streetfood",
+      "effort": "Laag",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 30 minuten",
+      "extraKostenSchatting": 13.5
+    },
+    {
+      "id": "aussie-chicken-parmy-roast-potatoes",
+      "bestand": "aussie-chicken-parmy-roast-potatoes.json",
+      "titel": "Aussie Pub Style Chicken Parmy met Roast Potatoes",
+      "categorie": "Vlees, Burgers & Streetfood",
+      "effort": "Hoog",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 3,
+      "bereidingstijd": "ca. 75 minuten",
+      "extraKostenSchatting": 18.5
+    },
+    {
+      "id": "gfc-crispy-fried-chicken",
+      "bestand": "gfc-crispy-fried-chicken.json",
+      "titel": "GFC (Homemade Crispy Fried Chicken)",
+      "categorie": "Vlees, Burgers & Streetfood",
+      "effort": "Hoog",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 3,
+      "bereidingstijd": "ca. 45 min (+ 2 uur marineren)",
+      "extraKostenSchatting": 13.5
+    },
+    {
+      "id": "gevulde-groentesoep-gehaktballetjes",
+      "bestand": "gevulde-groentesoep-gehaktballetjes.json",
+      "titel": "Gevulde Groentesoep met Gehaktballetjes en Vermicelli",
+      "categorie": "Soepen & Maaltijdsalades",
+      "effort": "Gemiddeld",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 45 minuten",
+      "extraKostenSchatting": 6.5
+    },
+    {
+      "id": "klassieke-hollandse-kippensoep",
+      "bestand": "klassieke-hollandse-kippensoep.json",
+      "titel": "Klassieke Hollandse Kippensoep (Rijkgevuld)",
+      "categorie": "Soepen & Maaltijdsalades",
+      "effort": "Gemiddeld",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 8,
+      "bereidingstijd": "ca. 2,5 uur (2 uur trekken)",
+      "extraKostenSchatting": 12.5
+    },
+    {
+      "id": "hollandse-pannenkoeken-spek-rumrozijnen",
+      "bestand": "hollandse-pannenkoeken-spek-rumrozijnen.json",
+      "titel": "Klassieke Hollandse Pannenkoeken (Spek & Rumrozijnen)",
+      "categorie": "Ontbijt, Lunch & Bakken",
+      "effort": "Gemiddeld",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 45 minuten",
+      "extraKostenSchatting": 7.5
+    },
+    {
+      "id": "oreo-cheesecake-hybride-taart",
+      "bestand": "oreo-cheesecake-hybride-taart.json",
+      "titel": "Oreo Cheesecake Hybride Taart (26 cm)",
+      "categorie": "Ontbijt, Lunch & Bakken",
+      "effort": "Hoog",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 12,
+      "bereidingstijd": "ca. 45 min (+ 5 uur bakken & koelen)",
+      "extraKostenSchatting": 19.5
     }
   ]
 }
