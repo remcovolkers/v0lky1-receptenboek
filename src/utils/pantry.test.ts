@@ -142,7 +142,7 @@ describe('interactieve voorraadkast (pantry.ts)', () => {
     expect(waterRes.pantryIds).toEqual([]);
   });
 
-  it('behoudt bij standaard 22 voorraadproducten exact de recept extraKostenSchatting op alle 18 recepten', () => {
+  it('behoudt bij standaard 22 voorraadproducten exact de recept extraKostenSchatting op alle recepten', () => {
     for (const recipe of allRecipes) {
       const summary = calculateDynamicMealCost([recipe], catalog, defaultActiveIds);
       expect(summary.estimatedCost, `Kosten-drift op ${recipe.id}`).toBe(

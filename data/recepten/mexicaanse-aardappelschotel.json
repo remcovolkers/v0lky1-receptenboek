@@ -1,0 +1,150 @@
+{
+  "id": "mexicaanse-aardappelschotel",
+  "titel": "Mexicaanse Aardappelschotel met Gehakt",
+  "categorie": "Doordeweeks & Snel",
+  "effort": "Laag",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 25 minuten",
+  "extraKostenSchatting": 17.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 500,
+          "unit": "gram",
+          "name": "rundergehakt",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 700,
+          "unit": "gram",
+          "name": "voorgekookte aardappelblokjes of krieltjes",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 400,
+          "unit": "gram",
+          "name": "Mexicaanse groentemix",
+          "note": "paprika, maïs, courgette en ui",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": null,
+          "name": "teentjes knoflook",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "bosui",
+          "note": "in ringetjes, voor garnering",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 125,
+          "unit": "gram",
+          "name": "geraspte kaas",
+          "note": "cheddar of jong belegen",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 100,
+          "unit": "ml",
+          "name": "zure room",
+          "note": "of crème fraîche, voor erbij",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 400,
+          "unit": "gram",
+          "name": "tomatenblokjes",
+          "note": "uit blik",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "Mexicaanse kruiden",
+          "note": "of mix van komijn, paprikapoeder, oregano en chili",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Olie om te bakken",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Peper en zout naar smaak",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote hapjespan of wok met deksel",
+    "Snijplank, koksmes en spatel"
+  ],
+  "miseEnPlace": [
+    "Hak de knoflook fijn en snijd de bosui in dunne ringetjes.",
+    "Zet aardappelblokjes, gehakt, Mexicaanse groentemix, kruiden, tomatenblokjes, kaas en zure room klaar."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Aardappels krokant bakken",
+      "tekst": "Verhit olie in de grote hapjespan op middelhoog tot hoog vuur en bak de aardappelblokjes in 8 tot 10 minuten goudbruin en gaar; schep tijdelijk op een bord."
+    },
+    {
+      "stap": 2,
+      "titel": "Gehakt kruidig rullen",
+      "tekst": "Bak het rundergehakt in dezelfde pan op hoog vuur rul en bruin. Voeg de knoflook en Mexicaanse kruiden toe en bak kort mee tot de specerijen geuren."
+    },
+    {
+      "stap": 3,
+      "titel": "Groentemix en tomaten erbij",
+      "tekst": "Schep de Mexicaanse groentemix door het gehakt en wok 3 tot 4 minuten mee. Giet de tomatenblokjes erbij, schep de gebakken aardappels terug in de pan en laat 5 minuten zachtjes pruttelen."
+    },
+    {
+      "stap": 4,
+      "titel": "Kaas laten smelten en serveren",
+      "tekst": "Proef en breng op smaak met peper en zout. Strooi de geraspte kaas over de pan, leg het deksel er 2 minuten op tot de kaas smelt en garneer met bosui en lepels zure room."
+    }
+  ]
+}

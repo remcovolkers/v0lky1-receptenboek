@@ -1,0 +1,139 @@
+{
+  "id": "oven-lunch-frittata",
+  "titel": "Lunch-Frittata uit de Oven met Spinazie & Paprika",
+  "categorie": "Ontbijt, Lunch & Bakken",
+  "effort": "Laag",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 30 minuten",
+  "extraKostenSchatting": 5.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 150,
+          "unit": "gram",
+          "name": "verse spinazie",
+          "note": "gewassen",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "rode paprika",
+          "note": "in kleine blokjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": null,
+          "name": "ui",
+          "note": "gesnipperd",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": null,
+          "name": "teentjes knoflook",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 8,
+          "unit": "stuks",
+          "name": "eieren",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 100,
+          "unit": "ml",
+          "name": "melk",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 100,
+          "unit": "gram",
+          "name": "geraspte kaas",
+          "note": "jong belegen of feta",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "Italiaanse kruiden",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Olijfolie om te bakken",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Peper en zout naar smaak",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Ovenvaste (gietijzeren) koekenpan of ovenschaal",
+    "Mengkom en garde",
+    "Snijplank en koksmes"
+  ],
+  "miseEnPlace": [
+    "Verwarm de oven voor op 180°C.",
+    "Snipper de ui, snijd de paprika in blokjes en hak de knoflook fijn.",
+    "Klop de eieren in een kom los met de melk, Italiaanse kruiden, de helft van de kaas, peper en zout."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Groenten kort aanbakken",
+      "tekst": "Verhit olijfolie in de ovenvaste pan op middelhoog vuur. Fruit ui en rode paprika 4 tot 5 minuten tot zachter; bak de knoflook een minuut mee."
+    },
+    {
+      "stap": 2,
+      "titel": "Spinazie laten slinken",
+      "tekst": "Voeg de verse spinazie handje voor handje toe en bak kort om tot alle blaadjes net geslonken zijn en overtollig vocht verdampt is."
+    },
+    {
+      "stap": 3,
+      "titel": "Eimengsel toevoegen",
+      "tekst": "Verdeel de groenten gelijkmatig over de pan (of schep over in een ingevette ovenschaal). Giet het eimengsel erover en strooi de rest van de kaas bovenop."
+    },
+    {
+      "stap": 4,
+      "titel": "Goudbruin afbakken en portioneren",
+      "tekst": "Bak de frittata 18 tot 22 minuten in de oven tot het midden net gestold en de bovenkant goudbruin is. Laat 5 minuten rusten en snijd in punten — zowel warm als koud ideaal als lunch."
+    }
+  ]
+}

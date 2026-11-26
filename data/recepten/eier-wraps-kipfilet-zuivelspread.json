@@ -1,0 +1,135 @@
+{
+  "id": "eier-wraps-kipfilet-zuivelspread",
+  "titel": "Snelle Eier-Wraps met Kipfilet en Zuivelspread",
+  "categorie": "Ontbijt, Lunch & Bakken",
+  "effort": "Laag",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 2,
+  "bereidingstijd": "ca. 15 minuten",
+  "extraKostenSchatting": 8.75,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 150,
+          "unit": "gram",
+          "name": "gerookte kipfilet",
+          "note": "of gegrilde kipfilet in plakjes",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 50,
+          "unit": "gram",
+          "name": "rucola",
+          "note": "of gemengde sla",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 0.5,
+          "unit": "stuks",
+          "name": "komkommer",
+          "note": "in dunne reepjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "bosui",
+          "note": "of verse bieslook, fijn gesneden",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 4,
+          "unit": "stuks",
+          "name": "eieren",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "melk",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 75,
+          "unit": "gram",
+          "name": "zuivelspread",
+          "note": "naturel of met tuinkruiden",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Olie of boter om te bakken",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Peper en zout naar smaak",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Koekenpan met antiaanbaklaag (ca. 24 cm)",
+    "Kommetje, garde en platte spatel",
+    "Snijplank en mes"
+  ],
+  "miseEnPlace": [
+    "Snijd de komkommer in dunne reepjes en de bosui in fijne ringetjes.",
+    "Klop de eieren in een kommetje los met de melk, de helft van de bosui, peper en een snuf zout."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Dunne eier-wraps bakken",
+      "tekst": "Verhit een klein beetje olie of boter in de koekenpan op middelhoog vuur. Bak per persoon een dunne, gelijkmatige omelet-wrap in 2 minuten per kant tot hij stevig en licht goudgeel is."
+    },
+    {
+      "stap": 2,
+      "titel": "Kort laten uitdampen",
+      "tekst": "Schuif de eier-wraps op borden en laat ze een minuutje uitdampen zodat de zuivelspread straks niet direct wegsmelt."
+    },
+    {
+      "stap": 3,
+      "titel": "Besmeren en beleggen",
+      "tekst": "Besmeer elke eier-wrap royaal met zuivelspread. Verdeel de plakjes gerookte kipfilet, rucola, komkommerreepjes en de rest van de bosui over het midden."
+    },
+    {
+      "stap": 4,
+      "titel": "Strak oprollen en serveren",
+      "tekst": "Rol de eier-wraps strak op, snijd schuin doormidden en serveer direct (of wikkel in bakpapier om mee te nemen)."
+    }
+  ]
+}

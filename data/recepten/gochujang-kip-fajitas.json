@@ -1,0 +1,189 @@
+{
+  "id": "gochujang-kip-fajitas",
+  "titel": "Mexicaans-Koreaanse Fajita's met Gochujang-Kip",
+  "categorie": "Doordeweeks & Snel",
+  "effort": "Laag",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 25 minuten",
+  "extraKostenSchatting": 22.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 500,
+          "unit": "gram",
+          "name": "kipdijfilet",
+          "note": "of kipfilet, in smalle repen",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "rode paprika",
+          "note": "of geel en rood gemixt, in repen",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "rode ui",
+          "note": "in halve ringen",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": null,
+          "name": "teentjes knoflook",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 3,
+          "unit": "stuks",
+          "name": "bosui",
+          "note": "in ringetjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "limoen",
+          "note": "sap voor de marinade en partjes voor erbij",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Bakkerij",
+      "items": [
+        {
+          "amount": 8,
+          "unit": "stuks",
+          "name": "tortillawraps",
+          "note": "medium",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 125,
+          "unit": "ml",
+          "name": "zure room",
+          "note": "voor erbij",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "gochujang",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "sojasaus",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "honing",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "sesamolie",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "gemalen komijn",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Olie om te bakken",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Peper en zout naar smaak",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote koekenpan, wok of gietijzeren pan",
+    "Mengkom, snijplank en koksmes",
+    "Tang of spatel"
+  ],
+  "miseEnPlace": [
+    "Snijd de kip in smalle repen, de paprika in repen, rode ui in halve ringen, bosui in ringetjes en hak de knoflook fijn.",
+    "Halveer de limoen (bewaar een helft in partjes om te serveren) en roer in een kom gochujang, sojasaus, honing, sesamolie, komijn, knoflook en limoensap tot een marinade.",
+    "Hussel de kiprepen door de marinade zodat alles goed bedekt is."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Groenten schroeien",
+      "tekst": "Verhit olie in de grote pan op hoog vuur. Bak paprika en rode ui met een snuf zout in 4 tot 5 minuten licht geblakerd maar nog knapperig; schep op een bord."
+    },
+    {
+      "stap": 2,
+      "titel": "Gochujang-kip bakken",
+      "tekst": "Bak de gemarineerde kiprepen in dezelfde hete pan in 5 tot 6 minuten rondom gaar en licht gekaramelliseerd door de honing en gochujang."
+    },
+    {
+      "stap": 3,
+      "titel": "Samenvoegen en wraps opwarmen",
+      "tekst": "Verwarm de tortillawraps kort in een droge koekenpan of magnetron. Schep de gebakken paprika en rode ui terug bij de kip en hussel alles een minuut door de kleverige saus."
+    },
+    {
+      "stap": 4,
+      "titel": "Serveren aan tafel",
+      "tekst": "Garneer de pan royaal met bosui en zet direct op tafel met warme wraps, zure room en partjes limoen."
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "id": "chewy-chocolate-chip-cookies",
+  "titel": "Chewy Chocolate Chip Cookies",
+  "categorie": "Ontbijt, Lunch & Bakken",
+  "effort": "Gemiddeld",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 12,
+  "bereidingstijd": "ca. 35 minuten",
+  "extraKostenSchatting": 9.5,
+  "boodschappen": [
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 115,
+          "unit": "gram",
+          "name": "roomboter",
+          "note": "gesmolten en iets afgekoeld",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "ei",
+          "note": "op kamertemperatuur",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 120,
+          "unit": "gram",
+          "name": "bruine basterdsuiker",
+          "note": "lichtbruin, voor zachte chewy kern",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 50,
+          "unit": "gram",
+          "name": "suiker",
+          "note": "kristalsuiker, voor krokante randjes",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "vanille-extract",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 190,
+          "unit": "gram",
+          "name": "bloem",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 0.5,
+          "unit": "tl",
+          "name": "baking soda",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 0.5,
+          "unit": "tl",
+          "name": "zout",
+          "note": "plus evt. vlokken zeezout voor bovenop",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 175,
+          "unit": "gram",
+          "name": "pure chocolade",
+          "note": "grof gehakt of chocolate chips",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Bakplaat met bakpapier",
+    "Mengkom, garde en spatel",
+    "Afkoelrooster"
+  ],
+  "miseEnPlace": [
+    "Verwarm de oven voor op 175°C (boven- en onderwarmte) en bekleed de bakplaat met bakpapier.",
+    "Smelt de roomboter rustig in een pannetje en laat een paar minuten afkoelen tot lauwwarm.",
+    "Hak de pure chocolade in grove chunks (houd een paar mooie stukjes apart voor bovenop)."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Boter en suikers kloppen",
+      "tekst": "Klop de lauwwarme gesmolten roomboter met de bruine basterdsuiker en kristalsuiker glad. Klop vervolgens het ei en het vanille-extract er 1 minuut krachtig door tot het mengsel glanst."
+    },
+    {
+      "stap": 2,
+      "titel": "Deeg en chocolade mengen",
+      "tekst": "Spatel bloem, baking soda en zout kort door het beslag tot er net geen losse bloem meer zichtbaar is. Vouw de gehakte pure chocolade erdoor (zet het deeg 15 minuten koud voor extra dikke cookies)."
+    },
+    {
+      "stap": 3,
+      "titel": "Bollen verdelen met ruimte",
+      "tekst": "Verdeel het deeg in gelijke bollen op de bakplaat met ruim afstand ertussen omdat de koeken uitlopen. Druk de achtergehouden chocoladestukjes licht bovenop."
+    },
+    {
+      "stap": 4,
+      "titel": "Kort bakken voor chewy resultaat",
+      "tekst": "Bak de cookies 10 tot 12 minuten tot de randjes goudbruin zijn maar het midden nog heel zacht oogt. Bestrooi desgewenst met een snufje zeezout en laat 5 minuten op de plaat opstijven voor je ze op een rooster legt."
+    }
+  ]
+}

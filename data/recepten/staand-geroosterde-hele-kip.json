@@ -1,0 +1,173 @@
+{
+  "id": "staand-geroosterde-hele-kip",
+  "titel": "Staand Geroosterde Hele Kip met Aardappels",
+  "categorie": "Stoof, Oven & Comfort",
+  "effort": "Gemiddeld",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 80 minuten",
+  "extraKostenSchatting": 14.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "hele kip",
+          "note": "ca. 1,3–1,5 kg, goed drooggedept",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 800,
+          "unit": "gram",
+          "name": "vastkokende aardappelen",
+          "note": "of krieltjes in de schil, gehalveerd",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "uien",
+          "note": "in grove parten",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 4,
+          "unit": null,
+          "name": "teentjes knoflook",
+          "note": "geplet in de schil",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "citroen",
+          "note": "gehalveerd, voor aroma",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "verse harde kruiden (rozemarijn en/of tijm)",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 40,
+          "unit": "gram",
+          "name": "roomboter",
+          "note": "zacht, op kamertemperatuur",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 2,
+          "unit": "tl",
+          "name": "paprikapoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "knoflookpoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "uienpoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 100,
+          "unit": "ml",
+          "name": "kippenbouillon",
+          "note": "of bier/water voor in de houder",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Olijfolie om te bakken",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Peper en zout naar smaak",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Verticale gietijzeren kiphouder met opvangpan",
+    "Keukenpapier, kommetje en snijplank",
+    "Vleesthermometer (handig voor perfecte garing)"
+  ],
+  "miseEnPlace": [
+    "Haal de kip tijdig uit de koelkast en verwarm de oven voor op 190°C (rooster laag in de oven zodat de kip rechtop past).",
+    "Halveer de aardappelen, snijd uien in grove parten, plet de knoflook en hak de verse kruiden fijn.",
+    "Meng de zachte roomboter met paprikapoeder, knoflookpoeder, uienpoeder, de helft van de verse kruiden, peper en zout tot een kruidenrub."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Kip droogdeppen en insmeren",
+      "tekst": "Dep de hele kip van binnen en buiten kurkdroog met keukenpapier voor een extra knapperig vel. Masseer de kruidenboter royaal over de hele kip en voorzichtig iets onder het borstvel."
+    },
+    {
+      "stap": 2,
+      "titel": "Houder en aardappels vullen",
+      "tekst": "Vul het middenreservoir van de gietijzeren kiphouder met de kippenbouillon en uitgeperste citroen. Hussel aardappelen, uienparten, knoflook en de rest van de kruiden met olijfolie, peper en zout en verdeel rondom in de lekbak."
+    },
+    {
+      "stap": 3,
+      "titel": "Staand roosteren",
+      "tekst": "Zet de kip stevig rechtop over de kegel van de houder. Braad 60 tot 70 minuten in de oven tot het vel rondom diep goudbruin en krokant is en de kerntemperatuur in de borst 72°C (dij 78°C) bereikt."
+    },
+    {
+      "stap": 4,
+      "titel": "Aardappels omscheppen in kippenvet",
+      "tekst": "Schep de aardappelen halverwege de oventijd voorzichtig om zodat ze rondom garen en knapperig worden in de afdruipende kippensappen."
+    },
+    {
+      "stap": 5,
+      "titel": "Rusten en aansnijden",
+      "tekst": "Til de kip voorzichtig van de houder en laat 10 minuten losjes rusten op een snijplank. Serveer direct met de krokante, goudbruine aardappelen en uien uit de pan."
+    }
+  ]
+}

@@ -1,0 +1,226 @@
+{
+  "id": "cottage-pie-gietijzeren-pan",
+  "titel": "Cottage Pie uit de Gietijzeren Pan",
+  "categorie": "Stoof, Oven & Comfort",
+  "effort": "Gemiddeld",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 60 minuten",
+  "extraKostenSchatting": 17.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 500,
+          "unit": "gram",
+          "name": "rundergehakt",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 800,
+          "unit": "gram",
+          "name": "kruimige aardappelen",
+          "note": "geschild en in gelijke stukken",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": null,
+          "name": "ui",
+          "note": "gesnipperd",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "wortels",
+          "note": "in fijne blokjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "stengels bleekselderij",
+          "note": "in smalle boogjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 3,
+          "unit": null,
+          "name": "teentjes knoflook",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "verse harde kruiden (rozemarijn en/of tijm)",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 50,
+          "unit": "gram",
+          "name": "roomboter",
+          "note": "voor de puree",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 100,
+          "unit": "ml",
+          "name": "melk",
+          "note": "warm, voor de puree",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "ei",
+          "note": "alleen de eidooier, voor rijke puree",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 100,
+          "unit": "gram",
+          "name": "oude kaas",
+          "note": "geraspt",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "tomatenpuree",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "bloem",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 300,
+          "unit": "ml",
+          "name": "runderbouillon",
+          "note": "van bouillonblokje",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "Worcestershiresaus",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "laurierblaadjes",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Olie om te bakken",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Peper en zout naar smaak",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Diepvries",
+      "items": [
+        {
+          "amount": 150,
+          "unit": "gram",
+          "name": "diepvries doperwten",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Ovenvaste gietijzeren pan (24–30 cm)",
+    "Kookpan en aardappelstamper",
+    "Snijplank, koksmes en spatel"
+  ],
+  "miseEnPlace": [
+    "Verwarm de oven voor op 200°C.",
+    "Schil de aardappelen en snijd in gelijke stukken; snipper de ui, snijd wortels en bleekselderij fijn en hak knoflook en kruiden.",
+    "Splits het ei (bewaar de eidooier voor de puree) en zet tomatenpuree, bloem, Worcestershiresaus, bouillon en doperwten klaar."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Aardappelen koken",
+      "tekst": "Kook de aardappelen in ruim water met een snuf zout in 15 tot 20 minuten gaar. Giet af en laat kort droogstomen."
+    },
+    {
+      "stap": 2,
+      "titel": "Gehakt bruin aanbakken",
+      "tekst": "Verhit intussen olie in de gietijzeren pan op hoog vuur. Bak het rundergehakt in 5 tot 7 minuten diep bruin en rul voor een rijke fond; schep tijdelijk op een bord."
+    },
+    {
+      "stap": 3,
+      "titel": "Soffritto en saus inkoken",
+      "tekst": "Fruit op middelhoog vuur ui, wortel en bleekselderij 5 minuten in het bakvet. Bak knoflook, verse kruiden en tomatenpuree kort mee, strooi de bloem erover en blus al roerend af met Worcestershiresaus en runderbouillon. Doe het gehakt en de laurier terug en laat 10 tot 12 minuten inkoken."
+    },
+    {
+      "stap": 4,
+      "titel": "Puree en vulling afmaken",
+      "tekst": "Stamp de aardappelen smeuïg met roomboter, warme melk, de eidooier en de helft van de geraspte oude kaas; breng op smaak met peper en zout. Vis de laurier uit de pan, roer de doperwten door het gehakt en proef op smaak."
+    },
+    {
+      "stap": 5,
+      "titel": "Afbakken in de oven",
+      "tekst": "Verdeel de puree over de hete vulling, trek met een vork ribbels en bestrooi met de rest van de oude kaas. Bak 25 minuten in de oven tot goudbruin en bubbelend; laat kort rusten voor het serveren."
+    }
+  ]
+}

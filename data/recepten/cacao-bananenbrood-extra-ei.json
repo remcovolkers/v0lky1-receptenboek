@@ -1,0 +1,147 @@
+{
+  "id": "cacao-bananenbrood-extra-ei",
+  "titel": "Eiwitrijk Cacao-Bananenbrood (Extra Eieren)",
+  "categorie": "Ontbijt, Lunch & Bakken",
+  "effort": "Gemiddeld",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 10,
+  "bereidingstijd": "ca. 55 minuten",
+  "extraKostenSchatting": 10.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 3,
+          "unit": "stuks",
+          "name": "rijpe bananen",
+          "note": "met bruine spikkels, geprakt",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 4,
+          "unit": "stuks",
+          "name": "eieren",
+          "note": "extra ei voor luchtige structuur en eiwit",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 50,
+          "unit": "ml",
+          "name": "melk",
+          "note": "of Griekse yoghurt",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 40,
+          "unit": "gram",
+          "name": "roomboter",
+          "note": "gesmolten, of zonnebloemolie",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 180,
+          "unit": "gram",
+          "name": "bloem",
+          "note": "of fijn havermeel",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 40,
+          "unit": "gram",
+          "name": "donkere cacaopoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "tl",
+          "name": "bakpoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "honing",
+          "note": "of bruine basterdsuiker naar smaak",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "vanille-extract",
+          "note": "optioneel",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 50,
+          "unit": "gram",
+          "name": "pure chocolade",
+          "note": "grof gehakt, optioneel",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Snufje zout",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Cakeblik (ca. 25 cm) en bakpapier",
+    "Twee mengkommen, vork en garde",
+    "Satéprikker om de gaarheid te testen"
+  ],
+  "miseEnPlace": [
+    "Verwarm de oven voor op 175°C (boven- en onderwarmte) en bekleed het cakeblik met bakpapier.",
+    "Smelt de roomboter zachtjes en laat kort afkoelen; hak de pure chocolade grof.",
+    "Prak de rijpe bananen met een vork zo glad mogelijk in een grote kom."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Natte basis luchtig kloppen",
+      "tekst": "Klop de eieren, melk, gesmolten roomboter, honing en het vanille-extract met een garde goed door de geprakte bananen tot een egaal, luchtig mengsel."
+    },
+    {
+      "stap": 2,
+      "titel": "Droge ingrediënten mengen",
+      "tekst": "Meng in de tweede kom de bloem, donkere cacaopoeder, bakpoeder en het snufje zout losjes door elkaar zodat er geen cacaoklontjes blijven zitten."
+    },
+    {
+      "stap": 3,
+      "titel": "Beslag kort spatelend samenvoegen",
+      "tekst": "Spatel de droge mix rustig door het bananenmengsel tot er net geen bloem meer zichtbaar is; spatel de helft van de pure chocolade erdoor."
+    },
+    {
+      "stap": 4,
+      "titel": "Bakken en afkoelen",
+      "tekst": "Giet het beslag in het cakeblik, strooi de rest van de chocolade erover en bak 40 tot 45 minuten in het midden van de oven tot een satéprikker er schoon uitkomt. Laat 10 minuten in de vorm en daarna op een rooster afkoelen voor je plakken snijdt."
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "id": "tropische-fruitsmoothie-kokosyoghurt",
+  "titel": "Tropische Fruitsmoothie (Banaan, Mango & Aardbei)",
+  "categorie": "Ontbijt, Lunch & Bakken",
+  "effort": "Laag",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 2,
+  "bereidingstijd": "ca. 5 minuten",
+  "extraKostenSchatting": 9.0,
+  "boodschappen": [
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "banaan",
+          "note": "rijp, in stukken",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Diepvries",
+      "items": [
+        {
+          "amount": 150,
+          "unit": "gram",
+          "name": "diepvries mango",
+          "note": "in blokjes, voor koude dikke structuur",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 150,
+          "unit": "gram",
+          "name": "aardbeien",
+          "note": "vers of uit de diepvries",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 200,
+          "unit": "ml",
+          "name": "melk",
+          "note": "of haver-/amandelmelk",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 150,
+          "unit": "gram",
+          "name": "kokosyoghurt",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "honing",
+          "note": "optioneel, naar smaak",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Blender of sterke staafmixer met hoge beker",
+    "Twee grote glazen"
+  ],
+  "miseEnPlace": [
+    "Pel de banaan en breek in stukken; verwijder eventuele kroontjes als je verse aardbeien gebruikt.",
+    "Zet de koude melk, kokosyoghurt, honing en het bevroren fruit klaar."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Vloeistof eerst in de blender",
+      "tekst": "Giet eerst de melk en schep de kokosyoghurt onderin de blender zodat de messen direct goed kunnen draaien."
+    },
+    {
+      "stap": 2,
+      "titel": "Fruit en honing toevoegen",
+      "tekst": "Voeg de stukken banaan, diepvries mango, aardbeien en naar wens de honing toe."
+    },
+    {
+      "stap": 3,
+      "titel": "Romig blenden en serveren",
+      "tekst": "Blend in 45 tot 60 seconden op hoge stand volledig glad en romig. Voeg zo nodig een klein scheutje extra melk toe als hij te dik is, en schenk direct uit in koude glazen."
+    }
+  ]
+}

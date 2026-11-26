@@ -197,6 +197,193 @@
       "basisPersonen": 12,
       "bereidingstijd": "ca. 45 min (+ 5 uur bakken & koelen)",
       "extraKostenSchatting": 19.5
+    },
+    {
+      "id": "cottage-pie-gietijzeren-pan",
+      "bestand": "cottage-pie-gietijzeren-pan.json",
+      "titel": "Cottage Pie uit de Gietijzeren Pan",
+      "categorie": "Stoof, Oven & Comfort",
+      "effort": "Gemiddeld",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 60 minuten",
+      "extraKostenSchatting": 17.5
+    },
+    {
+      "id": "stoofvlees-met-bokbier",
+      "bestand": "stoofvlees-met-bokbier.json",
+      "titel": "Stoofvlees met Bokbier en Ontbijtkoek",
+      "categorie": "Stoof, Oven & Comfort",
+      "effort": "Hoog",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 3 uur (2,5 uur stoven)",
+      "extraKostenSchatting": 16.5
+    },
+    {
+      "id": "ragu-alla-bolognese-chipotle",
+      "bestand": "ragu-alla-bolognese-chipotle.json",
+      "titel": "Ragù alla Bolognese met Chipotle (Dubbele Batch)",
+      "categorie": "Pasta, Rijst & Noedels",
+      "effort": "Hoog",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 8,
+      "bereidingstijd": "ca. 2,5 uur (2 uur sudderen)",
+      "extraKostenSchatting": 26.5
+    },
+    {
+      "id": "aardappel-bolognese-gratin",
+      "bestand": "aardappel-bolognese-gratin.json",
+      "titel": "Aardappel-Bolognese Gratin uit de Oven",
+      "categorie": "Stoof, Oven & Comfort",
+      "effort": "Gemiddeld",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 55 minuten",
+      "extraKostenSchatting": 15.5
+    },
+    {
+      "id": "detroit-style-pan-pizza",
+      "bestand": "detroit-style-pan-pizza.json",
+      "titel": "Pan-Pizza / Detroit Style Pizza (Gietijzeren Pan)",
+      "categorie": "Vlees, Burgers & Streetfood",
+      "effort": "Hoog",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 2,
+      "bereidingstijd": "ca. 35 min (+ rijzen)",
+      "extraKostenSchatting": 8.5
+    },
+    {
+      "id": "shakshuka-met-rundergehakt",
+      "bestand": "shakshuka-met-rundergehakt.json",
+      "titel": "Kruidige Shakshuka met Rundergehakt",
+      "categorie": "Doordeweeks & Snel",
+      "effort": "Laag",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 25 minuten",
+      "extraKostenSchatting": 17.0
+    },
+    {
+      "id": "staand-geroosterde-hele-kip",
+      "bestand": "staand-geroosterde-hele-kip.json",
+      "titel": "Staand Geroosterde Hele Kip met Aardappels",
+      "categorie": "Stoof, Oven & Comfort",
+      "effort": "Gemiddeld",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 80 minuten",
+      "extraKostenSchatting": 14.5
+    },
+    {
+      "id": "mexicaanse-aardappelschotel",
+      "bestand": "mexicaanse-aardappelschotel.json",
+      "titel": "Mexicaanse Aardappelschotel met Gehakt",
+      "categorie": "Doordeweeks & Snel",
+      "effort": "Laag",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 25 minuten",
+      "extraKostenSchatting": 17.5
+    },
+    {
+      "id": "chili-con-carne",
+      "bestand": "chili-con-carne.json",
+      "titel": "Klassieke Chili con Carne",
+      "categorie": "Stoof, Oven & Comfort",
+      "effort": "Gemiddeld",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 45 minuten",
+      "extraKostenSchatting": 17.5
+    },
+    {
+      "id": "gochujang-kip-fajitas",
+      "bestand": "gochujang-kip-fajitas.json",
+      "titel": "Mexicaans-Koreaanse Fajita's met Gochujang-Kip",
+      "categorie": "Doordeweeks & Snel",
+      "effort": "Laag",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 25 minuten",
+      "extraKostenSchatting": 22.5
+    },
+    {
+      "id": "cacao-bananenbrood-extra-ei",
+      "bestand": "cacao-bananenbrood-extra-ei.json",
+      "titel": "Eiwitrijk Cacao-Bananenbrood (Extra Eieren)",
+      "categorie": "Ontbijt, Lunch & Bakken",
+      "effort": "Gemiddeld",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 10,
+      "bereidingstijd": "ca. 55 minuten",
+      "extraKostenSchatting": 10.5
+    },
+    {
+      "id": "oven-lunch-frittata",
+      "bestand": "oven-lunch-frittata.json",
+      "titel": "Lunch-Frittata uit de Oven met Spinazie & Paprika",
+      "categorie": "Ontbijt, Lunch & Bakken",
+      "effort": "Laag",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 30 minuten",
+      "extraKostenSchatting": 5.5
+    },
+    {
+      "id": "eier-wraps-kipfilet-zuivelspread",
+      "bestand": "eier-wraps-kipfilet-zuivelspread.json",
+      "titel": "Snelle Eier-Wraps met Kipfilet en Zuivelspread",
+      "categorie": "Ontbijt, Lunch & Bakken",
+      "effort": "Laag",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 2,
+      "bereidingstijd": "ca. 15 minuten",
+      "extraKostenSchatting": 8.75
+    },
+    {
+      "id": "chewy-chocolate-chip-cookies",
+      "bestand": "chewy-chocolate-chip-cookies.json",
+      "titel": "Chewy Chocolate Chip Cookies",
+      "categorie": "Ontbijt, Lunch & Bakken",
+      "effort": "Gemiddeld",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 12,
+      "bereidingstijd": "ca. 35 minuten",
+      "extraKostenSchatting": 9.5
+    },
+    {
+      "id": "pigs-in-a-blanket",
+      "bestand": "pigs-in-a-blanket.json",
+      "titel": "Krokante Pigs in a Blanket",
+      "categorie": "Bijgerechten, Sauzen & Basis",
+      "effort": "Laag",
+      "rol": "bijgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 25 minuten",
+      "extraKostenSchatting": 6.5
+    },
+    {
+      "id": "maaltijdsalade-kip-avocado-mozzarella",
+      "bestand": "maaltijdsalade-kip-avocado-mozzarella.json",
+      "titel": "Maaltijdsalade met Gegrilde Kip, Avocado & Mozzarella",
+      "categorie": "Soepen & Maaltijdsalades",
+      "effort": "Laag",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 2,
+      "bereidingstijd": "ca. 20 minuten",
+      "extraKostenSchatting": 13.5
+    },
+    {
+      "id": "tropische-fruitsmoothie-kokosyoghurt",
+      "bestand": "tropische-fruitsmoothie-kokosyoghurt.json",
+      "titel": "Tropische Fruitsmoothie (Banaan, Mango & Aardbei)",
+      "categorie": "Ontbijt, Lunch & Bakken",
+      "effort": "Laag",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 2,
+      "bereidingstijd": "ca. 5 minuten",
+      "extraKostenSchatting": 9.0
     }
   ]
 }

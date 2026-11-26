@@ -1,0 +1,173 @@
+{
+  "id": "detroit-style-pan-pizza",
+  "titel": "Pan-Pizza / Detroit Style Pizza (Gietijzeren Pan)",
+  "categorie": "Vlees, Burgers & Streetfood",
+  "effort": "Hoog",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 2,
+  "bereidingstijd": "ca. 35 min (+ rijzen)",
+  "extraKostenSchatting": 8.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 75,
+          "unit": "gram",
+          "name": "pepperoni",
+          "note": "of salami in plakjes, optioneel",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 2,
+          "unit": null,
+          "name": "teentjes knoflook",
+          "note": "fijngehakt, voor de saus",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 10,
+          "unit": "gram",
+          "name": "verse basilicum",
+          "note": "optioneel, na het bakken",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 200,
+          "unit": "gram",
+          "name": "geraspte mozzarella",
+          "note": "stevig/laag-vocht, evt. gemixt met jong belegen voor knapperige rand",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 280,
+          "unit": "gram",
+          "name": "patentbloem",
+          "note": "of sterke pizzabloem type 00",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 200,
+          "unit": "ml",
+          "name": "water",
+          "note": "lauwwarm, hoge hydratatie",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 3,
+          "unit": "gram",
+          "name": "instant gist",
+          "note": "droge gist",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 7,
+          "unit": "gram",
+          "name": "zout",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 3,
+          "unit": "el",
+          "name": "olijfolie",
+          "note": "voor het deeg én royaal invetten van de pan",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 200,
+          "unit": "gram",
+          "name": "passata",
+          "note": "dikke tomatensaus",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "Italiaanse kruiden",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 0.5,
+          "unit": "tl",
+          "name": "chilivlokken",
+          "note": "naar smaak",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "suiker",
+          "note": "voor de saus",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Gietijzeren pan (26–28 cm)",
+    "Grote mengkom en keukenfolie",
+    "Metalen spatel en steelpannetje"
+  ],
+  "miseEnPlace": [
+    "Meng bloem, zout en instant gist in een kom; roer lauwwarm water en een klein deel van de olijfolie erdoor tot een plakkerig no-knead deeg zonder droge bloem.",
+    "Laat afgedekt 8 tot 24 uur op kamertemperatuur rijzen (of 2 uur op een warme plek voor de snelle variant).",
+    "Vet de gietijzeren pan royaal in met de rest van de olijfolie, vorm het deeg losjes tot een bal, leg in de pan en laat afgedekt nog 2 uur narijzen."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Oven loeiheet voorverwarmen",
+      "tekst": "Zet het ovenrooster in het onderste derde deel van de oven en verwarm de oven ruim vooraf voor op 250°C (of de hoogste stand)."
+    },
+    {
+      "stap": 2,
+      "titel": "Dikke pizzasaus maken",
+      "tekst": "Verwarm een scheutje olie in een steelpannetje, fruit de knoflook kort met de chilivlokken en voeg passata, Italiaanse kruiden, suiker en een snuf zout toe. Laat 8 tot 10 minuten licht indikken."
+    },
+    {
+      "stap": 3,
+      "titel": "Deeg uitdrukken en beleggen",
+      "tekst": "Druk het gerezen deeg met licht geoliede vingertoppen voorzichtig helemaal tot aan de panrand zonder alle luchtbellen eruit te persen. Strooi de mozzarella royaal tot strak tegen de rand voor een krokante kaaskorst, lepel de saus in dikke strepen erover en verdeel de pepperoni."
+    },
+    {
+      "stap": 4,
+      "titel": "Heet afbakken",
+      "tekst": "Bak de pizza 14 tot 17 minuten onderin de oven tot de kaas bubbelt en de rand diep goudbruin en krokant gekaramelliseerd is."
+    },
+    {
+      "stap": 5,
+      "titel": "Bodem checken en serveren",
+      "tekst": "Til een randje op met een metalen spatel: is de bodem nog te bleek, zet de pan dan 1 tot 2 minuten op middelhoog fornuisvuur. Steek de krokante kaasrand rondom los, garneer met verse basilicum en snijd direct aan."
+    }
+  ]
+}

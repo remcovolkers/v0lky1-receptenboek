@@ -1,0 +1,181 @@
+{
+  "id": "aardappel-bolognese-gratin",
+  "titel": "Aardappel-Bolognese Gratin uit de Oven",
+  "categorie": "Stoof, Oven & Comfort",
+  "effort": "Gemiddeld",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 55 minuten",
+  "extraKostenSchatting": 15.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 500,
+          "unit": "gram",
+          "name": "rundergehakt",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 750,
+          "unit": "gram",
+          "name": "voorgekookte aardappelschijfjes",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": null,
+          "name": "ui",
+          "note": "gesnipperd",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "wortels",
+          "note": "fijn geraspt of in kleine blokjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "stengels bleekselderij",
+          "note": "fijn gesneden",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 3,
+          "unit": null,
+          "name": "teentjes knoflook",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 150,
+          "unit": "gram",
+          "name": "geraspte kaas",
+          "note": "jong belegen of mozzarella-mix",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 100,
+          "unit": "ml",
+          "name": "kookroom",
+          "note": "optioneel, voor smeuïge laagjes",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 400,
+          "unit": "gram",
+          "name": "tomatenblokjes",
+          "note": "uit blik",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "tomatenpuree",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "tl",
+          "name": "Italiaanse kruiden",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 150,
+          "unit": "ml",
+          "name": "runderbouillon",
+          "note": "van bouillonblokje",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Olijfolie om te bakken",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Peper en zout naar smaak",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Ruime hapjespan of koekenpan",
+    "Ovenschaal (ingevet)",
+    "Snijplank, koksmes en spatel"
+  ],
+  "miseEnPlace": [
+    "Verwarm de oven voor op 200°C en vet de ovenschaal licht in met olijfolie.",
+    "Snipper de ui, snijd of rasp wortels en bleekselderij fijn en hak de knoflook.",
+    "Zet tomatenblokjes, tomatenpuree, bouillon, Italiaanse kruiden, aardappelschijfjes, room en kaas klaar."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Groenten en gehakt bakken",
+      "tekst": "Verhit olijfolie in de hapjespan en fruit ui, wortel en bleekselderij 5 minuten zacht. Voeg het rundergehakt en de knoflook toe en bak op middelhoog vuur los en bruin."
+    },
+    {
+      "stap": 2,
+      "titel": "Bolognesesaus inkoken",
+      "tekst": "Roer tomatenpuree en Italiaanse kruiden kort door het gehakt. Voeg de tomatenblokjes en runderbouillon toe, laat 10 minuten zachtjes pruttelen tot een stevige saus en breng op smaak met peper en zout."
+    },
+    {
+      "stap": 3,
+      "titel": "Laagjes opbouwen",
+      "tekst": "Begin met een dun laagje saus onderin de ovenschaal. Wissel daarna dakpansgewijs af met lagen voorgekookte aardappelschijfjes, gehaktsaus en een beetje kookroom. Eindig met een laagje saus en bestrooi royaal met de geraspte kaas."
+    },
+    {
+      "stap": 4,
+      "titel": "Gratin goudbruin afbakken",
+      "tekst": "Bak de schotel 25 tot 30 minuten in het midden van de oven tot de aardappelschijfjes zacht zijn en de kaaslaag goudbruin en bubbelend is."
+    },
+    {
+      "stap": 5,
+      "titel": "Rusten en opscheppen",
+      "tekst": "Laat de gratin na het bakken 5 tot 10 minuten rusten zodat de laagjes mooi stevig blijven bij het opscheppen."
+    }
+  ]
+}

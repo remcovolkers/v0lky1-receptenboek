@@ -1,0 +1,168 @@
+{
+  "id": "maaltijdsalade-kip-avocado-mozzarella",
+  "titel": "Maaltijdsalade met Gegrilde Kip, Avocado & Mozzarella",
+  "categorie": "Soepen & Maaltijdsalades",
+  "effort": "Laag",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 2,
+  "bereidingstijd": "ca. 20 minuten",
+  "extraKostenSchatting": 13.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 250,
+          "unit": "gram",
+          "name": "kipfilet",
+          "note": "in repen, of vervang door tonijn in blik",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 100,
+          "unit": "gram",
+          "name": "gemengde sla",
+          "note": "of rucola/veldsla",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "avocado",
+          "note": "rijp, in plakjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 150,
+          "unit": "gram",
+          "name": "cherrytomaten",
+          "note": "gehalveerd",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 0.5,
+          "unit": "stuks",
+          "name": "komkommer",
+          "note": "in halve plakjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 0.5,
+          "unit": "stuks",
+          "name": "rode ui",
+          "note": "in flinterdunne ringen",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 0.5,
+          "unit": "stuks",
+          "name": "citroen",
+          "note": "sap voor de dressing",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 125,
+          "unit": "gram",
+          "name": "mozzarella",
+          "note": "uitgelekt en grof gescheurd",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "extra vierge olijfolie",
+          "note": "voor de dressing, plus extra om te bakken",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "mosterd",
+          "note": "voor de dressing",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "honing",
+          "note": "voor de dressing",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "paprikapoeder",
+          "note": "voor op de kip",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Peper en zout naar smaak",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Koekenpan of grillpan",
+    "Grote saladeschaal en klein kommetje",
+    "Snijplank en koksmes"
+  ],
+  "miseEnPlace": [
+    "Snijd de kipfilet in repen en kruid met paprikapoeder, peper, zout en een klein beetje olijfolie (of laat tonijn uitlekken voor de snelle variant).",
+    "Halveer de cherrytomaten, snijd komkommer in halve plakjes, rode ui flinterdun en scheur de mozzarella in stukken.",
+    "Klop in een kommetje extra vierge olijfolie, vers citroensap, mosterd, honing, peper en zout tot een gladde dressing."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Kip goudbruin grillen",
+      "tekst": "Verhit de koeken- of grillpan op middelhoog tot hoog vuur en bak de gekruide kiprepen in 6 tot 8 minuten goudbruin en gaar; laat kort rusten op een bord."
+    },
+    {
+      "stap": 2,
+      "titel": "Salade opbouwen",
+      "tekst": "Verdeel de gemengde sla over een grote schaal of diepe borden. Schik de cherrytomaten, komkommer en rode ui erover."
+    },
+    {
+      "stap": 3,
+      "titel": "Avocado en mozzarella toevoegen",
+      "tekst": "Halveer de avocado, verwijder de pit en snijd het vruchtvlees in plakjes. Verdeel samen met de gescheurde mozzarella en de warme gegrilde kip over de salade."
+    },
+    {
+      "stap": 4,
+      "titel": "Afmaken met dressing",
+      "tekst": "Besprenkel vlak voor het serveren met de honing-citroendressing en maal er royaal verse zwarte peper over."
+    }
+  ]
+}

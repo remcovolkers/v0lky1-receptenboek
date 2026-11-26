@@ -1,0 +1,200 @@
+{
+  "id": "shakshuka-met-rundergehakt",
+  "titel": "Kruidige Shakshuka met Rundergehakt",
+  "categorie": "Doordeweeks & Snel",
+  "effort": "Laag",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 25 minuten",
+  "extraKostenSchatting": 17.0,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 400,
+          "unit": "gram",
+          "name": "rundergehakt",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 1,
+          "unit": null,
+          "name": "ui",
+          "note": "gesnipperd",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "rode paprika",
+          "note": "in blokjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 3,
+          "unit": null,
+          "name": "teentjes knoflook",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "verse peterselie",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Bakkerij",
+      "items": [
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "stokbrood",
+          "note": "of pitabroodjes, om te dippen",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 6,
+          "unit": "stuks",
+          "name": "eieren",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 100,
+          "unit": "gram",
+          "name": "feta",
+          "note": "verkruimeld, optioneel",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 800,
+          "unit": "gram",
+          "name": "tomatenblokjes",
+          "note": "uit blik",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "tomatenpuree",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "tl",
+          "name": "gemalen komijn",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "tl",
+          "name": "paprikapoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "gerookt paprikapoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 0.5,
+          "unit": "tl",
+          "name": "chilivlokken",
+          "note": "naar smaak",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Olijfolie om te bakken",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Peper en zout naar smaak",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote koekenpan of hapjespan met deksel",
+    "Snijplank, koksmes en lepel"
+  ],
+  "miseEnPlace": [
+    "Snipper de ui, snijd de paprika in blokjes en hak knoflook en verse peterselie fijn.",
+    "Zet gehakt, tomatenblokjes, tomatenpuree, komijn, beide paprikapoeders, chilivlokken en eieren klaar."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Gehakt kruidig aanbakken",
+      "tekst": "Verhit olijfolie in de grote pan op hoog vuur. Bak het rundergehakt in 4 tot 5 minuten rul en bruin met de komijn, paprikapoeder, gerookt paprikapoeder, chilivlokken, peper en zout."
+    },
+    {
+      "stap": 2,
+      "titel": "Groenten meebakken",
+      "tekst": "Voeg ui en rode paprika toe aan het gehakt en bak 5 minuten mee op middelhoog vuur tot de paprika zachter wordt. Roer knoflook en tomatenpuree erdoor en bak een minuut mee."
+    },
+    {
+      "stap": 3,
+      "titel": "Tomatensaus laten indikken",
+      "tekst": "Voeg de tomatenblokjes toe en laat de saus 6 tot 8 minuten zonder deksel pruttelen tot hij dik genoeg is om kuiltjes in te maken. Proef en breng op smaak."
+    },
+    {
+      "stap": 4,
+      "titel": "Eieren pocheren in de saus",
+      "tekst": "Maak met de bolle kant van een lepel kuiltjes in de saus en breek in elk kuiltje een ei. Bestrooi de eieren licht met zout en peper, leg het deksel op de pan en laat 5 tot 7 minuten zacht garen tot het eiwit gestold is en de dooiers nog zacht zijn."
+    },
+    {
+      "stap": 5,
+      "titel": "Garneren en dippen",
+      "tekst": "Verkruimel de feta en strooi de verse peterselie over de pan. Zet direct op tafel met warm stokbrood om te dippen."
+    }
+  ]
+}

@@ -1,0 +1,197 @@
+{
+  "id": "chili-con-carne",
+  "titel": "Klassieke Chili con Carne",
+  "categorie": "Stoof, Oven & Comfort",
+  "effort": "Gemiddeld",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 45 minuten",
+  "extraKostenSchatting": 17.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 500,
+          "unit": "gram",
+          "name": "rundergehakt",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 1,
+          "unit": null,
+          "name": "ui",
+          "note": "gesnipperd",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "rode paprika",
+          "note": "in blokjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 3,
+          "unit": null,
+          "name": "teentjes knoflook",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 125,
+          "unit": "ml",
+          "name": "zure room",
+          "note": "voor bij het serveren",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 400,
+          "unit": "gram",
+          "name": "kidneybonen",
+          "note": "uit blik, afgespoeld en uitgelekt",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 400,
+          "unit": "gram",
+          "name": "tomatenblokjes",
+          "note": "uit blik",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "tomatenpuree",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 250,
+          "unit": "ml",
+          "name": "runderbouillon",
+          "note": "van bouillonblokje",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "tl",
+          "name": "gemalen komijn",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "tl",
+          "name": "gerookt paprikapoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "chilivlokken",
+          "note": "naar smaak",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "gedroogde oregano",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 300,
+          "unit": "gram",
+          "name": "witte rijst",
+          "note": "of tortillachips/brood erbij",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Olie om te bakken",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Peper en zout naar smaak",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote braad- of hapjespan",
+    "Kookpan voor de rijst",
+    "Snijplank, koksmes en houten lepel"
+  ],
+  "miseEnPlace": [
+    "Snipper de ui, snijd de paprika in blokjes en hak de knoflook fijn.",
+    "Spoel de kidneybonen af in een vergiet en laat uitlekken.",
+    "Zet tomatenblokjes, tomatenpuree, bouillon, komijn, gerookt paprikapoeder, chilivlokken en oregano klaar."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Gehakt rullen",
+      "tekst": "Verhit olie in de grote pan op hoog vuur en bak het rundergehakt rul en diep bruin. Breng op smaak met zout en zwarte peper."
+    },
+    {
+      "stap": 2,
+      "titel": "Groenten en specerijen meebakken",
+      "tekst": "Zet het vuur middelhoog, voeg ui en paprika toe en bak 5 minuten mee. Roer knoflook, tomatenpuree, komijn, gerookt paprikapoeder, chilivlokken en oregano erdoor en bak een minuut tot alles heerlijk geurt."
+    },
+    {
+      "stap": 3,
+      "titel": "Chili laten pruttelen",
+      "tekst": "Giet de tomatenblokjes en runderbouillon erbij en breng zachtjes aan de kook. Laat 20 tot 25 minuten zonder deksel sudderen tot de saus dik en vol van smaak is."
+    },
+    {
+      "stap": 4,
+      "titel": "Bonen meewarmen en rijst koken",
+      "tekst": "Kook intussen de rijst volgens de verpakking. Roer de uitgelekte kidneybonen de laatste 5 minuten door de chili zodat ze warm worden zonder stuk te koken."
+    },
+    {
+      "stap": 5,
+      "titel": "Op smaak brengen en serveren",
+      "tekst": "Proef en voeg naar wens extra peper, zout of chilivlokken toe. Serveer met de rijst en een flinke lepel zure room."
+    }
+  ]
+}

@@ -1,0 +1,197 @@
+{
+  "id": "ragu-alla-bolognese-chipotle",
+  "titel": "Ragù alla Bolognese met Chipotle (Dubbele Batch)",
+  "categorie": "Pasta, Rijst & Noedels",
+  "effort": "Hoog",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 8,
+  "bereidingstijd": "ca. 2,5 uur (2 uur sudderen)",
+  "extraKostenSchatting": 26.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 1000,
+          "unit": "gram",
+          "name": "rundergehakt",
+          "note": "liefst niet te mager voor volle smaak",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "uien",
+          "note": "zeer fijn gesnipperd",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "wortels",
+          "note": "in mini-blokjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 3,
+          "unit": "stuks",
+          "name": "stengels bleekselderij",
+          "note": "zeer fijn gesneden",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 4,
+          "unit": null,
+          "name": "teentjes knoflook",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 250,
+          "unit": "ml",
+          "name": "volle melk",
+          "note": "maakt het vlees mals en rondt het zuur af",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 100,
+          "unit": "gram",
+          "name": "Parmezaanse kaas",
+          "note": "vers geraspt, voor erbij",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 800,
+          "unit": "gram",
+          "name": "gepelde tomaten",
+          "note": "uit blik, fijngeknepen",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 3,
+          "unit": "el",
+          "name": "tomatenpuree",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 200,
+          "unit": "ml",
+          "name": "rode wijn",
+          "note": "droog, of droge witte wijn",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "chipotle in adobo",
+          "note": "fijngehakt, of chipotle-chilipasta voor rokerige diepgang",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 250,
+          "unit": "ml",
+          "name": "runderbouillon",
+          "note": "van bouillonblokje",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "tl",
+          "name": "Italiaanse kruiden",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 600,
+          "unit": "gram",
+          "name": "tagliatelle",
+          "note": "of kook de helft en vries de rest van de saus in",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Olijfolie om te bakken",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Peper en zout naar smaak",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote zware braadpan met deksel",
+    "Grote kookpan voor de pasta",
+    "Snijplank, koksmes en houten lepel"
+  ],
+  "miseEnPlace": [
+    "Snijd ui, wortels en bleekselderij zeer fijn tot een klassieke soffritto en hak de knoflook fijn.",
+    "Hak de chipotle in adobo fijn en plet of snijd de gepelde tomaten vast grof.",
+    "Zet gehakt, wijn, volle melk, tomatenpuree, bouillon en Italiaanse kruiden overzichtelijk klaar."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Soffritto rustig aanzweten",
+      "tekst": "Verhit olijfolie in de braadpan op laag tot middelhoog vuur. Fruit ui, wortel en bleekselderij met een snuf zout 8 tot 10 minuten zacht en zoet zonder te laten aanbranden; bak de knoflook een minuut mee."
+    },
+    {
+      "stap": 2,
+      "titel": "Gehakt rullen en smaakbasis bouwen",
+      "tekst": "Zet het vuur hoger, voeg het rundergehakt toe en rul dit fijn tot al het vocht verdampt is en het vlees licht bruin kleurt. Bak tomatenpuree en chipotle al roerend 2 minuten mee tot het diep geurt."
+    },
+    {
+      "stap": 3,
+      "titel": "Wijn en melk laten inkoken",
+      "tekst": "Blus af met de wijn, schraap de aanbaksels los en laat bijna helemaal inkoken. Giet daarna de volle melk erbij en laat op laag vuur zachtjes pruttelen tot de melk vrijwel is opgenomen."
+    },
+    {
+      "stap": 4,
+      "titel": "Langzaam laten sudderen",
+      "tekst": "Voeg de gepelde tomaten, runderbouillon en Italiaanse kruiden toe. Breng zacht aan de kook en laat met deksel op een kier 1,5 tot 2 uur heel zachtjes sudderen tot een rijke, zijdezachte ragù; breng op smaak met peper en zout."
+    },
+    {
+      "stap": 5,
+      "titel": "Pasta mengen en portioneren",
+      "tekst": "Kook de benodigde tagliatelle beetgaar in gezouten water, schep met een scheutje pastawater door de hete saus en serveer met Parmezaanse kaas. Laat de overige porties saus volledig afkoelen om in te vriezen."
+    }
+  ]
+}

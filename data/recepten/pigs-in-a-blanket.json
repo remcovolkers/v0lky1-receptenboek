@@ -1,0 +1,99 @@
+{
+  "id": "pigs-in-a-blanket",
+  "titel": "Krokante Pigs in a Blanket",
+  "categorie": "Bijgerechten, Sauzen & Basis",
+  "effort": "Laag",
+  "rol": "bijgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 25 minuten",
+  "extraKostenSchatting": 6.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 240,
+          "unit": "gram",
+          "name": "cocktailworstjes",
+          "note": "uit blik of pot, goed drooggedept",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "blik vers croissantdeeg",
+          "note": "of plakjes bladerdeeg",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "ei",
+          "note": "losgeklopt om te bestrijken",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "mosterd",
+          "note": "voor op het deeg en om te dippen",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "sesamzaad",
+          "note": "of grof zeezout, voor bovenop",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Bakplaat met bakpapier",
+    "Keukenpapier, mesje of pizzasnijder",
+    "Kwastje voor het eistrijksel"
+  ],
+  "miseEnPlace": [
+    "Verwarm de oven voor op 200°C en bekleed de bakplaat met bakpapier.",
+    "Laat de cocktailworstjes goed uitlekken en dep ze volledig droog met keukenpapier zodat het deeg krokant blijft.",
+    "Klop het ei los in een kommetje en zet mosterd en sesamzaad klaar."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Deeg in smalle driehoeken snijden",
+      "tekst": "Rol het gekoelde croissantdeeg uit, maak de geperforeerde driehoeken los en snijd elke driehoek in de lengte nog een keer door tot smalle reepjes."
+    },
+    {
+      "stap": 2,
+      "titel": "Worstjes oprollen",
+      "tekst": "Strijk een heel dun streepje mosterd over elk reepje deeg. Leg een cocktailworstje op de brede kant en rol strak op naar de punt."
+    },
+    {
+      "stap": 3,
+      "titel": "Bestrijken en bestrooien",
+      "tekst": "Leg de rolletjes met de punt naar beneden op de bakplaat met wat ruimte ertussen. Bestrijk rondom met het losgeklopte ei en strooi het sesamzaad erover."
+    },
+    {
+      "stap": 4,
+      "titel": "Goudbruin afbakken",
+      "tekst": "Bak 12 tot 15 minuten in het midden van de oven tot het deeg hoog, luchtig en diep goudbruin is. Serveer warm met de rest van de mosterd om te dippen."
+    }
+  ]
+}

@@ -1,0 +1,202 @@
+{
+  "id": "stoofvlees-met-bokbier",
+  "titel": "Stoofvlees met Bokbier en Ontbijtkoek",
+  "categorie": "Stoof, Oven & Comfort",
+  "effort": "Hoog",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 3 uur (2,5 uur stoven)",
+  "extraKostenSchatting": 16.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 800,
+          "unit": "gram",
+          "name": "runderriblappen",
+          "note": "op kamertemperatuur, in grove blokken",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 3,
+          "unit": "stuks",
+          "name": "uien",
+          "note": "in halve ringen",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 3,
+          "unit": null,
+          "name": "teentjes knoflook",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Bakkerij",
+      "items": [
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "plakken ontbijtkoek",
+          "note": "royaal besmeerd met mosterd",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 30,
+          "unit": "gram",
+          "name": "roomboter",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 330,
+          "unit": "ml",
+          "name": "bokbier",
+          "note": "op kamertemperatuur",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 250,
+          "unit": "ml",
+          "name": "runderbouillon",
+          "note": "warm, van bouillonblokje",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "mosterd",
+          "note": "grove of Dijonmosterd, voor op de ontbijtkoek",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "appelazijn",
+          "note": "of natuurazijn, voor een fris zuurtje",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "tomatenpuree",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "bloem",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "gedroogde tijm",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "laurierblaadjes",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "kruidnagels",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Olie om te bakken",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Peper en zout naar smaak",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote gietijzeren braadpan met deksel",
+    "Snijplank, koksmes en keukenpapier",
+    "Houten lepel of spatel"
+  ],
+  "miseEnPlace": [
+    "Haal de runderriblappen ruim vooraf uit de koelkast, dep droog met keukenpapier en snijd in grove blokken.",
+    "Snijd de uien in halve ringen, hak de knoflook fijn en besmeer de plakken ontbijtkoek royaal met mosterd.",
+    "Zet bokbier, warme runderbouillon, tomatenpuree, bloem, tijm, laurier, kruidnagels en azijn klaar."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Vlees in porties aanbraden",
+      "tekst": "Verhit olie met de roomboter in de braadpan op hoog vuur. Bestrooi het vlees royaal met peper en zout en braad in porties rondom diep bruin; schep telkens op een bord."
+    },
+    {
+      "stap": 2,
+      "titel": "Uien fruiten en basis maken",
+      "tekst": "Draai het vuur middelhoog en bak de uien in het braadvet 6 tot 8 minuten zacht en licht gekaramelliseerd. Bak knoflook en tomatenpuree kort mee, strooi de bloem erover en bak al roerend een minuut door."
+    },
+    {
+      "stap": 3,
+      "titel": "Afblussen met bokbier",
+      "tekst": "Schenk het bokbier en de warme runderbouillon erbij en roer alle bruine aanbaksels van de bodem los. Doe het vlees (inclusief vrijgekomen sappen), de tijm, laurier en kruidnagels in de pan."
+    },
+    {
+      "stap": 4,
+      "titel": "Langzaam stoven met ontbijtkoek",
+      "tekst": "Leg de besmeerde plakken ontbijtkoek met de mosterdkant naar beneden bovenop het vlees. Zet op het laagste pitje met deksel op een kier en stoof 2,5 tot 3 uur tot het vlees uit elkaar valt; roer elk half uur even om zodat de ontbijtkoek mooi oplost en bindt."
+    },
+    {
+      "stap": 5,
+      "titel": "Op smaak brengen en serveren",
+      "tekst": "Vis laurierblaadjes en kruidnagels uit de pan. Roer de appelazijn door de dikke, glanzende saus, proef en breng eventueel extra op smaak met peper en zout. Lekker met friet, aardappelpuree of rode kool."
+    }
+  ]
+}
