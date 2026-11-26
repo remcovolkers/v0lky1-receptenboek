@@ -188,4 +188,62 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   );
   await page.locator('h1').first().waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '11-dark-recipe-detail.png'));
+
+  // 12, 13, 14. Extra 360×800 smalle-telefoon audit (actieve sync-header, lange pairing-knoppen & geschaalde teller)
+  if (testInfo.project.name === 'mobile') {
+    await page.getByRole('button', { name: /schakel naar lichte modus/i }).click();
+    await page.setViewportSize({ width: 360, height: 800 });
+
+    await page.route('https://api.github.com/gists**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        headers: { ETag: '"etag-360"' },
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: 'a1b2c3d4e5f60718',
+          updated_at: '2026-11-26T22:00:00Z',
+          files: {
+            'receptenboek-voorraad.json': {
+              filename: 'receptenboek-voorraad.json',
+              content: JSON.stringify({
+                app: 'v0lky1-receptenboek',
+                schemaVersion: 1,
+                pantry: { version: 1, addedIds: [], removedDefaultIds: [], customItems: [] },
+              }),
+            },
+          },
+        }),
+      });
+    });
+
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => {
+      window.localStorage.setItem(
+        'receptenboek:v1:sync-config',
+        JSON.stringify({
+          version: 1,
+          gistId: 'a1b2c3d4e5f60718',
+          token: 'ghp_visual_360_token',
+          etag: null,
+          lastSyncedAt: new Date().toISOString(),
+          pendingPush: false,
+        })
+      );
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('.header-sync-indicator').waitFor({ state: 'visible' });
+    await settleAndCapture(page, path.join(outDir, '12-360-home-sync.png'));
+
+    await page.goto('/recept/zoetzure-komkommersla', { waitUntil: 'domcontentloaded' });
+    await page.locator('.pairing-card').scrollIntoViewIfNeeded();
+    await settleAndCapture(page, path.join(outDir, '13-360-komkommersla-pairings.png'));
+
+    await page.goto('/recept/aussie-chicken-parmy', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Meer personen' }).click();
+    await page.locator('.pairing-card').scrollIntoViewIfNeeded();
+    await settleAndCapture(page, path.join(outDir, '14-360-parmy-scaled-chips.png'));
+
+    await page.unroute('https://api.github.com/gists**');
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
 });

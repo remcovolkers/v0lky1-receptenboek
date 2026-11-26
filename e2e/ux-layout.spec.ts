@@ -265,3 +265,202 @@ test('A4-printkaart past op 1 enkele A4-pagina onder @media print (alle recepten
     expect(metrics.docScrollWidth).toBeLessThanOrEqual(metrics.innerWidth + 1);
   }
 });
+
+test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op alle 39 recepten, sync-header en dialogs', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'Alleen van toepassing op mobile project');
+  test.setTimeout(90_000);
+
+  const indexRaw = fs.readFileSync(
+    path.resolve(process.cwd(), 'data', 'recepten', 'index.json'),
+    'utf8'
+  );
+  const indexJson = JSON.parse(indexRaw) as { recepten: Array<{ id: string }> };
+
+  const assertZeroMobileOverflow = async (contextLabel: string) => {
+    const issues = await page.evaluate(() => {
+      const vw = window.innerWidth;
+      const problems: string[] = [];
+
+      if (document.documentElement.scrollWidth > vw + 1) {
+        problems.push(`doc scrollWidth=${document.documentElement.scrollWidth} > vw=${vw}`);
+      }
+
+      const intentionalHScroll = new Set(['category-strip', 'pantry-filter-row']);
+      const insideIntentionalScroller = (el: HTMLElement): boolean => {
+        let cur = el.parentElement;
+        while (cur) {
+          for (const cls of cur.classList) {
+            if (intentionalHScroll.has(cls)) return true;
+          }
+          cur = cur.parentElement;
+        }
+        return false;
+      };
+
+      const describe = (el: HTMLElement): string => {
+        const cls =
+          typeof el.className === 'string'
+            ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.')
+            : '';
+        const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 36);
+        return `${el.tagName.toLowerCase()}${cls ? `.${cls}` : ''} "${text}"`;
+      };
+
+      for (const node of Array.from(document.querySelectorAll('*'))) {
+        if (!(node instanceof HTMLElement)) continue;
+        const style = window.getComputedStyle(node);
+        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
+          continue;
+        }
+        if (node.classList.contains('sr-only') || node.classList.contains('skip-link')) {
+          continue;
+        }
+        if (insideIntentionalScroller(node)) continue;
+
+        const rect = node.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) continue;
+
+        const isScroller = Array.from(node.classList).some((c) => intentionalHScroll.has(c));
+
+        if (rect.right > vw + 2) {
+          problems.push(`right-bleed: ${describe(node)} right=${Math.round(rect.right)} > vw=${vw}`);
+        }
+        if (rect.left < -2) {
+          problems.push(`left-bleed: ${describe(node)} left=${Math.round(rect.left)} < 0`);
+        }
+
+        if (!isScroller && node.scrollWidth > node.clientWidth + 2 && node.clientWidth > 0) {
+          const isEllipsis = style.textOverflow === 'ellipsis' && style.overflowX === 'hidden';
+          if (!isEllipsis) {
+            problems.push(
+              `internal-overflow: ${describe(node)} scroll=${node.scrollWidth} > client=${node.clientWidth}`
+            );
+          }
+        }
+
+        const parent = node.parentElement;
+        if (parent instanceof HTMLElement && !isScroller) {
+          const pStyle = window.getComputedStyle(parent);
+          const pRect = parent.getBoundingClientRect();
+          if (
+            pRect.width > 0 &&
+            pStyle.overflowX !== 'auto' &&
+            pStyle.overflowX !== 'scroll' &&
+            rect.right > pRect.right + 3
+          ) {
+            problems.push(
+              `child-bleed: ${describe(node)} right=${Math.round(rect.right)} > parent right=${Math.round(pRect.right)}`
+            );
+          }
+        }
+
+        // iOS Safari zoomt automatisch in bij inputs/selects kleiner dan 16px
+        if (node.tagName === 'INPUT' || node.tagName === 'SELECT' || node.tagName === 'TEXTAREA') {
+          const inputType = node.getAttribute('type') ?? '';
+          if (inputType !== 'checkbox' && inputType !== 'radio' && inputType !== 'hidden') {
+            const fontSize = parseFloat(style.fontSize);
+            if (fontSize < 15.9) {
+              problems.push(`ios-zoom: ${describe(node)} font-size=${fontSize.toFixed(1)}px < 16px`);
+            }
+          }
+        }
+      }
+
+      return problems.slice(0, 10);
+    });
+
+    expect(
+      issues,
+      `Mobiele layout/overflow-fouten op ${contextLabel}:\n${issues.join('\n')}`
+    ).toEqual([]);
+  };
+
+  // Mock Gist API zodat header-sync-indicator (groene wolk) echt zichtbaar is in de header
+  await page.route('https://api.github.com/gists**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      headers: { ETag: '"etag-mobile-audit"' },
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: 'a1b2c3d4e5f60718',
+        updated_at: '2026-11-26T22:00:00Z',
+        files: {
+          'receptenboek-voorraad.json': {
+            filename: 'receptenboek-voorraad.json',
+            content: JSON.stringify({
+              app: 'v0lky1-receptenboek',
+              schemaVersion: 1,
+              pantry: { version: 1, addedIds: [], removedDefaultIds: [], customItems: [] },
+            }),
+          },
+        },
+      }),
+    });
+  });
+
+  for (const width of [360, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => {
+      window.localStorage.setItem(
+        'receptenboek:v1:sync-config',
+        JSON.stringify({
+          version: 1,
+          gistId: 'a1b2c3d4e5f60718',
+          token: 'ghp_mobile_audit_token',
+          etag: null,
+          lastSyncedAt: new Date().toISOString(),
+          pendingPush: false,
+        })
+      );
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('h1').first().waitFor({ state: 'visible' });
+    await page.locator('.header-sync-indicator').waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`${width}px Home met actieve sync-badge`);
+
+    // PantryDrawer + Sync-paneel + custom-add op smal mobiel
+    await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
+    const pantryDialog = page.getByRole('dialog');
+    await pantryDialog.waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`${width}px PantryDrawer (Gesynct)`);
+    await pantryDialog.getByRole('searchbox').fill('gerookte zalmfilet');
+    await assertZeroMobileOverflow(`${width}px PantryDrawer (eigen item toevoegen)`);
+    await pantryDialog.getByRole('searchbox').fill('');
+    await pantryDialog.locator('.pantry-sync-btn').click();
+    await assertZeroMobileOverflow(`${width}px PantrySyncPanel (gekoppeld)`);
+    await page.keyboard.press('Escape');
+
+    // Samengestelde 3-componenten maaltijd (geschaald zodat "Basis (2)" knop zichtbaar is) + modals
+    await page.goto(
+      '/recept/gebraden-varkenshaas?erbij=snelle-aardappel-roast,zoetzure-komkommersla',
+      { waitUntil: 'domcontentloaded' }
+    );
+    await page.locator('h1').first().waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: 'Meer personen' }).click();
+    await assertZeroMobileOverflow(`${width}px 3-delige maaltijd (geschaald)`);
+
+    await page.getByRole('button', { name: /ander recept/i }).click();
+    await page.getByRole('dialog', { name: /recept erbij combineren/i }).waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`${width}px AddOnPickerDrawer`);
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: /voorbeeld/i }).click();
+    await page.getByRole('dialog', { name: /a4-voorbeeld/i }).waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`${width}px PrintPreviewModal`);
+    await page.keyboard.press('Escape');
+  }
+
+  // Controleer ALLE 39 individuele recepten op de smalste veelgebruikte Android-breedte (360×800)
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const r of indexJson.recepten) {
+    await page.goto(`/recept/${r.id}`, { waitUntil: 'domcontentloaded' });
+    await page.locator('h1').first().waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`360px /recept/${r.id}`);
+  }
+
+  await page.unroute('https://api.github.com/gists**');
+});

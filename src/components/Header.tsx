@@ -98,7 +98,7 @@ export function Header({
               title={getSyncTitle(syncStatus)}
               data-sync-status={syncStatus}
             >
-              <Package size={17} aria-hidden="true" />
+              <Package size={17} className="header-pantry-icon" aria-hidden="true" />
               <span>Voorraad ({activePantryCount})</span>
               {showSyncBadge && (
                 <span

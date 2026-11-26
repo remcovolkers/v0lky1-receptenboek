@@ -100,6 +100,11 @@
   gap: 6px;
 }
 
+.print-list li > span:last-child {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
 .print-checkbox-box {
   display: inline-block;
   width: 10px;
@@ -120,7 +125,8 @@
   font-size: 0.73rem;
   color: #7c2e19;
   font-weight: 600;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .print-empty-note {
@@ -203,8 +209,9 @@
   font-size: 0.74rem;
   color: #5e534a;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px 8px;
 }
 
 /* Adaptieve compacte opmaak voor samengestelde gerechten (1 A4-pagina invariant) */
