@@ -11,6 +11,7 @@ import {
   FileText,
   Layers,
   Minus,
+  Pin,
   Plus,
   Printer,
   RotateCcw,
@@ -75,6 +76,8 @@ export function RecipeDetailPage() {
   const {
     catalog,
     activePantryIds,
+    isRecipePinned,
+    togglePinRecipe,
     openPantryDrawer,
     setActiveRecipeContext,
   } = usePantry();
@@ -506,6 +509,20 @@ export function RecipeDetailPage() {
             >
               <Sun size={18} aria-hidden="true" />
               <span>{wakeLock.isActive ? 'Blijft aan' : 'Scherm aan'}</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-secondary"
+              aria-pressed={isRecipePinned(recipe.id)}
+              onClick={() => togglePinRecipe(recipe.id)}
+            >
+              <Pin
+                size={18}
+                fill={isRecipePinned(recipe.id) ? 'currentColor' : 'none'}
+                aria-hidden="true"
+              />
+              <span>{isRecipePinned(recipe.id) ? 'Vastgezet' : 'Vastzetten'}</span>
             </button>
           </div>
 

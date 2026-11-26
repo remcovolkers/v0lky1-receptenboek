@@ -40,6 +40,13 @@ import {
   savePantryStorageState,
   slugifyPantryLabel,
 } from '../utils/pantry';
+import {
+  loadPinnedRecipesState,
+  mergePinnedStates,
+  PinnedRecipesState,
+  savePinnedRecipesState,
+  togglePinnedRecipeState,
+} from '../utils/pins';
 
 export type PantryDrawerFilter = 'all' | 'in' | 'out' | 'recipe';
 export type PantryDrawerView = 'list' | 'sync';
@@ -74,6 +81,11 @@ export interface PantryContextValue {
   ) => { id: string; alreadyExisted: boolean } | null;
   removeCustomPantryItem: (itemId: string) => void;
   resetPantryToDefaults: () => void;
+  // Vastgezette recepten (lokaal + automatisch meegesynct via GitHub Gist)
+  pinnedIds: string[];
+  pinnedIdSet: ReadonlySet<string>;
+  isRecipePinned: (recipeId: string) => boolean;
+  togglePinRecipe: (recipeId: string) => void;
   // Drawer control + context van huidige receptpagina
   isDrawerOpen: boolean;
   drawerView: PantryDrawerView;
@@ -128,8 +140,16 @@ function isBrowserOnline(): boolean {
 
 export function PantryProvider({ children }: { children: ReactNode }) {
   const allRecipes = useMemo(() => getAllRecipes(), []);
+  const validRecipeIds = useMemo(
+    () => new Set(allRecipes.map((recipe) => recipe.id)),
+    [allRecipes]
+  );
+
   const [storage, setStorage] = useState<PantryStorageState>(() =>
     loadPantryStorageState()
+  );
+  const [pinnedState, setPinnedState] = useState<PinnedRecipesState>(() =>
+    loadPinnedRecipesState()
   );
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [drawerView, setDrawerView] = useState<PantryDrawerView>('list');
@@ -166,6 +186,9 @@ export function PantryProvider({ children }: { children: ReactNode }) {
   const storageRef = useRef(storage);
   storageRef.current = storage;
 
+  const pinnedStateRef = useRef(pinnedState);
+  pinnedStateRef.current = pinnedState;
+
   const syncConfigRef = useRef(syncConfig);
   syncConfigRef.current = syncConfig;
 
@@ -177,6 +200,10 @@ export function PantryProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     savePantryStorageState(storage);
   }, [storage]);
+
+  useEffect(() => {
+    savePinnedRecipesState(pinnedState);
+  }, [pinnedState]);
 
   const persistSyncConfig = useCallback((next: GistSyncConfig | null) => {
     syncConfigRef.current = next;
@@ -207,6 +234,31 @@ export function PantryProvider({ children }: { children: ReactNode }) {
   );
 
   const isDefault = useMemo(() => isPantryAtDefaults(storage), [storage]);
+
+  const pinnedIds = useMemo(
+    () => pinnedState.pinnedIds.filter((id) => validRecipeIds.has(id)),
+    [pinnedState.pinnedIds, validRecipeIds]
+  );
+
+  const pinnedIdSet = useMemo<ReadonlySet<string>>(
+    () => new Set(pinnedIds),
+    [pinnedIds]
+  );
+
+  const isRecipePinned = useCallback(
+    (recipeId: string) => pinnedIdSet.has(recipeId),
+    [pinnedIdSet]
+  );
+
+  const togglePinRecipe = useCallback(
+    (recipeId: string) => {
+      if (!validRecipeIds.has(recipeId)) return;
+      const now = new Date().toISOString();
+      setPinnedState((prev) => togglePinnedRecipeState(prev, recipeId, now));
+      markLocalMutation();
+    },
+    [validRecipeIds, markLocalMutation]
+  );
 
   const togglePantryItem = useCallback(
     (itemId: string) => {
@@ -383,26 +435,60 @@ export function PantryProvider({ children }: { children: ReactNode }) {
         });
 
         let nextEtag = fetched.etag;
-        const latestLocal = storageRef.current;
+        const latestLocalPantry = storageRef.current;
+        const latestLocalPins = pinnedStateRef.current;
 
         if (fetched.notModified) {
           if (activeConfig.pendingPush) {
-            const pushed = await updatePantryGist(activeConfig, latestLocal);
+            const pushed = await updatePantryGist(
+              activeConfig,
+              latestLocalPantry,
+              fetch,
+              latestLocalPins
+            );
             nextEtag = pushed.etag ?? nextEtag;
           }
         } else {
-          const mergeResult = mergePantryStates(latestLocal, fetched.pantry);
-          if (mergeResult.changedLocally) {
-            storageRef.current = mergeResult.merged;
-            setStorage(mergeResult.merged);
+          const pantryMerge = mergePantryStates(latestLocalPantry, fetched.pantry);
+          if (pantryMerge.changedLocally) {
+            storageRef.current = pantryMerge.merged;
+            setStorage(pantryMerge.merged);
           }
 
-          if (mergeResult.needsRemotePush || activeConfig.pendingPush) {
-            const stateToPush =
-              storageRef.current === mergeResult.merged
-                ? mergeResult.merged
+          let nextPins = latestLocalPins;
+          let pinsNeedPush = false;
+          if (fetched.pins) {
+            const pinsMerge = mergePinnedStates(latestLocalPins, fetched.pins);
+            nextPins = pinsMerge.merged;
+            pinsNeedPush = pinsMerge.needsRemotePush;
+            if (pinsMerge.changedLocally) {
+              pinnedStateRef.current = pinsMerge.merged;
+              setPinnedState(pinsMerge.merged);
+            }
+          } else if (latestLocalPins.pinnedIds.length > 0) {
+            // Bestaande Gist had nog geen pins-veld -> schrijf lokale pins mee
+            pinsNeedPush = true;
+          }
+
+          if (
+            pantryMerge.needsRemotePush ||
+            pinsNeedPush ||
+            activeConfig.pendingPush
+          ) {
+            const pantryToPush =
+              storageRef.current === pantryMerge.merged
+                ? pantryMerge.merged
                 : mergePantryStates(storageRef.current, fetched.pantry).merged;
-            const pushed = await updatePantryGist(activeConfig, stateToPush);
+            const pinsToPush =
+              fetched.pins && pinnedStateRef.current !== nextPins
+                ? mergePinnedStates(pinnedStateRef.current, fetched.pins).merged
+                : nextPins;
+            const pushed = await updatePantryGist(
+              activeConfig,
+              pantryToPush,
+              fetch,
+              pinsToPush
+            );
             nextEtag = pushed.etag ?? nextEtag;
           }
         }
@@ -410,7 +496,6 @@ export function PantryProvider({ children }: { children: ReactNode }) {
         const nowIso = new Date().toISOString();
         lastPullCompletedAtRef.current = Date.now();
 
-        // Check of config niet tussentijds is losgekoppeld
         if (syncConfigRef.current?.gistId === activeConfig.gistId) {
           persistSyncConfig({
             ...syncConfigRef.current,
@@ -450,11 +535,20 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       setSyncError(null);
       try {
         const now = new Date().toISOString();
-        const snapshot: PantryStorageState = {
+        const pantrySnapshot: PantryStorageState = {
           ...storageRef.current,
           updatedAt: storageRef.current.updatedAt ?? now,
         };
-        const created = await createPantryGist(cleanToken, snapshot);
+        const pinsSnapshot: PinnedRecipesState = {
+          ...pinnedStateRef.current,
+          updatedAt: pinnedStateRef.current.updatedAt ?? now,
+        };
+        const created = await createPantryGist(
+          cleanToken,
+          pantrySnapshot,
+          fetch,
+          pinsSnapshot
+        );
         const nextConfig: GistSyncConfig = {
           version: 1,
           gistId: created.gistId,
@@ -508,15 +602,35 @@ export function PantryProvider({ children }: { children: ReactNode }) {
 
         let nextEtag = fetched.etag;
         if (!fetched.notModified) {
-          const mergeResult = mergePantryStates(storageRef.current, fetched.pantry);
-          if (mergeResult.changedLocally) {
-            storageRef.current = mergeResult.merged;
-            setStorage(mergeResult.merged);
+          const pantryMerge = mergePantryStates(storageRef.current, fetched.pantry);
+          if (pantryMerge.changedLocally) {
+            storageRef.current = pantryMerge.merged;
+            setStorage(pantryMerge.merged);
           }
-          if (mergeResult.needsRemotePush) {
+
+          let mergedPins = pinnedStateRef.current;
+          let pinsNeedPush = false;
+          if (fetched.pins) {
+            const pinsMerge = mergePinnedStates(
+              pinnedStateRef.current,
+              fetched.pins
+            );
+            mergedPins = pinsMerge.merged;
+            pinsNeedPush = pinsMerge.needsRemotePush;
+            if (pinsMerge.changedLocally) {
+              pinnedStateRef.current = pinsMerge.merged;
+              setPinnedState(pinsMerge.merged);
+            }
+          } else if (pinnedStateRef.current.pinnedIds.length > 0) {
+            pinsNeedPush = true;
+          }
+
+          if (pantryMerge.needsRemotePush || pinsNeedPush) {
             const pushed = await updatePantryGist(
               { gistId: cleanGistId, token: cleanToken },
-              mergeResult.merged
+              pantryMerge.merged,
+              fetch,
+              mergedPins
             );
             nextEtag = pushed.etag ?? nextEtag;
           }
@@ -573,7 +687,6 @@ export function PantryProvider({ children }: { children: ReactNode }) {
     setPendingPairing(null);
   }, []);
 
-  // Luister naar #sync-setup=... als gebruiker al open pagina hergebruikt
   useEffect(() => {
     const handleHashChange = () => {
       const parsed = parseSyncPairingHash(window.location.hash);
@@ -586,14 +699,12 @@ export function PantryProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  // Auto-pull bij opstarten als sync geconfigureerd is
   useEffect(() => {
     if (syncConfigRef.current) {
       void syncNow();
     }
   }, [syncNow]);
 
-  // Gedebounced auto-push na lokale voorraadwijzigingen
   useEffect(() => {
     if (localMutationVersion === 0) return;
     if (!syncConfigRef.current) return;
@@ -620,7 +731,6 @@ export function PantryProvider({ children }: { children: ReactNode }) {
     };
   }, [localMutationVersion, syncNow]);
 
-  // Automatisch hervatten bij terugkeer van internet of tabblad-focus
   useEffect(() => {
     const handleOnline = () => {
       if (syncConfigRef.current) {
@@ -683,7 +793,6 @@ export function PantryProvider({ children }: { children: ReactNode }) {
 
   const closePantryDrawer = useCallback(() => {
     setIsDrawerOpen(false);
-    // Flush evt. openstaande lokale wijziging direct bij sluiten van de drawer
     if (syncConfigRef.current?.pendingPush && isBrowserOnline()) {
       if (debounceTimerRef.current !== null) {
         window.clearTimeout(debounceTimerRef.current);
@@ -704,6 +813,10 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       addCustomPantryItem,
       removeCustomPantryItem,
       resetPantryToDefaults,
+      pinnedIds,
+      pinnedIdSet,
+      isRecipePinned,
+      togglePinRecipe,
       isDrawerOpen,
       drawerView,
       setDrawerView,
@@ -735,6 +848,10 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       addCustomPantryItem,
       removeCustomPantryItem,
       resetPantryToDefaults,
+      pinnedIds,
+      pinnedIdSet,
+      isRecipePinned,
+      togglePinRecipe,
       isDrawerOpen,
       drawerView,
       drawerFilter,

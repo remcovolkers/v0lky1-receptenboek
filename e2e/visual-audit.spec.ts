@@ -160,5 +160,32 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
     await page.setViewportSize({ width: 794, height: 1123 });
     await page.emulateMedia({ media: 'print' });
     await settleAndCapture(page, path.join(outDir, '08-print-a4-composed.png'));
+    await page.emulateMedia({ media: 'screen' });
+    await page.setViewportSize({ width: 1440, height: 900 });
   }
+
+  // 9, 10, 11. Dark Mode screenshots met gepinde recepten (mobiel én desktop)
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /schakel naar donkere modus/i }).click();
+  await page
+    .getByRole('button', { name: /zet stoofvlees met bokbier en ontbijtkoek vast/i })
+    .click();
+  await page
+    .getByRole('button', { name: /zet gebraden varkenshaas in roomboter vast/i })
+    .click();
+  await settleAndCapture(page, path.join(outDir, '09-dark-home-pinned.png'));
+
+  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
+  await pantryDialog.waitFor({ state: 'visible' });
+  await settleAndCapture(page, path.join(outDir, '10-dark-pantry-drawer.png'));
+  await page.keyboard.press('Escape');
+
+  await page.goto(
+    '/recept/gebraden-varkenshaas?erbij=snelle-aardappel-roast,zoetzure-komkommersla',
+    { waitUntil: 'domcontentloaded' }
+  );
+  await page.locator('h1').first().waitFor({ state: 'visible' });
+  await settleAndCapture(page, path.join(outDir, '11-dark-recipe-detail.png'));
 });

@@ -95,7 +95,7 @@ input {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(250, 246, 240, 0.94);
+  background: var(--header-bg);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -103,20 +103,32 @@ input {
 .site-header-inner {
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: 10px 16px;
+  padding: 10px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
+}
+
+.header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.header-theme-btn {
+  flex-shrink: 0;
 }
 
 .brand-link {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: var(--touch-min);
-  padding: 4px 6px 4px 0;
+  padding: 4px 4px 4px 0;
   border-radius: var(--radius-sm);
+  min-width: 0;
 }
 
 .brand-mark {
@@ -135,18 +147,22 @@ input {
   display: flex;
   flex-direction: column;
   line-height: 1.15;
+  min-width: 0;
 }
 
 .brand-title {
   font-family: var(--font-serif);
-  font-size: 1.15rem;
+  font-size: 1.08rem;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
 .brand-subtitle {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .main-content {
@@ -199,8 +215,9 @@ input {
 }
 
 .header-pantry-btn {
-  padding: 10px 12px;
-  font-size: 0.88rem;
+  padding: 10px 10px;
+  font-size: 0.84rem;
+  gap: 5px;
   flex-shrink: 0;
 }
 
@@ -233,8 +250,8 @@ input {
 
 .btn-secondary[aria-pressed='true'] {
   background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent-hover);
+  border-color: var(--accent-border);
+  color: var(--accent-soft-ink);
 }
 
 .btn-ghost {
@@ -292,7 +309,7 @@ input {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 /* HomePage */
@@ -415,8 +432,8 @@ input {
   pointer-events: none;
   background: linear-gradient(
     to right,
-    rgba(255, 255, 255, 0),
-    rgba(255, 255, 255, 0.96) 85%
+    var(--surface-fade-0),
+    var(--surface-fade-1) 85%
   );
 }
 
@@ -543,6 +560,7 @@ input {
 }
 
 .recipe-card {
+  position: relative;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
@@ -550,6 +568,39 @@ input {
   transition: transform 0.16s ease, box-shadow 0.16s ease,
     border-color 0.16s ease;
   overflow: hidden;
+}
+
+.recipe-card--pinned {
+  border-color: var(--accent-border);
+}
+
+.recipe-card-pin-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease, transform 0.1s ease;
+}
+
+.recipe-card-pin-btn[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-soft-ink);
+}
+
+.recipe-card-pin-btn:active {
+  transform: scale(0.95);
 }
 
 .recipe-card-link {
@@ -566,6 +617,28 @@ input {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding-right: 42px;
+}
+
+.recipe-card-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pin-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-soft-ink);
+  white-space: nowrap;
 }
 
 .recipe-card-title {
@@ -589,7 +662,7 @@ input {
 }
 
 .card-pairing-hint svg {
-  color: var(--accent);
+  color: var(--accent-ink);
   flex-shrink: 0;
 }
 
@@ -635,7 +708,7 @@ input {
 }
 
 .recipe-card-cta {
-  color: var(--accent);
+  color: var(--accent-ink);
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -813,7 +886,7 @@ input {
 }
 
 .pairing-icon {
-  color: var(--accent);
+  color: var(--accent-ink);
   flex-shrink: 0;
 }
 
@@ -889,7 +962,7 @@ input {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .component-open-link {
@@ -914,7 +987,7 @@ input {
 .source-pill {
   font-size: 0.74rem;
   font-weight: 600;
-  color: var(--accent-hover);
+  color: var(--accent-soft-ink);
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
   padding: 2px 8px;
@@ -991,7 +1064,7 @@ input {
 }
 
 .pantry-adjust-btn {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .grocery-helper-note {
@@ -1015,7 +1088,7 @@ input {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--accent);
+  color: var(--accent-ink);
   margin-bottom: 8px;
 }
 
@@ -1116,7 +1189,7 @@ input {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-ink);
   flex-shrink: 0;
 }
 
@@ -1167,7 +1240,7 @@ input {
 }
 
 .step-card--done .step-number {
-  background: var(--effort-low-ink);
+  background: var(--switch-track-on);
 }
 
 .step-body {
@@ -1208,7 +1281,7 @@ input {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(31, 26, 23, 0.55);
+  background: var(--backdrop-bg);
   display: flex;
   justify-content: flex-end;
 }
@@ -1299,8 +1372,8 @@ input {
   pointer-events: none;
   background: linear-gradient(
     to right,
-    rgba(255, 255, 255, 0),
-    rgba(255, 255, 255, 0.96) 85%
+    var(--surface-fade-0),
+    var(--surface-fade-1) 85%
   );
 }
 
@@ -1349,7 +1422,7 @@ input {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--accent);
+  color: var(--accent-ink);
   margin-bottom: 8px;
 }
 
@@ -1434,7 +1507,7 @@ input {
 }
 
 .pantry-origin-tag--custom {
-  color: var(--accent-hover);
+  color: var(--accent-soft-ink);
   background: var(--accent-soft);
   border-color: var(--accent-border);
 }
@@ -1444,7 +1517,7 @@ input {
   width: 44px;
   height: 26px;
   border-radius: var(--radius-pill);
-  background: #d8cebf;
+  background: var(--switch-track-off);
   border: 1.5px solid var(--border-strong);
   flex-shrink: 0;
   transition: background-color 0.15s ease, border-color 0.15s ease;
@@ -1457,14 +1530,14 @@ input {
   width: 19px;
   height: 19px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--switch-thumb);
   border: 1px solid var(--border-strong);
   transition: transform 0.15s ease, border-color 0.15s ease;
 }
 
 .pantry-switch-row--active .pantry-switch-track {
-  background: var(--effort-low-ink);
-  border-color: var(--effort-low-ink);
+  background: var(--switch-track-on);
+  border-color: var(--switch-track-on);
 }
 
 .pantry-switch-row--active .pantry-switch-thumb {
@@ -1677,7 +1750,7 @@ input {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--accent);
+  color: var(--accent-ink);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -1893,8 +1966,9 @@ input {
 }
 
 .sync-danger-confirm {
-  background: var(--effort-high-ink);
-  border-color: var(--effort-high-ink);
+  background: #a12f1a;
+  border-color: #a12f1a;
+  color: #ffffff;
 }
 
 .sync-confirm-box {
@@ -2158,7 +2232,7 @@ input {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  background: #e7dfd3;
+  background: var(--preview-stage-bg);
 }
 
 .preview-paper-frame {
@@ -2216,7 +2290,7 @@ input {
   }
 
   .back-link:hover {
-    color: var(--accent);
+    color: var(--accent-ink);
     background: var(--bg-subtle);
   }
 
@@ -2225,7 +2299,7 @@ input {
   }
 
   .component-open-link:hover {
-    color: var(--accent);
+    color: var(--accent-ink);
     background: var(--bg-subtle);
   }
 
@@ -2242,16 +2316,26 @@ input {
   }
 
   .pantry-switch-row--active:hover {
-    background: #dcebdd;
+    background: var(--active-tint-hover);
   }
 
   .header-pantry-btn--custom:hover:not(:disabled) {
-    background: #dcebdd;
+    background: var(--active-tint-hover);
+  }
+
+  .recipe-card-pin-btn:hover {
+    background: var(--bg-subtle);
+    color: var(--ink-primary);
+  }
+
+  .recipe-card-pin-btn[aria-pressed='true']:hover {
+    background: var(--accent-soft);
+    color: var(--accent-soft-ink);
   }
 
   .sort-segment-btn:hover:not([aria-pressed='true']) {
     color: var(--ink-primary);
-    background: rgba(255, 255, 255, 0.55);
+    background: var(--sort-btn-hover);
   }
 }
 

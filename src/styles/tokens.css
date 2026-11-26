@@ -15,8 +15,10 @@
   /* Primair accent: rijk terracotta (6.5:1 met #ffffff) */
   --accent: #9e3b21;
   --accent-hover: #832f19;
+  --accent-ink: #9e3b21;
   --accent-soft: #f9ebe6;
   --accent-border: #dfb3a5;
+  --accent-soft-ink: #832f19;
 
   /* Effort & voorraad tinten (allemaal >= 7:1 contrast) */
   --effort-low-bg: #e8f2ea;
@@ -33,6 +35,18 @@
 
   --pantry-bg: #efeae0;
   --pantry-ink: #4d433b;
+
+  /* Semantische UI-hulplagen */
+  --header-bg: rgba(250, 246, 240, 0.94);
+  --backdrop-bg: rgba(31, 26, 23, 0.55);
+  --surface-fade-0: rgba(255, 255, 255, 0);
+  --surface-fade-1: rgba(255, 255, 255, 0.96);
+  --switch-track-off: #d8cebf;
+  --switch-track-on: #1f4d2b;
+  --switch-thumb: #ffffff;
+  --active-tint-hover: #dcebdd;
+  --sort-btn-hover: rgba(255, 255, 255, 0.55);
+  --preview-stage-bg: #e7dfd3;
 
   /* Typografie */
   --font-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
@@ -53,4 +67,59 @@
 
   --container-max: 1120px;
   --touch-min: 44px;
+}
+
+/* Warm culinair avondthema (WCAG 2.1 AA getoetst op alle tekst- en UI-contrasten) */
+html[data-theme='dark'] {
+  --bg-canvas: #151210;
+  --bg-surface: #201b18;
+  --bg-subtle: #2b2520;
+  --bg-hover: #362f29;
+
+  --border-subtle: #3d352e;
+  --border-strong: #87796c;
+
+  --ink-primary: #f4ede3;
+  --ink-secondary: #cdc2b5;
+  --ink-muted: #a79a8c;
+
+  /* Solid accent voor knoppen met witte tekst (>= 5.4:1) + lichtere accent-inkt op donkere vlakken (>= 7.1:1) */
+  --accent: #b84325;
+  --accent-hover: #ca4e2d;
+  --accent-ink: #f19072;
+  --accent-soft: #391f18;
+  --accent-border: #874330;
+  --accent-soft-ink: #f8baa6;
+
+  --effort-low-bg: #173021;
+  --effort-low-border: #336345;
+  --effort-low-ink: #a9e6bd;
+
+  --effort-mid-bg: #362811;
+  --effort-mid-border: #7a5c24;
+  --effort-mid-ink: #f8d68d;
+
+  --effort-high-bg: #3a1d17;
+  --effort-high-border: #844134;
+  --effort-high-ink: #fab5a5;
+
+  --pantry-bg: #302923;
+  --pantry-ink: #d7cbbe;
+
+  --header-bg: rgba(21, 18, 16, 0.92);
+  --backdrop-bg: rgba(8, 6, 5, 0.74);
+  --surface-fade-0: rgba(32, 27, 24, 0);
+  --surface-fade-1: rgba(32, 27, 24, 0.96);
+  --switch-track-off: #4a4038;
+  --switch-track-on: #2c7845;
+  --switch-thumb: #faf6f0;
+  --active-tint-hover: #1f3e2a;
+  --sort-btn-hover: rgba(255, 255, 255, 0.08);
+  --preview-stage-bg: #100d0c;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.36),
+    0 6px 18px rgba(0, 0, 0, 0.24);
+  --shadow-card-hover: 0 4px 14px rgba(0, 0, 0, 0.48),
+    0 12px 28px rgba(0, 0, 0, 0.34);
+  --shadow-dialog: 0 20px 50px rgba(0, 0, 0, 0.62);
 }

@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Clock,
   Layers,
+  Pin,
   RotateCcw,
   Search,
   ShoppingBag,
@@ -29,7 +30,7 @@ import { getShortRecipeTitle } from '../utils/compose';
 import { calculateDynamicMealCost, RecipePantrySummary } from '../utils/pantry';
 import { formatEuro } from '../utils/scaling';
 
-type RoleFilter = 'Alle' | 'hoofdgerecht' | 'erbij';
+type RoleFilter = 'Alle' | 'hoofdgerecht' | 'erbij' | 'vastgezet';
 type SortMode = 'standaard' | 'minste';
 
 function matchesSearch(recipe: Recipe, query: string): boolean {
@@ -73,7 +74,7 @@ function parseEffort(raw: string | null): EffortLevel | 'Alle' {
 }
 
 function parseRoleFilter(raw: string | null): RoleFilter {
-  if (raw === 'hoofdgerecht' || raw === 'erbij') return raw;
+  if (raw === 'hoofdgerecht' || raw === 'erbij' || raw === 'vastgezet') return raw;
   return 'Alle';
 }
 
@@ -83,7 +84,8 @@ function parseSortMode(raw: string | null): SortMode {
 
 export function HomePage() {
   const allRecipes = useMemo(() => getAllRecipes(), []);
-  const { catalog, activePantryIds } = usePantry();
+  const { catalog, activePantryIds, pinnedIds, pinnedIdSet, togglePinRecipe } =
+    usePantry();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -169,9 +171,17 @@ export function HomePage() {
     return { hoofd, erbij };
   }, [allRecipes]);
 
+  const pinnedOrderMap = useMemo(
+    () => new Map<string, number>(pinnedIds.map((id, idx) => [id, idx])),
+    [pinnedIds]
+  );
+
   const filteredRecipes = useMemo(() => {
     const filtered = allRecipes.filter((recipe) => {
       const role = getRecipeRole(recipe);
+      if (selectedRole === 'vastgezet' && !pinnedIdSet.has(recipe.id)) {
+        return false;
+      }
       if (selectedRole === 'hoofdgerecht' && role !== 'hoofdgerecht') {
         return false;
       }
@@ -187,19 +197,29 @@ export function HomePage() {
       return matchesSearch(recipe, searchQuery);
     });
 
-    if (sortMode === 'minste') {
-      return [...filtered].sort((a, b) => {
+    // Gepinde recepten blijven ALTIJD bovenaan staan (zowel bij Standaard als bij Minste te halen)
+    return [...filtered].sort((a, b) => {
+      const aPinned = pinnedIdSet.has(a.id);
+      const bPinned = pinnedIdSet.has(b.id);
+      if (aPinned !== bPinned) return aPinned ? -1 : 1;
+
+      if (sortMode === 'minste') {
         const sumA = recipeSummaries.get(a.id);
         const sumB = recipeSummaries.get(b.id);
         const diffBuy = (sumA?.toBuyCount ?? 99) - (sumB?.toBuyCount ?? 99);
         if (diffBuy !== 0) return diffBuy;
         const diffCost = (sumA?.estimatedCost ?? 99) - (sumB?.estimatedCost ?? 99);
         if (Math.abs(diffCost) >= 0.01) return diffCost;
-        return 0;
-      });
-    }
+      }
 
-    return filtered;
+      if (aPinned && bPinned) {
+        return (
+          (pinnedOrderMap.get(a.id) ?? 9999) - (pinnedOrderMap.get(b.id) ?? 9999)
+        );
+      }
+
+      return 0;
+    });
   }, [
     allRecipes,
     searchQuery,
@@ -208,6 +228,8 @@ export function HomePage() {
     selectedRole,
     sortMode,
     recipeSummaries,
+    pinnedIdSet,
+    pinnedOrderMap,
   ]);
 
   const hasActiveFilters =
@@ -276,6 +298,9 @@ export function HomePage() {
               {(
                 [
                   ['Alle', `Alle (${allRecipes.length})`],
+                  ...(pinnedIds.length > 0 || selectedRole === 'vastgezet'
+                    ? ([['vastgezet', `Vastgezet (${pinnedIds.length})`]] as const)
+                    : []),
                   ['hoofdgerecht', `Maaltijden (${roleCounts.hoofd})`],
                   ['erbij', `Erbij (${roleCounts.erbij})`],
                 ] as const
@@ -452,8 +477,32 @@ export function HomePage() {
                 pairingHint = 'Bijgerecht / basis';
               }
 
+              const isPinned = pinnedIdSet.has(recipe.id);
+
               return (
-                <article key={recipe.id} className="recipe-card">
+                <article
+                  key={recipe.id}
+                  className={`recipe-card${isPinned ? ' recipe-card--pinned' : ''}`}
+                >
+                  <button
+                    type="button"
+                    className="recipe-card-pin-btn"
+                    aria-pressed={isPinned}
+                    aria-label={
+                      isPinned
+                        ? `Maak ${recipe.titel} los`
+                        : `Zet ${recipe.titel} vast bovenaan`
+                    }
+                    title={isPinned ? 'Losmaken' : 'Vastzetten bovenaan'}
+                    onClick={() => togglePinRecipe(recipe.id)}
+                  >
+                    <Pin
+                      size={18}
+                      fill={isPinned ? 'currentColor' : 'none'}
+                      aria-hidden="true"
+                    />
+                  </button>
+
                   <Link
                     to={`/recept/${recipe.id}`}
                     state={{ fromSearch: currentSearch }}
@@ -461,7 +510,12 @@ export function HomePage() {
                   >
                     <div className="recipe-card-top">
                       <span className="category-eyebrow">{recipe.categorie}</span>
-                      <EffortBadge effort={recipe.effort} />
+                      <div className="recipe-card-badges">
+                        {isPinned && (
+                          <span className="pin-status-pill">Vastgezet</span>
+                        )}
+                        <EffortBadge effort={recipe.effort} />
+                      </div>
                     </div>
 
                     <h2 className="recipe-card-title">{recipe.titel}</h2>

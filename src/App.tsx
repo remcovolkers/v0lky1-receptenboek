@@ -4,6 +4,7 @@ import { Header } from './components/Header';
 import { PantryDrawer } from './components/PantryDrawer';
 import { SyncPairingModal } from './components/SyncPairingModal';
 import { PantryProvider, usePantry } from './context/PantryContext';
+import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RecipeDetailPage } from './pages/RecipeDetailPage';
@@ -23,6 +24,7 @@ function RecipeDetailRoute() {
 
 function AppShell() {
   const pantryTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const { isDark, toggleTheme } = useTheme();
   const {
     activeCount,
     isDefault,
@@ -39,6 +41,8 @@ function AppShell() {
         activePantryCount={activeCount}
         isCustomPantry={!isDefault}
         syncStatus={syncStatus}
+        isDark={isDark}
+        onToggleTheme={toggleTheme}
         onOpenPantry={() =>
           openPantryDrawer({
             initialFilter: 'all',
@@ -79,10 +83,12 @@ export function App() {
 
   return (
     <BrowserRouter basename={routerBase}>
-      <PantryProvider>
-        <ScrollToTop />
-        <AppShell />
-      </PantryProvider>
+      <ThemeProvider>
+        <PantryProvider>
+          <ScrollToTop />
+          <AppShell />
+        </PantryProvider>
+      </ThemeProvider>
     </BrowserRouter>
   );
 }

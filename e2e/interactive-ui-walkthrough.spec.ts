@@ -809,3 +809,164 @@ test('GitHub Gist voorraad-sync: 1-klik setup, lokale QR-code, #sync-setup koppe
   );
   expect(unexpectedConsoleErrors).toEqual([]);
 });
+
+test('dark mode toggle + pinned recipes bovenaan (overzicht, detailpagina, picker & Gist-sync)', async ({
+  page,
+}) => {
+  const errors = attachErrorCollectors(page);
+
+  const savedBox: {
+    payload: {
+      app: string;
+      schemaVersion: number;
+      pantry: Record<string, unknown>;
+      pins?: {
+        version: number;
+        pinnedIds: string[];
+        updatedAt?: string;
+        itemUpdatedAt?: Record<string, string>;
+      };
+    } | null;
+  } = { payload: null };
+
+  await page.route('https://api.github.com/gists**', async (route) => {
+    const req = route.request();
+    const method = req.method();
+    if (method === 'POST') {
+      const body = req.postDataJSON() as { files: Record<string, { content: string }> };
+      savedBox.payload = JSON.parse(body.files['receptenboek-voorraad.json'].content);
+      await route.fulfill({
+        status: 201,
+        headers: { ETag: '"etag-pins-1"' },
+        contentType: 'application/json',
+        body: JSON.stringify({ id: 'fedcba9876543210', updated_at: '2026-11-26T22:45:00Z' }),
+      });
+      return;
+    }
+    if (method === 'GET') {
+      await route.fulfill({
+        status: 200,
+        headers: { ETag: '"etag-pins-2"' },
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: 'fedcba9876543210',
+          updated_at: '2026-11-26T22:46:00Z',
+          files: {
+            'receptenboek-voorraad.json': {
+              filename: 'receptenboek-voorraad.json',
+              content: JSON.stringify(
+                savedBox.payload ?? {
+                  app: 'v0lky1-receptenboek',
+                  schemaVersion: 1,
+                  pantry: { version: 1, addedIds: [], removedDefaultIds: [], customItems: [] },
+                }
+              ),
+            },
+          },
+        }),
+      });
+      return;
+    }
+    if (method === 'PATCH') {
+      const body = req.postDataJSON() as { files: Record<string, { content: string }> };
+      savedBox.payload = JSON.parse(body.files['receptenboek-voorraad.json'].content);
+      await route.fulfill({
+        status: 200,
+        headers: { ETag: '"etag-pins-3"' },
+        contentType: 'application/json',
+        body: JSON.stringify({ id: 'fedcba9876543210', updated_at: '2026-11-26T22:47:00Z' }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  // 1. Dark mode aanzetten & verifiëren na reload
+  const toDarkBtn = page.getByRole('button', { name: /schakel naar donkere modus/i });
+  await expect(toDarkBtn).toBeVisible();
+  await toDarkBtn.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(
+    page.getByRole('button', { name: /schakel naar lichte modus/i })
+  ).toBeVisible();
+
+  // 2. Pin een recept dat onderaan staat -> springt direct naar positie 1 + Vastgezet (1) chip
+  await page
+    .getByRole('button', { name: /zet stoofvlees met bokbier en ontbijtkoek vast/i })
+    .click();
+  await expect(page.locator('.recipe-card').first()).toContainText(
+    'Stoofvlees met Bokbier en Ontbijtkoek'
+  );
+  await expect(page.locator('.recipe-card').first()).toContainText('Vastgezet');
+  const pinnedChip = page.getByRole('button', { name: /^vastgezet \(1\)$/i });
+  await expect(pinnedChip).toBeVisible();
+
+  // Ook bij "Minste te halen" blijft het vastgezette recept bovenaan staan
+  await page.getByRole('button', { name: 'Minste te halen' }).click();
+  await expect(page.locator('.recipe-card').first()).toContainText(
+    'Stoofvlees met Bokbier en Ontbijtkoek'
+  );
+
+  // Filter op "Vastgezet (1)" toont uitsluitend het vastgezette recept
+  await pinnedChip.click();
+  await expect(page.locator('.recipe-card')).toHaveCount(1);
+  await page.getByRole('button', { name: /filters wissen/i }).click();
+
+  // 3. Pin ook een recept vanaf de detailpagina (Komkommersla) -> verschijnt ook in Gist
+  await page.goto('/recept/zoetzure-komkommersla', { waitUntil: 'domcontentloaded' });
+  const detailPinBtn = page.getByRole('button', { name: /^vastzetten$/i });
+  await detailPinBtn.click();
+  await expect(page.getByRole('button', { name: /^vastgezet$/i })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+
+  // 4. Koppel nieuwe privé-Gist -> pins worden direct meegeschreven in de Gist!
+  await page.getByRole('button', { name: /^voorraad \(22\)$/i }).click();
+  const drawer = page.getByRole('dialog', {
+    name: /mijn voorraadkast|voorraad synchroniseren/i,
+  });
+  await drawer.getByRole('button', { name: /^sync$/i }).click();
+  await drawer.locator('#sync-token-input').fill('ghp_pins_sync_token');
+  await drawer.getByRole('button', { name: /nieuwe privé-sync starten/i }).click();
+  await expect(drawer).toContainText('Automatische sync actief');
+
+  expect(savedBox.payload?.pins?.pinnedIds).toEqual([
+    'zoetzure-komkommersla',
+    'stoofvlees-met-bokbier',
+  ]);
+
+  // 5. Simuleer 2e apparaat via #sync-setup -> gepinde recepten komen direct bovenaan op nieuw apparaat!
+  const encodedPairing = Buffer.from(
+    JSON.stringify({ v: 1, g: 'fedcba9876543210', t: 'ghp_pins_sync_token' }),
+    'utf8'
+  )
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+
+  await page.evaluate(() => window.localStorage.clear());
+  await page.goto(`/#sync-setup=${encodedPairing}`, { waitUntil: 'domcontentloaded' });
+  const pairingModal = page.getByRole('dialog', { name: /voorraad-sync koppelen/i });
+  await pairingModal.getByRole('button', { name: /koppelen & synchroniseren/i }).click();
+  await expect(pairingModal).toBeHidden();
+
+  await expect(page.getByRole('button', { name: /^vastgezet \(2\)$/i })).toBeVisible();
+  await expect(page.locator('.recipe-card').nth(0)).toContainText(
+    'Frisse Zoetzure Komkommersla met Dille'
+  );
+  await expect(page.locator('.recipe-card').nth(1)).toContainText(
+    'Stoofvlees met Bokbier en Ontbijtkoek'
+  );
+
+  expect(errors.pageErrors).toEqual([]);
+  expect(errors.consoleErrors).toEqual([]);
+});

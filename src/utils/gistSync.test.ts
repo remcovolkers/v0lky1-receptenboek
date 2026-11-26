@@ -9,6 +9,7 @@ import {
   GistSyncError,
   mergePantryStates,
   parseGistContent,
+  parseGistSyncData,
   parseSyncPairingHash,
   updatePantryGist,
 } from './gistSync';
@@ -279,5 +280,43 @@ describe('GitHub Gist voorraad-sync (gistSync.ts)', () => {
     expect(formatSyncRelativeTime(null, now)).toBe('Nog niet gesynct');
     expect(formatSyncRelativeTime('2026-11-26T21:59:45.000Z', now)).toBe('Zojuist');
     expect(formatSyncRelativeTime('2026-11-26T21:55:00.000Z', now)).toBe('5 min geleden');
+  });
+
+  it('schrijft en leest vastgezette recepten (pins) mee in dezelfde privé-Gist payload', async () => {
+    const state = getDefaultPantryStorageState();
+    const pins = {
+      version: 1 as const,
+      pinnedIds: ['stoofvlees-met-bokbier', 'zoetzure-komkommersla'],
+      updatedAt: '2026-11-26T22:00:00.000Z',
+      itemUpdatedAt: {
+        'stoofvlees-met-bokbier': '2026-11-26T22:00:00.000Z',
+        'zoetzure-komkommersla': '2026-11-26T21:55:00.000Z',
+      },
+    };
+
+    let savedContent = '';
+    const mockPatch = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as {
+        files: Record<string, { content: string }>;
+      };
+      savedContent = body.files[GIST_FILENAME].content;
+      return new Response(JSON.stringify({ updated_at: '2026-11-26T22:01:00Z' }), {
+        status: 200,
+        headers: { ETag: '"etag-pins"' },
+      });
+    });
+
+    await updatePantryGist(
+      { gistId: 'deadbeef12345678', token: 'ghp_validtoken' },
+      state,
+      mockPatch as unknown as typeof fetch,
+      pins
+    );
+
+    const parsed = parseGistSyncData(savedContent);
+    expect(parsed.pins?.pinnedIds).toEqual([
+      'stoofvlees-met-bokbier',
+      'zoetzure-komkommersla',
+    ]);
   });
 });

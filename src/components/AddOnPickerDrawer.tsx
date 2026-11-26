@@ -26,7 +26,7 @@ export function AddOnPickerDrawer({
   returnFocusRef,
 }: AddOnPickerDrawerProps) {
   const [query, setQuery] = useState('');
-  const { catalog, activePantryIds } = usePantry();
+  const { catalog, activePantryIds, pinnedIdSet } = usePantry();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -74,11 +74,15 @@ export function AddOnPickerDrawer({
         const bRec = recommendedSet.has(b.id) ? 0 : 1;
         if (aRec !== bRec) return aRec - bRec;
 
+        const aPin = pinnedIdSet.has(a.id) ? 0 : 1;
+        const bPin = pinnedIdSet.has(b.id) ? 0 : 1;
+        if (aPin !== bPin) return aPin - bPin;
+
         const aSide = getRecipeRole(a) !== 'hoofdgerecht' ? 0 : 1;
         const bSide = getRecipeRole(b) !== 'hoofdgerecht' ? 0 : 1;
         return aSide - bSide;
       });
-  }, [primaryRecipe.id, query, recommendedSet]);
+  }, [primaryRecipe.id, query, recommendedSet, pinnedIdSet]);
 
   if (!isOpen) return null;
 
@@ -206,6 +210,7 @@ export function AddOnPickerDrawer({
                           {candidate.titel}
                         </span>
                         <span className="picker-item-meta">
+                          {pinnedIdSet.has(candidate.id) ? 'Vastgezet · ' : ''}
                           {isRecommended
                             ? 'Aanbevolen · '
                             : role !== 'hoofdgerecht'

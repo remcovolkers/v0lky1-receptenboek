@@ -292,7 +292,9 @@
 
 @media print {
   html,
+  html[data-theme='dark'],
   body {
+    color-scheme: light !important;
     background: #ffffff !important;
     color: #161311 !important;
     margin: 0 !important;

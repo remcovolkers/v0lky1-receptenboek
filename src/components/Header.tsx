@@ -1,4 +1,13 @@
-import { AlertCircle, BookOpen, Cloud, CloudOff, Package, RefreshCw } from 'lucide-react';
+import {
+  AlertCircle,
+  BookOpen,
+  Cloud,
+  CloudOff,
+  Moon,
+  Package,
+  RefreshCw,
+  Sun,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { GistSyncStatus } from '../utils/gistSync';
 
@@ -6,6 +15,8 @@ interface HeaderProps {
   activePantryCount: number;
   isCustomPantry: boolean;
   syncStatus: GistSyncStatus;
+  isDark: boolean;
+  onToggleTheme: () => void;
   onOpenPantry: () => void;
   pantryTriggerRef: React.RefObject<HTMLButtonElement | null>;
 }
@@ -13,11 +24,11 @@ interface HeaderProps {
 function getSyncTitle(status: GistSyncStatus): string | undefined {
   switch (status) {
     case 'synced':
-      return 'Voorraadkast gesynchroniseerd met je privé GitHub Gist';
+      return 'Voorraad en vastgezette recepten gesynchroniseerd met je privé GitHub Gist';
     case 'syncing':
-      return 'Voorraadkast wordt gesynchroniseerd…';
+      return 'Bezig met synchroniseren…';
     case 'offline':
-      return 'Offline — wijzigingen in je voorraadkast worden later gesynct';
+      return 'Offline — wijzigingen worden later gesynct';
     case 'error':
       return 'Synchronisatiefout — open de voorraadkast om te herstellen';
     default:
@@ -29,6 +40,8 @@ export function Header({
   activePantryCount,
   isCustomPantry,
   syncStatus,
+  isDark,
+  onToggleTheme,
   onOpenPantry,
   pantryTriggerRef,
 }: HeaderProps) {
@@ -51,36 +64,60 @@ export function Header({
             </span>
           </Link>
 
-          <button
-            ref={pantryTriggerRef}
-            type="button"
-            className={`btn btn-secondary header-pantry-btn${
-              isCustomPantry ? ' header-pantry-btn--custom' : ''
-            }`}
-            onClick={onOpenPantry}
-            aria-haspopup="dialog"
-            title={getSyncTitle(syncStatus)}
-            data-sync-status={syncStatus}
-          >
-            <Package size={18} aria-hidden="true" />
-            <span>Voorraad ({activePantryCount})</span>
-            {showSyncBadge && (
-              <span
-                className={`header-sync-indicator header-sync-indicator--${syncStatus}`}
-                aria-hidden="true"
-              >
-                {syncStatus === 'syncing' ? (
-                  <RefreshCw size={13} className="sync-icon--spin" />
-                ) : syncStatus === 'offline' ? (
-                  <CloudOff size={13} />
-                ) : syncStatus === 'error' ? (
-                  <AlertCircle size={13} />
-                ) : (
-                  <Cloud size={13} />
-                )}
-              </span>
-            )}
-          </button>
+          <div className="header-actions">
+            <button
+              type="button"
+              className="btn btn-secondary btn-icon header-theme-btn"
+              onClick={onToggleTheme}
+              aria-label={
+                isDark
+                  ? 'Schakel naar lichte modus'
+                  : 'Schakel naar donkere modus'
+              }
+              title={
+                isDark
+                  ? 'Schakel naar lichte modus'
+                  : 'Schakel naar donkere modus'
+              }
+            >
+              {isDark ? (
+                <Sun size={18} aria-hidden="true" />
+              ) : (
+                <Moon size={18} aria-hidden="true" />
+              )}
+            </button>
+
+            <button
+              ref={pantryTriggerRef}
+              type="button"
+              className={`btn btn-secondary header-pantry-btn${
+                isCustomPantry ? ' header-pantry-btn--custom' : ''
+              }`}
+              onClick={onOpenPantry}
+              aria-haspopup="dialog"
+              title={getSyncTitle(syncStatus)}
+              data-sync-status={syncStatus}
+            >
+              <Package size={17} aria-hidden="true" />
+              <span>Voorraad ({activePantryCount})</span>
+              {showSyncBadge && (
+                <span
+                  className={`header-sync-indicator header-sync-indicator--${syncStatus}`}
+                  aria-hidden="true"
+                >
+                  {syncStatus === 'syncing' ? (
+                    <RefreshCw size={13} className="sync-icon--spin" />
+                  ) : syncStatus === 'offline' ? (
+                    <CloudOff size={13} />
+                  ) : syncStatus === 'error' ? (
+                    <AlertCircle size={13} />
+                  ) : (
+                    <Cloud size={13} />
+                  )}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
       </header>
     </>

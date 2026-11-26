@@ -159,6 +159,32 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await page.getByRole('dialog', { name: /voorraad-sync koppelen/i }).waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'SyncPairingModal');
   await page.keyboard.press('Escape');
+
+  // Dark Mode WCAG 2.1 AA contrast & accessibility-audit op Home (met pins), RecipeDetail en Voorraad-drawer
+  await page.getByRole('button', { name: /schakel naar donkere modus/i }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page
+    .getByRole('button', { name: /zet klassieke smeuïge hutspot vast/i })
+    .click();
+  await assertNoBlockingAxeViolations(page, 'Dark Mode — HomePage met gepind recept');
+
+  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
+  await pantryDialog.waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'Dark Mode — Voorraadkast-drawer');
+  await pantryDialog
+    .getByRole('button', { name: /^(sync|gesynct|syncen…|wachtrij|sync-fout)$/i })
+    .click();
+  await assertNoBlockingAxeViolations(page, 'Dark Mode — Voorraad-sync paneel');
+  await page.keyboard.press('Escape');
+
+  await page.goto('/recept/gebraden-varkenshaas?erbij=snelle-aardappel-roast,zoetzure-komkommersla', {
+    waitUntil: 'domcontentloaded',
+  });
+  await page.locator('h1').waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'Dark Mode — Samengestelde RecipeDetailPage');
+
+  // Terug naar light mode voor eventuele vervolgstappen
+  await page.getByRole('button', { name: /schakel naar lichte modus/i }).click();
 });
 
 test('laptop-viewport (1280×768) toont geen horizontale overflow op kernroutes', async ({
