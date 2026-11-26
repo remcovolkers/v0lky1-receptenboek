@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Plus, Search, X } from 'lucide-react';
+import { usePantry } from '../context/PantryContext';
 import { getAllRecipes, getRecipeRole } from '../data/recipes';
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 import { Recipe } from '../types/recipe';
 import { MAX_ADDONS } from '../utils/compose';
+import { calculateDynamicMealCost } from '../utils/pantry';
 import { formatEuro } from '../utils/scaling';
 
 interface AddOnPickerDrawerProps {
@@ -24,6 +26,7 @@ export function AddOnPickerDrawer({
   returnFocusRef,
 }: AddOnPickerDrawerProps) {
   const [query, setQuery] = useState('');
+  const { catalog, activePantryIds } = usePantry();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -181,6 +184,11 @@ export function AddOnPickerDrawer({
                 const disabled = !isSelected && atLimit;
                 const role = getRecipeRole(candidate);
                 const isRecommended = recommendedSet.has(candidate.id);
+                const pantrySummary = calculateDynamicMealCost(
+                  [candidate],
+                  catalog,
+                  activePantryIds
+                );
 
                 return (
                   <li key={candidate.id}>
@@ -203,8 +211,10 @@ export function AddOnPickerDrawer({
                             : role !== 'hoofdgerecht'
                             ? 'Erbij · '
                             : ''}
-                          {candidate.bereidingstijd} · ~
-                          {formatEuro(candidate.extraKostenSchatting)} extra
+                          {candidate.bereidingstijd} ·{' '}
+                          {pantrySummary.toBuyCount === 0
+                            ? '€ 0,00 (alles in huis)'
+                            : `~${formatEuro(pantrySummary.estimatedCost)} extra`}
                         </span>
                       </span>
                       <span className="picker-item-badge" aria-hidden="true">

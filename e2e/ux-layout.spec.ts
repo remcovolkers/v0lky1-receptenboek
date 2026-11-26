@@ -112,10 +112,19 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await page.getByRole('checkbox', { name: /hutspot — stap 1/i }).check();
   await assertNoBlockingAxeViolations(page, 'Samengesteld gerecht met afgevinkte items');
 
-  // Voorraadkast-drawer
-  await page.getByRole('button', { name: 'Voorraad (€0)' }).click();
-  await page.getByRole('dialog', { name: /standaard voorraadkast/i }).waitFor({ state: 'visible' });
-  await assertNoBlockingAxeViolations(page, 'Voorraadkast-drawer');
+  // Voorraadkast-drawer (inclusief zoeken, schakelen en 'Dit recept' filter)
+  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
+  const pantryDialog = page.getByRole('dialog', { name: /mijn voorraadkast/i });
+  await pantryDialog.waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'Interactieve Voorraadkast-drawer');
+  await pantryDialog.getByRole('searchbox').fill('kip');
+  await assertNoBlockingAxeViolations(page, 'Voorraadkast-drawer met zoekresultaat');
+  await page.keyboard.press('Escape');
+
+  // Voorraad aanpassen direct vanaf recept (voorgefilterd op 'Dit recept')
+  await page.getByRole('button', { name: /voorraad aanpassen/i }).click();
+  await pantryDialog.waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'Voorraadkast-drawer (Dit recept filter)');
   await page.keyboard.press('Escape');
 
   // Ander recept kiezer drawer

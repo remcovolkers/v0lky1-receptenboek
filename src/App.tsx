@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { BrowserRouter, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { Header } from './components/Header';
 import { PantryDrawer } from './components/PantryDrawer';
+import { PantryProvider, usePantry } from './context/PantryContext';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RecipeDetailPage } from './pages/RecipeDetailPage';
@@ -19,44 +20,64 @@ function RecipeDetailRoute() {
   return <RecipeDetailPage key={id ?? 'missing'} />;
 }
 
-export function App() {
-  const [isPantryOpen, setIsPantryOpen] = useState(false);
+function AppShell() {
   const pantryTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const routerBase = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
+  const {
+    activeCount,
+    isDefault,
+    isDrawerOpen,
+    drawerReturnFocusRef,
+    openPantryDrawer,
+    closePantryDrawer,
+  } = usePantry();
 
-  const openPantry = useCallback(() => setIsPantryOpen(true), []);
-  const closePantry = useCallback(() => setIsPantryOpen(false), []);
+  return (
+    <div className="app-shell">
+      <Header
+        activePantryCount={activeCount}
+        isCustomPantry={!isDefault}
+        onOpenPantry={() =>
+          openPantryDrawer({
+            initialFilter: 'all',
+            returnFocusRef: pantryTriggerRef,
+          })
+        }
+        pantryTriggerRef={pantryTriggerRef}
+      />
+
+      <main id="main-content" className="main-content" tabIndex={-1}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/recept/:id" element={<RecipeDetailRoute />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </main>
+
+      <footer className="site-footer">
+        <div className="site-footer-inner">
+          <span>Persoonlijk digitaal receptenboek</span>
+          <span>Koken vanaf de basis · Alle maten in metrische eenheden</span>
+        </div>
+      </footer>
+
+      <PantryDrawer
+        isOpen={isDrawerOpen}
+        onClose={closePantryDrawer}
+        returnFocusRef={drawerReturnFocusRef ?? pantryTriggerRef}
+      />
+    </div>
+  );
+}
+
+export function App() {
+  const routerBase = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
   return (
     <BrowserRouter basename={routerBase}>
-      <ScrollToTop />
-      <div className="app-shell">
-        <Header
-          onOpenPantry={openPantry}
-          pantryTriggerRef={pantryTriggerRef}
-        />
-
-        <main id="main-content" className="main-content" tabIndex={-1}>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/recept/:id" element={<RecipeDetailRoute />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </main>
-
-        <footer className="site-footer">
-          <div className="site-footer-inner">
-            <span>Persoonlijk digitaal receptenboek</span>
-            <span>Koken vanaf de basis · Alle maten in metrische eenheden</span>
-          </div>
-        </footer>
-
-        <PantryDrawer
-          isOpen={isPantryOpen}
-          onClose={closePantry}
-          returnFocusRef={pantryTriggerRef}
-        />
-      </div>
+      <PantryProvider>
+        <ScrollToTop />
+        <AppShell />
+      </PantryProvider>
     </BrowserRouter>
   );
 }

@@ -15,6 +15,7 @@ import {
   Printer,
   RotateCcw,
   ShoppingBag,
+  SlidersHorizontal,
   Sun,
   Users,
   X,
@@ -23,6 +24,7 @@ import { AddOnPickerDrawer } from '../components/AddOnPickerDrawer';
 import { EffortBadge } from '../components/EffortBadge';
 import { PrintCard } from '../components/PrintCard';
 import { PrintPreviewModal } from '../components/PrintPreviewModal';
+import { usePantry } from '../context/PantryContext';
 import {
   getRecipeById,
   getRecommendedAddons,
@@ -34,8 +36,10 @@ import {
   buildComposedClipboardList,
   composeMeal,
   getShortRecipeTitle,
+  makeGroceryBucketKey,
   MAX_ADDONS,
 } from '../utils/compose';
+import { calculateDynamicMealCost, getRecipePantryIds } from '../utils/pantry';
 import { formatEuro, MAX_PERSONEN, MIN_PERSONEN } from '../utils/scaling';
 import {
   getDefaultRecipeState,
@@ -66,7 +70,14 @@ export function RecipeDetailPage() {
 
   const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
   const pickerTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const adjustPantryTriggerRef = useRef<HTMLButtonElement | null>(null);
   const wakeLock = useWakeLock();
+  const {
+    catalog,
+    activePantryIds,
+    openPantryDrawer,
+    setActiveRecipeContext,
+  } = usePantry();
 
   const closePrintPreview = useCallback(() => setShowPrintPreview(false), []);
   const closeAddonPicker = useCallback(() => setShowAddonPicker(false), []);
@@ -115,13 +126,44 @@ export function RecipeDetailPage() {
     [recipe]
   );
 
+  const pantryLookup = useMemo(
+    () => ({ catalog, activePantryIds }),
+    [catalog, activePantryIds]
+  );
+
   const meal = useMemo(
     () =>
       recipe
-        ? composeMeal(recipe, selectedAddons, state.personen, state.hidePantry)
+        ? composeMeal(
+            recipe,
+            selectedAddons,
+            state.personen,
+            state.hidePantry,
+            pantryLookup
+          )
         : null,
-    [recipe, selectedAddons, state.personen, state.hidePantry]
+    [recipe, selectedAddons, state.personen, state.hidePantry, pantryLookup]
   );
+
+  const recipePantryIds = useMemo(
+    () =>
+      recipe
+        ? getRecipePantryIds([recipe, ...selectedAddons], catalog, activePantryIds)
+        : [],
+    [recipe, selectedAddons, catalog, activePantryIds]
+  );
+
+  useEffect(() => {
+    if (!meal || recipePantryIds.length === 0) {
+      setActiveRecipeContext(null);
+      return;
+    }
+    setActiveRecipeContext({
+      title: meal.titel,
+      pantryIds: recipePantryIds,
+    });
+    return () => setActiveRecipeContext(null);
+  }, [meal, recipePantryIds, setActiveRecipeContext]);
 
   useEffect(() => {
     if (!recipe) return;
@@ -240,6 +282,23 @@ export function RecipeDetailPage() {
   const checkedVisibleCount = visibleGroceryKeys.filter((key) =>
     checkedGroceriesSet.has(key)
   ).length;
+
+  const remainingToBuyCount = meal.allGroceryGroups.reduce(
+    (sum, group) =>
+      sum +
+      group.items.filter(
+        (item) => !item.inVoorraad && !checkedGroceriesSet.has(item.key)
+      ).length,
+    0
+  );
+
+  const liveCostSummary = calculateDynamicMealCost(
+    [recipe, ...selectedAddons],
+    catalog,
+    activePantryIds,
+    (afdeling, item) =>
+      checkedGroceriesSet.has(makeGroceryBucketKey(afdeling, item))
+  );
 
   const allMiseKeys = meal.miseSections.flatMap((s) => s.items.map((i) => i.key));
   const checkedMiseCount = allMiseKeys.filter((k) => checkedMiseSet.has(k)).length;
@@ -380,11 +439,25 @@ export function RecipeDetailPage() {
               <Clock size={17} aria-hidden="true" />
               <span>{meal.timeDisplay}</span>
             </span>
-            <span className="meta-item">
+            <span
+              className={`meta-item${
+                remainingToBuyCount === 0 ? ' meta-item--free' : ''
+              }`}
+            >
               <ShoppingBag size={17} aria-hidden="true" />
               <span>
-                ~{formatEuro(meal.extraKostenSchatting)} extra
-                {isScaled ? ` (basis ${recipe.basisPersonen} pers.)` : ''}
+                {remainingToBuyCount === 0 ? (
+                  '€ 0,00 — Alles in huis'
+                ) : (
+                  <>
+                    ~{formatEuro(liveCostSummary.estimatedCost)} extra
+                    {liveCostSummary.isAdjusted
+                      ? ` (normaal ~${formatEuro(liveCostSummary.baseCost)})`
+                      : isScaled
+                      ? ` (basis ${recipe.basisPersonen} pers.)`
+                      : ''}
+                  </>
+                )}
               </span>
             </span>
             <span className="meta-item">
@@ -657,8 +730,18 @@ export function RecipeDetailPage() {
             <section className="section-card">
               <div className="section-header">
                 <h2>Boodschappen</h2>
-                <span className="progress-pill">
-                  {checkedVisibleCount} / {visibleGroceryKeys.length} afgevinkt
+                <span
+                  className={`progress-pill${
+                    remainingToBuyCount === 0 ? ' progress-pill--done' : ''
+                  }`}
+                >
+                  {remainingToBuyCount === 0
+                    ? 'Alles in huis'
+                    : `Nog ${remainingToBuyCount} te halen${
+                        checkedVisibleCount > 0
+                          ? ` · ${checkedVisibleCount} afgevinkt`
+                          : ''
+                      }`}
                 </span>
               </div>
 
@@ -699,6 +782,22 @@ export function RecipeDetailPage() {
                   <span>{copiedJustNow ? 'Gekopieerd!' : 'Kopieer lijst'}</span>
                 </button>
 
+                <button
+                  ref={adjustPantryTriggerRef}
+                  type="button"
+                  className="btn btn-ghost pantry-adjust-btn"
+                  aria-haspopup="dialog"
+                  onClick={() =>
+                    openPantryDrawer({
+                      initialFilter: 'recipe',
+                      returnFocusRef: adjustPantryTriggerRef,
+                    })
+                  }
+                >
+                  <SlidersHorizontal size={16} aria-hidden="true" />
+                  <span>Voorraad aanpassen</span>
+                </button>
+
                 {checkedVisibleCount > 0 && (
                   <button
                     type="button"
@@ -711,9 +810,13 @@ export function RecipeDetailPage() {
                 )}
               </div>
 
+              <p className="grocery-helper-note">
+                Vink af wat je al hebt — blijft staan en raakt je vaste voorraad niet.
+              </p>
+
               {meal.groceryGroups.length === 0 ? (
                 <p className="scaler-hint">
-                  Alle ingrediënten voor deze combinatie staan al in je standaard
+                  Alle ingrediënten voor deze combinatie staan al in je
                   voorraadkast.
                 </p>
               ) : (

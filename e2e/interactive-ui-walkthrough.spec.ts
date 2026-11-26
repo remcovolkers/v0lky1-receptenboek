@@ -131,6 +131,44 @@ test('mobiele primaire knoppen en velden voldoen aan touch-target >= 44px', asyn
       `Te kleine touch-targets (< 44px) op ${route.url}: ${JSON.stringify(tooSmall)}`
     ).toEqual([]);
   }
+
+  // Controleer ook alle interactieve knoppen, filters en select in de open Voorraad-drawer op mobiel
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
+  const pantryDialog = page.getByRole('dialog', { name: /mijn voorraadkast/i });
+  await pantryDialog.waitFor({ state: 'visible' });
+  await pantryDialog.getByRole('searchbox').fill('truffelmayonaise');
+  await page.waitForTimeout(150);
+
+  const drawerTooSmall = await page.evaluate(() => {
+    const dialog = document.querySelector('[role="dialog"]');
+    if (!dialog) return [];
+    const candidates = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'button, [role="button"], input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, .pantry-switch-row'
+      )
+    );
+    const issues: Array<{ label: string; width: number; height: number }> = [];
+    for (const el of candidates) {
+      const style = window.getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) continue;
+      if (rect.width < 44 || rect.height < 44) {
+        issues.push({
+          label: (el.getAttribute('aria-label') || el.innerText || el.tagName).trim().slice(0, 40),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        });
+      }
+    }
+    return issues;
+  });
+
+  expect(
+    drawerTooSmall,
+    `Te kleine touch-targets (< 44px) in Voorraad-drawer: ${JSON.stringify(drawerTooSmall)}`
+  ).toEqual([]);
 });
 
 test('desktop toetsenbordnavigatie: Tab, "/" zoeksneltoets en focus-trap in alle 3 dialogs', async ({
@@ -148,13 +186,14 @@ test('desktop toetsenbordnavigatie: Tab, "/" zoeksneltoets en focus-trap in alle
   await page.keyboard.press('/');
   await expect(page.getByRole('searchbox')).toBeFocused();
 
-  // 1. Focus-trap in Voorraadkast-drawer
-  const pantryButton = page.getByRole('button', { name: 'Voorraad (€0)' });
+  // 1. Focus-trap in interactieve Voorraadkast-drawer
+  const pantryButton = page.getByRole('button', { name: /^voorraad \(\d+\)/i });
   await pantryButton.click();
-  const drawer = page.getByRole('dialog', { name: /standaard voorraadkast/i });
+  const drawer = page.getByRole('dialog', { name: /mijn voorraadkast/i });
   await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole('searchbox')).toBeFocused();
 
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 6; i++) {
     await page.keyboard.press('Tab');
     const insideDrawer = await page.evaluate(() => {
       const dialog = document.querySelector('[role="dialog"]');
@@ -368,6 +407,125 @@ test('dynamisch schalen, voorraadfilter, afvinken, persistentie en kopieer lijst
   await page.getByRole('button', { name: /reset alle vinkjes/i }).click();
   await page.getByRole('button', { name: /basis \(4\)/i }).click();
   await expect(page.getByTestId('personen-count')).toHaveText('4 personen');
+
+  expect(errors.pageErrors).toEqual([]);
+  expect(errors.consoleErrors).toEqual([]);
+});
+
+test('interactieve voorraadkast: zoeken, vlees aan/uit, eigen item, Minste te halen & eenmalig recept-afvinken zonder voorraadmutatie', async ({
+  page,
+}) => {
+  const errors = attachErrorCollectors(page);
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  const pantryHeaderBtn = page.getByRole('button', { name: /^voorraad \(22\)$/i });
+  await expect(pantryHeaderBtn).toBeVisible();
+  await pantryHeaderBtn.click();
+
+  const drawer = page.getByRole('dialog', { name: /mijn voorraadkast/i });
+  await expect(drawer).toBeVisible();
+
+  // 1. Zoek naar rookworst (vlees) en zet AAN -> teller wordt 23
+  const pantrySearch = drawer.getByRole('searchbox');
+  await pantrySearch.fill('rookworst');
+  const rookworstSwitch = drawer.getByRole('switch', { name: /rookworst/i });
+  await expect(rookworstSwitch).toHaveAttribute('aria-checked', 'false');
+  await rookworstSwitch.click();
+  await expect(rookworstSwitch).toHaveAttribute('aria-checked', 'true');
+  await expect(drawer.getByRole('button', { name: /klaar \(23 in huis\)/i })).toBeVisible();
+
+  // 2. Voeg een lang eigen los ingrediënt toe vanuit de zoekbalk (zonder horizontale overflow op 390px) en verwijder het weer
+  await pantrySearch.fill('gerookt paprikapoeder extra mild');
+  const drawerOverflow = await page.evaluate(() => {
+    const dlg = document.querySelector('[role="dialog"]') as HTMLElement | null;
+    const body = dlg?.querySelector('.drawer-body') as HTMLElement | null;
+    return {
+      dialogOverflow: dlg ? dlg.scrollWidth - dlg.clientWidth : 0,
+      bodyOverflow: body ? body.scrollWidth - body.clientWidth : 0,
+    };
+  });
+  expect(
+    drawerOverflow.dialogOverflow,
+    `Horizontale overflow in Voorraad-drawer bij lang eigen ingrediënt: ${drawerOverflow.dialogOverflow}px`
+  ).toBeLessThanOrEqual(1);
+  expect(
+    drawerOverflow.bodyOverflow,
+    `Horizontale overflow in Voorraad-drawer body bij lang eigen ingrediënt: ${drawerOverflow.bodyOverflow}px`
+  ).toBeLessThanOrEqual(1);
+
+  await drawer.getByRole('button', { name: /voeg .*gerookt paprikapoeder extra mild.* toe/i }).click();
+  await expect(drawer.getByRole('button', { name: /klaar \(24 in huis\)/i })).toBeVisible();
+  await drawer.getByRole('button', { name: /verwijder gerookt paprikapoeder extra mild/i }).click();
+  await expect(drawer.getByRole('button', { name: /klaar \(23 in huis\)/i })).toBeVisible();
+
+  // Focus mag na verwijderen van eigen item NIET terugvallen op document.body buiten de dialog
+  await page.waitForTimeout(50);
+  const focusInsideDrawerAfterDelete = await page.evaluate(() => {
+    const dlg = document.querySelector('[role="dialog"]');
+    return Boolean(dlg && dlg.contains(document.activeElement));
+  });
+  expect(
+    focusInsideDrawerAfterDelete,
+    'Focus moet binnen de Voorraad-drawer blijven na verwijderen van een eigen ingrediënt'
+  ).toBe(true);
+
+  // Sluit drawer -> Header toont nu Voorraad (23)
+  await drawer.getByRole('button', { name: /klaar \(23 in huis\)/i }).click();
+  await expect(page.getByRole('button', { name: /^voorraad \(23\)$/i })).toBeVisible();
+
+  // 3. Sorteer op "Minste te halen" -> Gelderse Rookworst met snelle stamppotjus (0 te halen, € 0,00) bovenaan
+  await page.getByRole('button', { name: 'Minste te halen' }).click();
+  await expect(page).toHaveURL(/sort=minste/);
+  const firstCard = page.locator('.recipe-card').first();
+  await expect(firstCard).toContainText('Gelderse Rookworst met snelle stamppotjus');
+  await expect(firstCard).toContainText('€ 0,00 (alles in huis)');
+  await expect(firstCard).toContainText('Alles in huis');
+
+  // 4. Open Hutspot + Rookworst: rookworst heeft nu de Voorraad-pil, kosten zijn gedaald vanaf € 10,00
+  await page.goto('/recept/hutspot?erbij=rookworst-met-stamppotjus', {
+    waitUntil: 'domcontentloaded',
+  });
+  const grocerySidebar = page.getByRole('complementary', {
+    name: /boodschappen en keukengerei/i,
+  });
+  const worstRow = grocerySidebar.locator('label.check-row', {
+    hasText: '2 stuks Gelderse rookworst',
+  });
+  await expect(worstRow).toContainText('Voorraad');
+  await expect(page.locator('.recipe-meta-bar')).toContainText('normaal ~€ 10,00');
+
+  // 5. Vink "kruimige aardappelen" eenmalig af op het recept -> blijft staan (niet weggehaald!),
+  //    kosten dalen verder, maar vaste voorraad voor Aardappelen blijft UIT!
+  const potatoRow = grocerySidebar.locator('label.check-row', {
+    hasText: 'kruimige aardappelen',
+  });
+  const potatoCheckbox = potatoRow.locator('input[type="checkbox"]');
+  await potatoCheckbox.check();
+  await expect(potatoRow).toBeVisible();
+  await expect(potatoCheckbox).toBeChecked();
+
+  // Open "Voorraad aanpassen" -> direct voorgefilterd op "Dit recept"
+  await page.getByRole('button', { name: /voorraad aanpassen/i }).click();
+  await expect(drawer).toBeVisible();
+  await expect(
+    drawer.getByRole('button', { name: /^dit recept \(/i })
+  ).toHaveAttribute('aria-pressed', 'true');
+  const potatoSwitch = drawer.getByRole('switch', { name: /aardappelen \(kruimig\)/i });
+  await expect(potatoSwitch).toHaveAttribute('aria-checked', 'false');
+
+  // 6. Herstel naar Standaard 22 en herlaad -> persistentie klopt
+  await drawer.getByRole('button', { name: /standaard 22/i }).click();
+  await drawer.getByRole('button', { name: /klaar \(22 in huis\)/i }).click();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('button', { name: /^voorraad \(22\)$/i })).toBeVisible();
+  await expect(
+    grocerySidebar
+      .locator('label.check-row', { hasText: 'kruimige aardappelen' })
+      .locator('input[type="checkbox"]')
+  ).toBeChecked();
 
   expect(errors.pageErrors).toEqual([]);
   expect(errors.consoleErrors).toEqual([]);

@@ -2,11 +2,18 @@ import { BookOpen, Package } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface HeaderProps {
+  activePantryCount: number;
+  isCustomPantry: boolean;
   onOpenPantry: () => void;
   pantryTriggerRef: React.RefObject<HTMLButtonElement | null>;
 }
 
-export function Header({ onOpenPantry, pantryTriggerRef }: HeaderProps) {
+export function Header({
+  activePantryCount,
+  isCustomPantry,
+  onOpenPantry,
+  pantryTriggerRef,
+}: HeaderProps) {
   return (
     <>
       <a href="#main-content" className="skip-link">
@@ -27,12 +34,14 @@ export function Header({ onOpenPantry, pantryTriggerRef }: HeaderProps) {
           <button
             ref={pantryTriggerRef}
             type="button"
-            className="btn btn-secondary header-pantry-btn"
+            className={`btn btn-secondary header-pantry-btn${
+              isCustomPantry ? ' header-pantry-btn--custom' : ''
+            }`}
             onClick={onOpenPantry}
             aria-haspopup="dialog"
           >
             <Package size={18} aria-hidden="true" />
-            <span>Voorraad (€0)</span>
+            <span>Voorraad ({activePantryCount})</span>
           </button>
         </div>
       </header>

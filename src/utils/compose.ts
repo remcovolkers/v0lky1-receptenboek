@@ -7,10 +7,21 @@ import {
   SupermarketSection,
 } from '../types/recipe';
 import {
+  calculateDynamicMealCost,
+  PantryCatalogIndex,
+  RecipePantrySummary,
+  resolveGroceryItemPantry,
+} from './pantry';
+import {
   formatAmount,
   formatUnitForAmount,
   roundCulinaryAmount,
 } from './scaling';
+
+export interface PantryRuntimeLookup {
+  catalog: PantryCatalogIndex;
+  activePantryIds: ReadonlySet<string>;
+}
 
 export const MAX_ADDONS = 2;
 
@@ -76,6 +87,8 @@ export interface ComposedMeal {
   effort: EffortLevel;
   timeDisplay: string;
   extraKostenSchatting: number;
+  baseKostenSchatting: number;
+  pantrySummary: RecipePantrySummary;
   costBreakdown: CostBreakdownItem[];
   groceryGroups: MergedGroceryGroup[];
   allGroceryGroups: MergedGroceryGroup[];
@@ -109,6 +122,18 @@ function normalizeText(value: string | null): string {
   return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+export function makeGroceryBucketKey(
+  afdeling: SupermarketSection,
+  item: Pick<GroceryItem, 'name' | 'unit' | 'note' | 'scalable'>
+): string {
+  const baseName = normalizeBaseName(item.name);
+  const normUnit = normalizeText(item.unit);
+  const normNote = normalizeText(item.note);
+  return `${afdeling}::${baseName}::${normUnit}::${
+    item.scalable ? 's' : 'n'
+  }::${normNote}`;
+}
+
 interface RawBucket {
   afdeling: SupermarketSection;
   baseName: string;
@@ -123,7 +148,8 @@ interface RawBucket {
 
 function buildMergedGroups(
   recipes: Recipe[],
-  personen: number
+  personen: number,
+  pantry?: PantryRuntimeLookup
 ): MergedGroceryGroup[] {
   const buckets = new Map<string, RawBucket>();
   const baseNameBucketsBySection = new Map<string, Set<string>>();
@@ -133,11 +159,7 @@ function buildMergedGroups(
     for (const group of recipe.boodschappen) {
       for (const item of group.items) {
         const baseName = normalizeBaseName(item.name);
-        const normUnit = normalizeText(item.unit);
-        const normNote = normalizeText(item.note);
-        const bucketId = `${group.afdeling}::${baseName}::${normUnit}::${
-          item.scalable ? 's' : 'n'
-        }::${normNote}`;
+        const bucketId = makeGroceryBucketKey(group.afdeling, item);
 
         const sectionBaseKey = `${group.afdeling}::${baseName}`;
         if (!baseNameBucketsBySection.has(sectionBaseKey)) {
@@ -150,11 +172,20 @@ function buildMergedGroups(
             ? (item.amount * personen) / recipe.basisPersonen
             : 0;
 
+        const resolvedInVoorraad = pantry
+          ? resolveGroceryItemPantry(
+              item,
+              group.afdeling,
+              pantry.catalog,
+              pantry.activePantryIds
+            ).isInPantry
+          : item.inVoorraad;
+
         const existing = buckets.get(bucketId);
         if (existing) {
           existing.rawAmountSum += rawScaled;
           // Conservatief: alleen voorraad als elke bron het als voorraad markeert
-          existing.inVoorraad = existing.inVoorraad && item.inVoorraad;
+          existing.inVoorraad = existing.inVoorraad && resolvedInVoorraad;
           existing.sourceTitles.add(shortTitle);
         } else {
           buckets.set(bucketId, {
@@ -165,7 +196,7 @@ function buildMergedGroups(
             note: item.note,
             scalable: item.scalable,
             rawAmountSum: rawScaled,
-            inVoorraad: item.inVoorraad,
+            inVoorraad: resolvedInVoorraad,
             sourceTitles: new Set([shortTitle]),
           });
         }
@@ -264,7 +295,8 @@ export function composeMeal(
   primary: Recipe,
   addons: Recipe[],
   personen: number,
-  hidePantry = false
+  hidePantry = false,
+  pantry?: PantryRuntimeLookup
 ): ComposedMeal {
   const uniqueAddons: Recipe[] = [];
   const seen = new Set<string>([primary.id]);
@@ -297,26 +329,48 @@ export function composeMeal(
     ? formatComposedTime(allRecipes)
     : primary.bereidingstijd;
 
-  const extraKostenSchatting =
+  const baseKostenSchatting =
     Math.round(
       allRecipes.reduce((sum, r) => sum + r.extraKostenSchatting, 0) * 100
     ) / 100;
 
-  const costBreakdown: CostBreakdownItem[] = allRecipes.map((r) => ({
-    recipeId: r.id,
-    titel: r.titel,
-    shortTitle: getShortRecipeTitle(r.titel),
-    amount: r.extraKostenSchatting,
-    basisPersonen: r.basisPersonen,
-  }));
-
-  const allGroceryGroups = buildMergedGroups(allRecipes, personen);
+  const allGroceryGroups = buildMergedGroups(allRecipes, personen, pantry);
   const groceryGroups = filterGroceryGroupsForPantry(allGroceryGroups, hidePantry);
 
   const totalPantryCount = allGroceryGroups.reduce(
     (sum, group) => sum + group.items.filter((item) => item.inVoorraad).length,
     0
   );
+
+  const totalMergedCount = allGroceryGroups.reduce(
+    (sum, group) => sum + group.items.length,
+    0
+  );
+
+  const pantrySummary: RecipePantrySummary = pantry
+    ? calculateDynamicMealCost(allRecipes, pantry.catalog, pantry.activePantryIds)
+    : {
+        totalCount: totalMergedCount,
+        pantryCount: totalPantryCount,
+        toBuyCount: totalMergedCount - totalPantryCount,
+        checkedToBuyCount: 0,
+        baseCost: baseKostenSchatting,
+        estimatedCost: baseKostenSchatting,
+        isAdjusted: false,
+      };
+
+  const extraKostenSchatting = pantrySummary.estimatedCost;
+
+  const costBreakdown: CostBreakdownItem[] = allRecipes.map((r) => ({
+    recipeId: r.id,
+    titel: r.titel,
+    shortTitle: getShortRecipeTitle(r.titel),
+    amount: pantry
+      ? calculateDynamicMealCost([r], pantry.catalog, pantry.activePantryIds)
+          .estimatedCost
+      : r.extraKostenSchatting,
+    basisPersonen: r.basisPersonen,
+  }));
 
   const seenUtensils = new Set<string>();
   const keukengerei: string[] = [];
@@ -360,6 +414,8 @@ export function composeMeal(
     effort,
     timeDisplay,
     extraKostenSchatting,
+    baseKostenSchatting,
+    pantrySummary,
     costBreakdown,
     groceryGroups,
     allGroceryGroups,

@@ -41,8 +41,12 @@ export function PrintCard({
           </span>
           <span>Tijd: {meal.timeDisplay}</span>
           <span>
-            Extra kosten: ~{formatEuro(meal.extraKostenSchatting)}
-            {isScaled ? ` (basis ${meal.primary.basisPersonen} pers.)` : ''}
+            Extra kosten:{' '}
+            {meal.pantrySummary.toBuyCount === 0
+              ? '€ 0,00 (alles in huis)'
+              : `~${formatEuro(meal.extraKostenSchatting)}${
+                  isScaled ? ` (basis ${meal.primary.basisPersonen} pers.)` : ''
+                }`}
           </span>
         </div>
       </header>
@@ -56,7 +60,7 @@ export function PrintCard({
             </h3>
             {groceryGroups.length === 0 ? (
               <p className="print-empty-note">
-                Alle ingrediënten staan in je standaard voorraadkast.
+                Alle ingrediënten staan in je voorraadkast.
               </p>
             ) : (
               groceryGroups.map((group) => (

@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { EffortBadge } from '../components/EffortBadge';
+import { usePantry } from '../context/PantryContext';
 import {
   getAllRecipes,
   getRecipeRole,
@@ -25,9 +26,11 @@ import {
   RecipeCategory,
 } from '../types/recipe';
 import { getShortRecipeTitle } from '../utils/compose';
+import { calculateDynamicMealCost, RecipePantrySummary } from '../utils/pantry';
 import { formatEuro } from '../utils/scaling';
 
 type RoleFilter = 'Alle' | 'hoofdgerecht' | 'erbij';
+type SortMode = 'standaard' | 'minste';
 
 function matchesSearch(recipe: Recipe, query: string): boolean {
   const normalized = query.trim().toLowerCase();
@@ -74,8 +77,13 @@ function parseRoleFilter(raw: string | null): RoleFilter {
   return 'Alle';
 }
 
+function parseSortMode(raw: string | null): SortMode {
+  return raw === 'minste' ? 'minste' : 'standaard';
+}
+
 export function HomePage() {
   const allRecipes = useMemo(() => getAllRecipes(), []);
+  const { catalog, activePantryIds } = usePantry();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -83,6 +91,7 @@ export function HomePage() {
   const selectedCategory = parseCategory(searchParams.get('cat'));
   const selectedEffort = parseEffort(searchParams.get('effort'));
   const selectedRole = parseRoleFilter(searchParams.get('rol'));
+  const sortMode = parseSortMode(searchParams.get('sort'));
 
   const latestParamsRef = useRef<URLSearchParams>(new URLSearchParams(searchParams));
   useEffect(() => {
@@ -114,9 +123,12 @@ export function HomePage() {
     return () => document.removeEventListener('keydown', handleSlashShortcut);
   }, []);
 
-  const updateParam = (key: 'q' | 'cat' | 'effort' | 'rol', value: string) => {
+  const updateParam = (
+    key: 'q' | 'cat' | 'effort' | 'rol' | 'sort',
+    value: string
+  ) => {
     const next = new URLSearchParams(latestParamsRef.current);
-    if (!value || value === 'Alle') {
+    if (!value || value === 'Alle' || (key === 'sort' && value === 'standaard')) {
       next.delete(key);
     } else {
       next.set(key, value);
@@ -124,6 +136,17 @@ export function HomePage() {
     latestParamsRef.current = next;
     setSearchParams(next, { replace: true });
   };
+
+  const recipeSummaries = useMemo(() => {
+    const map = new Map<string, RecipePantrySummary>();
+    for (const recipe of allRecipes) {
+      map.set(
+        recipe.id,
+        calculateDynamicMealCost([recipe], catalog, activePantryIds)
+      );
+    }
+    return map;
+  }, [allRecipes, catalog, activePantryIds]);
 
   const categoryCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -147,7 +170,7 @@ export function HomePage() {
   }, [allRecipes]);
 
   const filteredRecipes = useMemo(() => {
-    return allRecipes.filter((recipe) => {
+    const filtered = allRecipes.filter((recipe) => {
       const role = getRecipeRole(recipe);
       if (selectedRole === 'hoofdgerecht' && role !== 'hoofdgerecht') {
         return false;
@@ -163,13 +186,36 @@ export function HomePage() {
       }
       return matchesSearch(recipe, searchQuery);
     });
-  }, [allRecipes, searchQuery, selectedCategory, selectedEffort, selectedRole]);
+
+    if (sortMode === 'minste') {
+      return [...filtered].sort((a, b) => {
+        const sumA = recipeSummaries.get(a.id);
+        const sumB = recipeSummaries.get(b.id);
+        const diffBuy = (sumA?.toBuyCount ?? 99) - (sumB?.toBuyCount ?? 99);
+        if (diffBuy !== 0) return diffBuy;
+        const diffCost = (sumA?.estimatedCost ?? 99) - (sumB?.estimatedCost ?? 99);
+        if (Math.abs(diffCost) >= 0.01) return diffCost;
+        return 0;
+      });
+    }
+
+    return filtered;
+  }, [
+    allRecipes,
+    searchQuery,
+    selectedCategory,
+    selectedEffort,
+    selectedRole,
+    sortMode,
+    recipeSummaries,
+  ]);
 
   const hasActiveFilters =
     searchQuery.trim().length > 0 ||
     selectedCategory !== 'Alle' ||
     selectedEffort !== 'Alle' ||
-    selectedRole !== 'Alle';
+    selectedRole !== 'Alle' ||
+    sortMode !== 'standaard';
 
   const resetFilters = () => {
     const empty = new URLSearchParams();
@@ -315,16 +361,46 @@ export function HomePage() {
               : ''}
           </span>
 
-          {hasActiveFilters && (
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={resetFilters}
-            >
-              <RotateCcw size={16} aria-hidden="true" />
-              <span>Filters wissen</span>
-            </button>
-          )}
+          <div className="filter-summary-actions">
+            <div className="sort-control">
+              <span className="sort-label" id="recipe-sort-label">
+                Sorteer:
+              </span>
+              <div
+                className="sort-segmented"
+                role="group"
+                aria-labelledby="recipe-sort-label"
+              >
+                <button
+                  type="button"
+                  className="sort-segment-btn"
+                  aria-pressed={sortMode === 'standaard'}
+                  onClick={() => updateParam('sort', 'standaard')}
+                >
+                  Standaard
+                </button>
+                <button
+                  type="button"
+                  className="sort-segment-btn"
+                  aria-pressed={sortMode === 'minste'}
+                  onClick={() => updateParam('sort', 'minste')}
+                >
+                  Minste te halen
+                </button>
+              </div>
+            </div>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={resetFilters}
+              >
+                <RotateCcw size={16} aria-hidden="true" />
+                <span>Filters wissen</span>
+              </button>
+            )}
+          </div>
         </div>
       </section>
 
@@ -350,15 +426,7 @@ export function HomePage() {
         <section aria-label="Receptenoverzicht">
           <div className="recipe-grid">
             {filteredRecipes.map((recipe) => {
-              const totalIngredients = recipe.boodschappen.reduce(
-                (acc, group) => acc + group.items.length,
-                0
-              );
-              const toBuyCount = recipe.boodschappen.reduce(
-                (acc, group) =>
-                  acc + group.items.filter((item) => !item.inVoorraad).length,
-                0
-              );
+              const summary = recipeSummaries.get(recipe.id)!;
               const role = getRecipeRole(recipe);
               const recommendedAddons = getRecommendedAddons(recipe);
               const reversePairings = getReversePairingsFor(recipe.id);
@@ -402,9 +470,17 @@ export function HomePage() {
                         <Clock size={16} aria-hidden="true" />
                         <span>{recipe.bereidingstijd}</span>
                       </span>
-                      <span className="meta-item">
+                      <span
+                        className={`meta-item${
+                          summary.toBuyCount === 0 ? ' meta-item--free' : ''
+                        }`}
+                      >
                         <ShoppingBag size={16} aria-hidden="true" />
-                        <span>~{formatEuro(recipe.extraKostenSchatting)} extra</span>
+                        <span>
+                          {summary.toBuyCount === 0
+                            ? '€ 0,00 (alles in huis)'
+                            : `~${formatEuro(summary.estimatedCost)} extra`}
+                        </span>
                       </span>
                       <span className="meta-item">
                         <Users size={16} aria-hidden="true" />
@@ -413,9 +489,15 @@ export function HomePage() {
                     </div>
 
                     <div className="recipe-card-footer">
-                      <span>
-                        {toBuyCount} te halen · {totalIngredients} totaal
-                      </span>
+                      {summary.toBuyCount === 0 ? (
+                        <span className="card-all-in-stock">
+                          Alles in huis · {summary.totalCount} ingr.
+                        </span>
+                      ) : (
+                        <span>
+                          {summary.toBuyCount} te halen · {summary.totalCount} totaal
+                        </span>
+                      )}
                       <span className="recipe-card-cta">
                         <span>Open recept</span>
                         <ArrowRight size={16} aria-hidden="true" />

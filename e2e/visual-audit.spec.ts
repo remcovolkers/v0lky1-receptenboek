@@ -23,10 +23,17 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   await page.locator('h1').first().waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '01-home.png'));
 
-  // 2. Voorraadkast-drawer geopend
-  await page.getByRole('button', { name: 'Voorraad (€0)' }).click();
-  await page.getByRole('dialog', { name: /standaard voorraadkast/i }).waitFor({ state: 'visible' });
+  // 2. Interactieve Voorraadkast-drawer geopend (met zoekbalk & schakelaars)
+  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
+  const pantryDialog = page.getByRole('dialog', { name: /mijn voorraadkast/i });
+  await pantryDialog.waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '02-pantry-drawer.png'));
+
+  // 2b. Custom-add staat met lang eigen ingrediënt + Standaard 22 resetknop in footer
+  await pantryDialog.getByRole('switch', { name: /aardappelen \(kruimig\)/i }).click();
+  await pantryDialog.getByRole('searchbox').fill('gerookt paprikapoeder extra mild');
+  await settleAndCapture(page, path.join(outDir, '02b-pantry-custom-add.png'));
+  await pantryDialog.getByRole('button', { name: /standaard 22/i }).click();
   await page.keyboard.press('Escape');
 
   // 3. Samengesteld gerecht: Hutspot + Oma's sappige Gehaktballen (boven de vouw)
@@ -35,6 +42,12 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   await page.evaluate(() => window.localStorage.clear());
   await page.reload({ waitUntil: 'domcontentloaded' });
   await settleAndCapture(page, path.join(outDir, '03-hutspot-composed.png'));
+
+  // 3b. "Voorraad aanpassen" geopend vanaf samengesteld recept (Dit recept filter)
+  await page.getByRole('button', { name: /voorraad aanpassen/i }).click();
+  await pantryDialog.waitFor({ state: 'visible' });
+  await settleAndCapture(page, path.join(outDir, '03b-pantry-recipe-filter.png'));
+  await page.keyboard.press('Escape');
 
   // 4. "+ Ander recept" kiezer drawer geopend
   await page.getByRole('button', { name: /ander recept/i }).click();

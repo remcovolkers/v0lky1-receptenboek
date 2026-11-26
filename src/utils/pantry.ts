@@ -1,0 +1,1567 @@
+import {
+  GroceryItem,
+  Recipe,
+  SUPERMARKET_SECTIONS,
+  SupermarketSection,
+} from '../types/recipe';
+
+export const PANTRY_STORAGE_KEY = 'receptenboek:v1:pantry';
+
+export interface PantryCatalogItem {
+  id: string;
+  label: string;
+  afdeling: SupermarketSection;
+  defaultInPantry: boolean;
+  aliases: string[];
+  estimatedPackPrice: number;
+  isCustom?: boolean;
+}
+
+export interface CustomPantryItem {
+  id: string;
+  label: string;
+  afdeling: SupermarketSection;
+}
+
+export interface PantryStorageState {
+  version: 1;
+  addedIds: string[];
+  removedDefaultIds: string[];
+  customItems: CustomPantryItem[];
+}
+
+export interface PantryItemResolution {
+  isInPantry: boolean;
+  /** De 1 (of bij samengestelde items zoals "Peper en zout" 2) gekoppelde voorraad-ID's. */
+  pantryIds: string[];
+  /** True voor kraanwater — telt altijd als €0 zonder schakelaar in de voorraadkast. */
+  alwaysAvailable: boolean;
+  /** Richtprijs van een realistische NL winkelverpakking voor kostenherberekening. */
+  estimatedPackPrice: number;
+}
+
+export interface RecipePantrySummary {
+  totalCount: number;
+  pantryCount: number;
+  /** Aantal niet-voorraad items dat nog gehaald moet worden (excl. eventueel eenmalig afgevinkte items). */
+  toBuyCount: number;
+  /** Aantal niet-voorraad items dat eenmalig op dit recept is afgevinkt. */
+  checkedToBuyCount: number;
+  /** Oorspronkelijke recept-kostenschatting (o.b.v. standaard 22 voorraadproducten). */
+  baseCost: number;
+  /** Dynamische kostenschatting o.b.v. jouw huidige voorraad (en eventueel recept-vinkjes). */
+  estimatedCost: number;
+  /** True wanneer de berekende kosten afwijken van baseCost. */
+  isAdjusted: boolean;
+}
+
+const SECTION_DEFAULT_PRICES: Record<SupermarketSection, number> = {
+  'Vers (Groente & Fruit)': 1.5,
+  Bakkerij: 2.0,
+  'Vleeswaren & Gevogelte': 4.5,
+  'Vis & Vega': 4.5,
+  'Zuivel & Koeling': 2.0,
+  Kruidenierswaren: 1.75,
+  Diepvries: 2.0,
+};
+
+const TAP_WATER_NAMES = new Set([
+  'water',
+  'heet water',
+  'kokend water',
+  'warm water',
+  'koud water',
+  'koud kraanwater',
+  'kraanwater',
+]);
+
+const SALT_AND_PEPPER_NAMES = new Set([
+  'peper en zout',
+  'peper en zout naar smaak',
+  'zout en peper',
+  'zout en peper naar smaak',
+  'zout en zwarte peper',
+  'zout en versgemalen zwarte peper',
+  'zwarte peper en zout',
+  'zwarte peper (en evt. zout naar smaak)',
+]);
+
+/**
+ * Gecureerde Nederlandse keuken-, koelkast-, vriezer- & vleesvoorraadcatalogus.
+ * Exact de 22 basisproducten uit AGENTS.md hebben `defaultInPantry: true`.
+ */
+export const BASE_PANTRY_CATALOG: PantryCatalogItem[] = [
+  // --- VERS (GROENTE & FRUIT) ---
+  {
+    id: 'uien',
+    label: 'Uien',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: true,
+    aliases: ['ui', 'uien', 'gele ui', 'gele uien'],
+    estimatedPackPrice: 1.5,
+  },
+  {
+    id: 'knoflook',
+    label: 'Knoflook',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: true,
+    aliases: ['knoflook', 'teentje knoflook', 'teentjes knoflook', 'verse knoflook'],
+    estimatedPackPrice: 1.25,
+  },
+  {
+    id: 'kruimige-aardappelen',
+    label: 'Aardappelen (kruimig)',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['kruimige aardappelen', 'kruimige aardappels', 'aardappelen', 'aardappels'],
+    estimatedPackPrice: 2.5,
+  },
+  {
+    id: 'voorgekookte-aardappelen',
+    label: 'Voorgekookte aardappelblokjes / krieltjes',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: [
+      'voorgekookte aardappelblokjes of krieltjes',
+      'voorgekookte aardappelpartjes',
+      'krieltjes',
+      'aardappelpartjes',
+      'aardappelblokjes',
+    ],
+    estimatedPackPrice: 2.0,
+  },
+  {
+    id: 'wortels',
+    label: 'Winterpeen / wortels',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['winterpeen', 'wortels', 'wortel', 'peen'],
+    estimatedPackPrice: 1.5,
+  },
+  {
+    id: 'rode-ui',
+    label: 'Rode ui',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['rode ui', 'rode uien'],
+    estimatedPackPrice: 1.25,
+  },
+  {
+    id: 'bosui',
+    label: 'Bosui / lente-ui',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['bosui', 'lente-ui', 'bosuitjes'],
+    estimatedPackPrice: 1.1,
+  },
+  {
+    id: 'bleekselderij',
+    label: 'Bleekselderij',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['bleekselderij', 'stengels bleekselderij'],
+    estimatedPackPrice: 1.5,
+  },
+  {
+    id: 'rode-paprika',
+    label: 'Rode paprika',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['rode paprika', 'paprika'],
+    estimatedPackPrice: 1.35,
+  },
+  {
+    id: 'groene-paprika',
+    label: 'Groene paprika',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['groene paprika'],
+    estimatedPackPrice: 1.25,
+  },
+  {
+    id: 'komkommer',
+    label: 'Komkommer',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['komkommer'],
+    estimatedPackPrice: 1.0,
+  },
+  {
+    id: 'tomaten',
+    label: 'Tomaten',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['tomaten', 'tomaat', 'cherrytomaten'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'champignons',
+    label: 'Champignons',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['kastanjechampignons', 'champignons'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'prei',
+    label: 'Prei',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['prei'],
+    estimatedPackPrice: 1.1,
+  },
+  {
+    id: 'soepgroente',
+    label: 'Soepgroente',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['soepgroente', 'soepgroenten'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'sla',
+    label: 'Sla (kropsla / ijsbergsla)',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['kropsla of ijsbergsla', 'ijsbergsla', 'kropsla', 'sla'],
+    estimatedPackPrice: 1.35,
+  },
+  {
+    id: 'verse-gember',
+    label: 'Verse gember',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['verse gember', 'gember'],
+    estimatedPackPrice: 1.5,
+  },
+  {
+    id: 'kimchi',
+    label: 'Kimchi',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['kimchi'],
+    estimatedPackPrice: 3.5,
+  },
+  {
+    id: 'verse-peterselie',
+    label: 'Verse peterselie',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['verse peterselie', 'peterselie'],
+    estimatedPackPrice: 1.5,
+  },
+  {
+    id: 'verse-tijm',
+    label: 'Verse tijm / rozemarijn',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: [
+      'verse tijm',
+      'verse rozemarijn',
+      'verse harde kruiden (rozemarijn en/of tijm)',
+    ],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'verse-basilicum',
+    label: 'Verse basilicum',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: [
+      'bosje verse basilicum',
+      'verse basilicum',
+      'verse zachte kruiden (basilicum of spinazie)',
+    ],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'verse-dille',
+    label: 'Verse dille',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['verse dille', 'dille'],
+    estimatedPackPrice: 1.5,
+  },
+  {
+    id: 'broccoli',
+    label: 'Broccoli / groene groenten',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['broccoli', 'sperziebonen', 'groene groenten'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'citroen',
+    label: 'Citroen / limoen',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: ['citroen', 'limoen'],
+    estimatedPackPrice: 1.0,
+  },
+
+  // --- BAKKERIJ ---
+  {
+    id: 'witte-bollen',
+    label: 'Witte bollen / hamburgerbroodjes',
+    afdeling: 'Bakkerij',
+    defaultInPantry: false,
+    aliases: ['witte bollen', 'hamburgerbroodjes', 'brioche broodjes'],
+    estimatedPackPrice: 2.0,
+  },
+  {
+    id: 'brood',
+    label: 'Brood / stokbrood / wraps',
+    afdeling: 'Bakkerij',
+    defaultInPantry: false,
+    aliases: ['brood', 'stokbrood', 'ciabatta', 'tortilla', 'wraps'],
+    estimatedPackPrice: 2.25,
+  },
+
+  // --- VLEESWAREN & GEVOGELTE ---
+  {
+    id: 'kipdijfilet',
+    label: 'Kipdijfilet',
+    afdeling: 'Vleeswaren & Gevogelte',
+    defaultInPantry: false,
+    aliases: ['kipdijfilet', 'kippendijfilet', 'kipdijfilet blokjes'],
+    estimatedPackPrice: 5.5,
+  },
+  {
+    id: 'kipfilet',
+    label: 'Kipfilet',
+    afdeling: 'Vleeswaren & Gevogelte',
+    defaultInPantry: false,
+    aliases: ['kipfilet', 'flinke kipfilets', 'kipfilets'],
+    estimatedPackPrice: 5.5,
+  },
+  {
+    id: 'kippenpoten',
+    label: 'Kippenpoten / drumsticks',
+    afdeling: 'Vleeswaren & Gevogelte',
+    defaultInPantry: false,
+    aliases: ['kippenpoten', 'drumsticks'],
+    estimatedPackPrice: 4.75,
+  },
+  {
+    id: 'rundergehakt',
+    label: 'Rundergehakt',
+    afdeling: 'Vleeswaren & Gevogelte',
+    defaultInPantry: false,
+    aliases: ['rundergehakt', 'mager rundergehakt'],
+    estimatedPackPrice: 5.5,
+  },
+  {
+    id: 'half-om-half-gehakt',
+    label: 'Half-om-half gehakt',
+    afdeling: 'Vleeswaren & Gevogelte',
+    defaultInPantry: false,
+    aliases: ['half-om-half gehakt', 'gehakt', 'h.o.h. gehakt'],
+    estimatedPackPrice: 4.75,
+  },
+  {
+    id: 'rookworst',
+    label: 'Rookworst',
+    afdeling: 'Vleeswaren & Gevogelte',
+    defaultInPantry: false,
+    aliases: ['rookworst', 'gelderse rookworst', 'stevige rookworst'],
+    estimatedPackPrice: 3.5,
+  },
+  {
+    id: 'spekreepjes',
+    label: 'Gerookte spekreepjes',
+    afdeling: 'Vleeswaren & Gevogelte',
+    defaultInPantry: false,
+    aliases: ['spekreepjes', 'gerookte spekreepjes', 'spekblokjes'],
+    estimatedPackPrice: 3.25,
+  },
+  {
+    id: 'ontbijtspek',
+    label: 'Ontbijtspek / bacon',
+    afdeling: 'Vleeswaren & Gevogelte',
+    defaultInPantry: false,
+    aliases: ['ontbijtspek', 'bacon'],
+    estimatedPackPrice: 2.75,
+  },
+  {
+    id: 'ham',
+    label: 'Beenham / achterham',
+    afdeling: 'Vleeswaren & Gevogelte',
+    defaultInPantry: false,
+    aliases: ['ham', 'plakken beenham of achterham', 'achterham', 'beenham'],
+    estimatedPackPrice: 3.0,
+  },
+  {
+    id: 'varkenshaas',
+    label: 'Varkenshaas',
+    afdeling: 'Vleeswaren & Gevogelte',
+    defaultInPantry: false,
+    aliases: ['varkenshaas'],
+    estimatedPackPrice: 6.5,
+  },
+  {
+    id: 'sucuk',
+    label: 'Sucuk (Turkse knoflookworst)',
+    afdeling: 'Vleeswaren & Gevogelte',
+    defaultInPantry: false,
+    aliases: ['sucuk'],
+    estimatedPackPrice: 4.0,
+  },
+  {
+    id: 'soepballetjes',
+    label: 'Soepballetjes',
+    afdeling: 'Vleeswaren & Gevogelte',
+    defaultInPantry: false,
+    aliases: ['soepballetjes'],
+    estimatedPackPrice: 3.25,
+  },
+  {
+    id: 'biefstuk',
+    label: 'Biefstuk / runderreepjes',
+    afdeling: 'Vleeswaren & Gevogelte',
+    defaultInPantry: false,
+    aliases: ['biefstuk', 'runderreepjes'],
+    estimatedPackPrice: 7.0,
+  },
+  {
+    id: 'runderlappen',
+    label: 'Runderlappen / stoofvlees',
+    afdeling: 'Vleeswaren & Gevogelte',
+    defaultInPantry: false,
+    aliases: ['runderlappen', 'stoofvlees', 'riblappen'],
+    estimatedPackPrice: 7.5,
+  },
+  {
+    id: 'chorizo',
+    label: 'Chorizo',
+    afdeling: 'Vleeswaren & Gevogelte',
+    defaultInPantry: false,
+    aliases: ['chorizo'],
+    estimatedPackPrice: 3.5,
+  },
+
+  // --- VIS & VEGA ---
+  {
+    id: 'zalmfilet',
+    label: 'Zalmfilet',
+    afdeling: 'Vis & Vega',
+    defaultInPantry: false,
+    aliases: ['zalmfilet', 'zalm'],
+    estimatedPackPrice: 6.5,
+  },
+  {
+    id: 'garnalen',
+    label: 'Garnalen',
+    afdeling: 'Vis & Vega',
+    defaultInPantry: false,
+    aliases: ['garnalen', 'gamba', "gamba's"],
+    estimatedPackPrice: 5.5,
+  },
+  {
+    id: 'tonijn-blik',
+    label: 'Tonijn in blik',
+    afdeling: 'Vis & Vega',
+    defaultInPantry: false,
+    aliases: ['tonijn', 'tonijn in blik'],
+    estimatedPackPrice: 2.25,
+  },
+  {
+    id: 'tofu',
+    label: 'Tofu / tempeh',
+    afdeling: 'Vis & Vega',
+    defaultInPantry: false,
+    aliases: ['tofu', 'tempeh'],
+    estimatedPackPrice: 2.25,
+  },
+
+  // --- ZUIVEL & KOELING ---
+  {
+    id: 'roomboter',
+    label: 'Roomboter',
+    afdeling: 'Zuivel & Koeling',
+    defaultInPantry: true,
+    aliases: [
+      'roomboter',
+      'ongezouten roomboter',
+      'gezouten roomboter',
+      'boter',
+      'roomboter om in te bakken',
+      'roomboter om de bollen te besmeren',
+    ],
+    estimatedPackPrice: 2.5,
+  },
+  {
+    id: 'eieren',
+    label: 'Eieren',
+    afdeling: 'Zuivel & Koeling',
+    defaultInPantry: true,
+    aliases: [
+      'ei',
+      'eieren',
+      'eieren (cheesecake)',
+      'eieren (chocoladecake)',
+      'scharreleieren',
+    ],
+    estimatedPackPrice: 2.75,
+  },
+  {
+    id: 'melk',
+    label: 'Melk',
+    afdeling: 'Zuivel & Koeling',
+    defaultInPantry: true,
+    aliases: ['melk', 'volle melk', 'halfvolle melk'],
+    estimatedPackPrice: 1.35,
+  },
+  {
+    id: 'karnemelk',
+    label: 'Karnemelk',
+    afdeling: 'Zuivel & Koeling',
+    defaultInPantry: false,
+    aliases: ['karnemelk'],
+    estimatedPackPrice: 1.4,
+  },
+  {
+    id: 'lactosevrije-melk',
+    label: 'Lactosevrije melk',
+    afdeling: 'Zuivel & Koeling',
+    defaultInPantry: false,
+    aliases: ['halfvolle lactosevrije melk', 'lactosevrije melk'],
+    estimatedPackPrice: 1.9,
+  },
+  {
+    id: 'slagroom',
+    label: 'Slagroom / kookroom',
+    afdeling: 'Zuivel & Koeling',
+    defaultInPantry: false,
+    aliases: ['slagroom', 'kookroom', 'ongeklopte slagroom'],
+    estimatedPackPrice: 1.6,
+  },
+  {
+    id: 'zure-room',
+    label: 'Zure room / crème fraîche',
+    afdeling: 'Zuivel & Koeling',
+    defaultInPantry: false,
+    aliases: ['zure room', 'crème fraîche', 'creme fraiche'],
+    estimatedPackPrice: 1.5,
+  },
+  {
+    id: 'verse-roomkaas',
+    label: 'Verse roomkaas',
+    afdeling: 'Zuivel & Koeling',
+    defaultInPantry: false,
+    aliases: [
+      'verse roomkaas',
+      'roomkaas',
+      'verse roomkaas (cheesecake)',
+      'verse roomkaas (frosting)',
+      'monchou',
+    ],
+    estimatedPackPrice: 2.25,
+  },
+  {
+    id: 'mozzarella',
+    label: 'Mozzarella',
+    afdeling: 'Zuivel & Koeling',
+    defaultInPantry: false,
+    aliases: ['mozzarella', 'geraspte mozzarella'],
+    estimatedPackPrice: 2.0,
+  },
+  {
+    id: 'geraspte-kaas',
+    label: 'Geraspte kaas / cheddar / Parmezaan',
+    afdeling: 'Zuivel & Koeling',
+    defaultInPantry: false,
+    aliases: ['geraspte kaas', 'jong belegen kaas', 'cheddar', 'parmezaanse kaas'],
+    estimatedPackPrice: 2.5,
+  },
+  {
+    id: 'taartdeeg',
+    label: 'Quiche- en taartdeeg / bladerdeeg',
+    afdeling: 'Zuivel & Koeling',
+    defaultInPantry: false,
+    aliases: [
+      'rol vers quiche- en taartdeeg',
+      'quichedeeg',
+      'bladerdeeg',
+      'taartdeeg',
+    ],
+    estimatedPackPrice: 2.25,
+  },
+  {
+    id: 'yoghurt',
+    label: 'Griekse yoghurt / yoghurt',
+    afdeling: 'Zuivel & Koeling',
+    defaultInPantry: false,
+    aliases: ['yoghurt', 'griekse yoghurt'],
+    estimatedPackPrice: 2.25,
+  },
+
+  // --- KRUIDENIERSWAREN (17 standaard basisproducten + veelgebruikte uitbreiding) ---
+  {
+    id: 'neutrale-bakolie',
+    label: 'Neutrale bakolie (zonnebloem / arachide)',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: true,
+    aliases: [
+      'neutrale bakolie',
+      'zonnebloemolie',
+      'arachideolie',
+      'bakolie',
+      'zonnebloemolie om te bakken',
+      'zonnebloemolie om te bakken en roosteren',
+      'olie om te bakken',
+      'olie of boter om te bakken',
+      'bak- of olijfolie',
+    ],
+    estimatedPackPrice: 2.5,
+  },
+  {
+    id: 'olijfolie',
+    label: 'Olijfolie',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: true,
+    aliases: [
+      'olijfolie',
+      'olijfolie om te bakken',
+      'olijfolie of boter om te bakken',
+      'extra vierge olijfolie',
+    ],
+    estimatedPackPrice: 5.5,
+  },
+  {
+    id: 'zout',
+    label: 'Zout',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: true,
+    aliases: ['zout', 'snufje zout', 'zeezout', 'keukenzout'],
+    estimatedPackPrice: 1.0,
+  },
+  {
+    id: 'zwarte-peper',
+    label: 'Zwarte peper',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: true,
+    aliases: [
+      'zwarte peper',
+      'versgemalen zwarte peper',
+      'snufje versgemalen zwarte peper',
+      'peper',
+    ],
+    estimatedPackPrice: 2.0,
+  },
+  {
+    id: 'knoflookpoeder',
+    label: 'Knoflookpoeder',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: true,
+    aliases: ['knoflookpoeder', 'knoflookpoeder of rozemarijn (optioneel)'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'uienpoeder',
+    label: 'Uienpoeder',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: true,
+    aliases: ['uienpoeder'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'paprikapoeder',
+    label: 'Paprikapoeder',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: true,
+    aliases: ['paprikapoeder', 'zoet paprikapoeder', 'mild paprikapoeder'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'chilivlokken',
+    label: 'Chilivlokken',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: true,
+    aliases: ['chilivlokken', 'rode chilivlokken'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'gedroogde-kruiden',
+    label: 'Gedroogde tuinkruiden / Italiaanse kruiden',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: true,
+    aliases: [
+      'gedroogde tuinkruiden',
+      'italiaanse kruiden',
+      'gedroogde tijm',
+      'gedroogde oregano',
+      'gedroogde basilicum',
+      'gedroogde rozemarijn',
+      'gehaktkruiden (of peper, zout en snuf nootmuskaat)',
+    ],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'sojasaus',
+    label: 'Sojasaus',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: true,
+    aliases: ['sojasaus', 'ketjap', 'lichte sojasaus'],
+    estimatedPackPrice: 2.25,
+  },
+  {
+    id: 'azijn',
+    label: 'Azijn',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: true,
+    aliases: [
+      'azijn',
+      'witte natuurazijn',
+      'natuurazijn',
+      'witte wijnazijn',
+      'appelazijn',
+      'rijstazijn',
+    ],
+    estimatedPackPrice: 1.5,
+  },
+  {
+    id: 'mosterd',
+    label: 'Mosterd',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: true,
+    aliases: ['mosterd', 'grove mosterd', 'dijonmosterd', 'franse mosterd'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'honing',
+    label: 'Honing',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: true,
+    aliases: ['honing', 'vloeibare honing'],
+    estimatedPackPrice: 3.0,
+  },
+  {
+    id: 'bloem',
+    label: 'Bloem',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: true,
+    aliases: [
+      'bloem',
+      'tarwebloem',
+      'bloem om te paneren',
+      'bloem of maïzena',
+      'patentbloem',
+    ],
+    estimatedPackPrice: 1.25,
+  },
+  {
+    id: 'suiker',
+    label: 'Suiker',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: true,
+    aliases: [
+      'suiker',
+      'kristalsuiker',
+      'fijne kristalsuiker',
+      'fijne kristalsuiker (cheesecake)',
+      'fijne kristalsuiker (chocoladecake)',
+      'suiker of honing',
+    ],
+    estimatedPackPrice: 1.5,
+  },
+  {
+    id: 'bouillonblokjes',
+    label: 'Bouillonblokjes / bouillon',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: true,
+    aliases: [
+      'bouillonblokjes',
+      'bouillon',
+      'runderbouillon',
+      'kippenbouillon',
+      'kippenbouillonblokjes',
+      'groentebouillon',
+      'groentebouillonblokjes',
+    ],
+    estimatedPackPrice: 1.5,
+  },
+  {
+    id: 'tomatenpuree',
+    label: 'Tomatenpuree',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: true,
+    aliases: ['tomatenpuree'],
+    estimatedPackPrice: 0.75,
+  },
+  {
+    id: 'witte-rijst',
+    label: 'Witte rijst (langkorrel / basmati)',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: [
+      'langkorrelrijst',
+      'langkorrelige witte rijst',
+      'witte rijst',
+      'basmatirijst',
+      'pandanrijst',
+      'rijst',
+    ],
+    estimatedPackPrice: 2.25,
+  },
+  {
+    id: 'pasta',
+    label: 'Pasta (spaghetti / penne)',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['pasta', 'spaghetti', 'penne', 'macaroni', 'tagliatelle'],
+    estimatedPackPrice: 1.5,
+  },
+  {
+    id: 'noedels',
+    label: 'Noedels',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['noedels', 'eiernoedels', 'udon noedels', 'ramen noedels'],
+    estimatedPackPrice: 2.0,
+  },
+  {
+    id: 'vermicelli',
+    label: 'Vermicelli',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['vermicelli'],
+    estimatedPackPrice: 1.25,
+  },
+  {
+    id: 'tomatenblokjes',
+    label: 'Tomatenblokjes / passata',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: [
+      'tomatenblokjes',
+      'gepelde tomaten of tomatenblokjes',
+      'tomatenblokjes of passata',
+      'passata',
+      'gepelde tomaten',
+    ],
+    estimatedPackPrice: 1.35,
+  },
+  {
+    id: 'witte-bonen',
+    label: 'Boterbonen / witte bonen',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: [
+      'boterbonen of cannellinibonen',
+      'boterbonen of witte bonen',
+      'cannellinibonen',
+      'witte bonen',
+      'boterbonen',
+    ],
+    estimatedPackPrice: 1.5,
+  },
+  {
+    id: 'kokosmelk',
+    label: 'Kokosmelk',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['kokosmelk'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'mayonaise',
+    label: 'Mayonaise',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['mayonaise', 'mayo'],
+    estimatedPackPrice: 2.5,
+  },
+  {
+    id: 'sesamolie',
+    label: 'Sesamolie',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['sesamolie', 'geroosterde sesamolie (paar druppels)', 'geroosterde sesamolie'],
+    estimatedPackPrice: 3.25,
+  },
+  {
+    id: 'gochujang',
+    label: 'Gochujang',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['gochujang'],
+    estimatedPackPrice: 3.75,
+  },
+  {
+    id: 'frituurolie',
+    label: 'Frituurolie',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['frituurolie (ca. 1 liter, 3–4 cm diep)', 'frituurolie'],
+    estimatedPackPrice: 3.25,
+  },
+  {
+    id: 'paneermeel',
+    label: 'Paneermeel',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['paneermeel'],
+    estimatedPackPrice: 1.35,
+  },
+  {
+    id: 'panko',
+    label: 'Panko',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['panko'],
+    estimatedPackPrice: 2.25,
+  },
+  {
+    id: 'gerookt-paprikapoeder',
+    label: 'Gerookt paprikapoeder',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['gerookt paprikapoeder'],
+    estimatedPackPrice: 2.0,
+  },
+  {
+    id: 'komijn',
+    label: 'Gemalen komijn (djinten)',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['gemalen komijn', 'komijnpoeder (djinten)', 'komijn'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'koriander-gemalen',
+    label: 'Gemalen koriander (ketoembar)',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['gemalen koriander', 'ketoembar'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'cayennepeper',
+    label: 'Cayennepeper',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['cayennepeper'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'cajun-kruiden',
+    label: 'Cajun-kruiden',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['cajun-kruiden', 'cajunkruiden'],
+    estimatedPackPrice: 2.25,
+  },
+  {
+    id: 'gemberpoeder',
+    label: 'Gemberpoeder',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['gemberpoeder'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'laurierblaadjes',
+    label: 'Laurierblaadjes',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['laurierblaadjes', 'laurier'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'kruidnagels',
+    label: 'Kruidnagels',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['kruidnagels', 'kruidnagel'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'witte-peper',
+    label: 'Witte peper',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['witte peper'],
+    estimatedPackPrice: 2.0,
+  },
+  {
+    id: 'mosterdpoeder',
+    label: 'Mosterdpoeder',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['mosterdpoeder'],
+    estimatedPackPrice: 2.0,
+  },
+  {
+    id: 'selderijzout',
+    label: 'Selderijzout',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['selderijzout'],
+    estimatedPackPrice: 2.0,
+  },
+  {
+    id: 've-tsin',
+    label: 'Ve-Tsin (MSG)',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['ve-tsin (msg)', 've-tsin', 'msg'],
+    estimatedPackPrice: 2.25,
+  },
+  {
+    id: 'baking-soda',
+    label: 'Baking soda',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['baking soda', 'zuiveringszout'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'bakpoeder',
+    label: 'Bakpoeder',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['bakpoeder'],
+    estimatedPackPrice: 1.25,
+  },
+  {
+    id: 'bruine-basterdsuiker',
+    label: 'Bruine basterdsuiker',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['bruine basterdsuiker', 'basterdsuiker'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'poedersuiker',
+    label: 'Poedersuiker',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['poedersuiker'],
+    estimatedPackPrice: 1.25,
+  },
+  {
+    id: 'vanille-extract',
+    label: 'Vanille-extract',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['vanille-extract'],
+    estimatedPackPrice: 3.5,
+  },
+  {
+    id: 'vanillesuiker',
+    label: 'Vanillesuiker',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['vanillesuiker'],
+    estimatedPackPrice: 1.0,
+  },
+  {
+    id: 'cacaopoeder',
+    label: 'Donkere cacaopoeder',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['donkere cacaopoeder', 'cacaopoeder'],
+    estimatedPackPrice: 2.5,
+  },
+  {
+    id: 'rozijnen',
+    label: 'Rozijnen',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['rozijnen'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'oreo-koekjes',
+    label: 'Oreo-koekjes',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['oreo-koekjes', 'oreo'],
+    estimatedPackPrice: 2.5,
+  },
+  {
+    id: 'rum',
+    label: 'Rum',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['flinke scheut rum (of warm water)', 'rum'],
+    estimatedPackPrice: 3.5,
+  },
+
+  // --- DIEPVRIES ---
+  {
+    id: 'doperwten-diepvries',
+    label: 'Diepvries doperwten',
+    afdeling: 'Diepvries',
+    defaultInPantry: false,
+    aliases: ['diepvries doperwten', 'doperwten'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'spinazie-diepvries',
+    label: 'Diepvries spinazie',
+    afdeling: 'Diepvries',
+    defaultInPantry: false,
+    aliases: ['diepvries spinazie', 'spinazie'],
+    estimatedPackPrice: 1.5,
+  },
+  {
+    id: 'friet-diepvries',
+    label: 'Ovenfriet / aardappelkroketjes',
+    afdeling: 'Diepvries',
+    defaultInPantry: false,
+    aliases: ['ovenfriet', 'friet'],
+    estimatedPackPrice: 2.5,
+  },
+];
+
+export const DEFAULT_PANTRY_IDS: ReadonlySet<string> = new Set(
+  BASE_PANTRY_CATALOG.filter((item) => item.defaultInPantry).map((item) => item.id)
+);
+
+export function normalizeIngredientName(raw: string): string {
+  return raw.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+export function slugifyPantryLabel(label: string): string {
+  const base = label
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return base || 'item';
+}
+
+function capitalizeFirst(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return trimmed;
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
+
+/**
+ * Raadt een logische supermarktafdeling op basis van veelvoorkomende Nederlandse trefwoorden
+ * wanneer de gebruiker zelf een los ingrediënt toevoegt.
+ */
+export function guessSupermarketSection(label: string): SupermarketSection {
+  const norm = normalizeIngredientName(label);
+  if (
+    /(kip|gehakt|worst|spek|ham|bief|varken|rund|kalf|lam|bacon|shoarma|chorizo|kalkoen|eend|salami|lever|slavink|hamburger)/.test(
+      norm
+    )
+  ) {
+    return 'Vleeswaren & Gevogelte';
+  }
+  if (/(zalm|vis|tonijn|garnaal|garnalen|kabeljauw|makreel|haring|mossel|tofu|tempeh|vega)/.test(norm)) {
+    return 'Vis & Vega';
+  }
+  if (/(diepvries|bevroren|ijs)/.test(norm)) {
+    return 'Diepvries';
+  }
+  if (/(kaas|room|melk|yoghurt|kwark|boter|ei|eieren|deeg|crème|creme|mascarpone|ricotta|feta|mozzarella|cheddar)/.test(norm)) {
+    return 'Zuivel & Koeling';
+  }
+  if (/(brood|bollen|pistolet|baguette|ciabatta|wrap|tortilla|naan|pita)/.test(norm)) {
+    return 'Bakkerij';
+  }
+  if (
+    /(ui|knoflook|paprika|tomaat|tomaten|komkommer|sla|spinazie|broccoli|bloemkool|wortel|peen|prei|aardappel|champignon|courgette|aubergine|avocado|citroen|limoen|appel|banaan|gember|peterselie|koriander|basilicum|munt|selderij|boontjes|sperzie)/.test(
+      norm
+    )
+  ) {
+    return 'Vers (Groente & Fruit)';
+  }
+  return 'Kruidenierswaren';
+}
+
+export function getDefaultPantryStorageState(): PantryStorageState {
+  return {
+    version: 1,
+    addedIds: [],
+    removedDefaultIds: [],
+    customItems: [],
+  };
+}
+
+export function loadPantryStorageState(): PantryStorageState {
+  const fallback = getDefaultPantryStorageState();
+  try {
+    const raw = window.localStorage.getItem(PANTRY_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+
+    const addedIds = Array.isArray(parsed.addedIds)
+      ? parsed.addedIds.filter((x): x is string => typeof x === 'string' && x.length > 0)
+      : [];
+    const removedDefaultIds = Array.isArray(parsed.removedDefaultIds)
+      ? parsed.removedDefaultIds.filter(
+          (x): x is string => typeof x === 'string' && x.length > 0
+        )
+      : [];
+
+    const validSections = new Set<string>(SUPERMARKET_SECTIONS);
+    const customItems: CustomPantryItem[] = [];
+    if (Array.isArray(parsed.customItems)) {
+      const seenCustomIds = new Set<string>();
+      for (const entry of parsed.customItems) {
+        if (!entry || typeof entry !== 'object') continue;
+        const rec = entry as Record<string, unknown>;
+        if (
+          typeof rec.id === 'string' &&
+          rec.id.length > 0 &&
+          !seenCustomIds.has(rec.id) &&
+          typeof rec.label === 'string' &&
+          rec.label.trim().length > 0 &&
+          typeof rec.afdeling === 'string' &&
+          validSections.has(rec.afdeling)
+        ) {
+          seenCustomIds.add(rec.id);
+          customItems.push({
+            id: rec.id,
+            label: rec.label.trim(),
+            afdeling: rec.afdeling as SupermarketSection,
+          });
+        }
+      }
+    }
+
+    return {
+      version: 1,
+      addedIds: Array.from(new Set(addedIds)),
+      removedDefaultIds: Array.from(new Set(removedDefaultIds)),
+      customItems,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export function savePantryStorageState(state: PantryStorageState): void {
+  try {
+    window.localStorage.setItem(PANTRY_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Negeer opslagfouten (bijv. privémodus of quota)
+  }
+}
+
+export interface PantryCatalogIndex {
+  items: PantryCatalogItem[];
+  byId: Map<string, PantryCatalogItem>;
+  aliasToId: Map<string, string>;
+}
+
+/**
+ * Bouwt de volledige voorraadcatalogus uit:
+ * 1. De gecureerde BASE_PANTRY_CATALOG (22 standaardproducten + uitgebreide vlees/zuivel/vers/kruiden-lijst)
+ * 2. Eventuele extra ingrediënten uit `recipes` die nog niet op een alias matchen (toekomstbestendig!)
+ * 3. Zelf toegevoegde custom items van de gebruiker
+ */
+export function buildPantryCatalogIndex(
+  recipes: Recipe[],
+  customItems: CustomPantryItem[] = []
+): PantryCatalogIndex {
+  const items: PantryCatalogItem[] = [];
+  const byId = new Map<string, PantryCatalogItem>();
+  const aliasToId = new Map<string, string>();
+
+  const registerItem = (entry: PantryCatalogItem) => {
+    items.push(entry);
+    byId.set(entry.id, entry);
+    aliasToId.set(normalizeIngredientName(entry.label), entry.id);
+    for (const alias of entry.aliases) {
+      const norm = normalizeIngredientName(alias);
+      if (norm && !aliasToId.has(norm)) {
+        aliasToId.set(norm, entry.id);
+      }
+    }
+  };
+
+  for (const base of BASE_PANTRY_CATALOG) {
+    registerItem(base);
+  }
+
+  // Verrijk automatisch met eventuele ongematchte ingrediënten uit recepten
+  for (const recipe of recipes) {
+    for (const group of recipe.boodschappen) {
+      for (const item of group.items) {
+        const norm = normalizeIngredientName(item.name);
+        if (!norm || TAP_WATER_NAMES.has(norm) || SALT_AND_PEPPER_NAMES.has(norm)) {
+          continue;
+        }
+        if (aliasToId.has(norm)) continue;
+
+        const dynamicId = `recipe:${slugifyPantryLabel(norm)}`;
+        if (byId.has(dynamicId)) {
+          aliasToId.set(norm, dynamicId);
+          continue;
+        }
+
+        registerItem({
+          id: dynamicId,
+          label: capitalizeFirst(item.name),
+          afdeling: group.afdeling,
+          defaultInPantry: item.inVoorraad,
+          aliases: [norm],
+          estimatedPackPrice: SECTION_DEFAULT_PRICES[group.afdeling] ?? 1.75,
+        });
+      }
+    }
+  }
+
+  // Voeg zelf toegevoegde losse items toe
+  for (const custom of customItems) {
+    if (byId.has(custom.id)) continue;
+    const norm = normalizeIngredientName(custom.label);
+    registerItem({
+      id: custom.id,
+      label: custom.label,
+      afdeling: custom.afdeling,
+      defaultInPantry: false,
+      aliases: norm ? [norm] : [],
+      estimatedPackPrice: SECTION_DEFAULT_PRICES[custom.afdeling] ?? 1.75,
+      isCustom: true,
+    });
+  }
+
+  return { items, byId, aliasToId };
+}
+
+/**
+ * Berekent de actuele verzameling van actieve voorraad-ID's op basis van catalogus + gebruikersdelta.
+ */
+export function computeActivePantryIds(
+  catalog: PantryCatalogIndex,
+  storage: PantryStorageState
+): Set<string> {
+  const removed = new Set(storage.removedDefaultIds);
+  const active = new Set<string>();
+
+  for (const item of catalog.items) {
+    if (item.defaultInPantry && !removed.has(item.id)) {
+      active.add(item.id);
+    }
+  }
+
+  for (const addedId of storage.addedIds) {
+    if (catalog.byId.has(addedId)) {
+      active.add(addedId);
+    }
+  }
+
+  return active;
+}
+
+export function isPantryAtDefaults(storage: PantryStorageState): boolean {
+  return (
+    storage.addedIds.length === 0 &&
+    storage.removedDefaultIds.length === 0
+  );
+}
+
+/**
+ * Koppelt een los recept-ingrediënt aan de persoonlijke voorraadkast.
+ */
+export function resolveGroceryItemPantry(
+  item: Pick<GroceryItem, 'name' | 'inVoorraad'>,
+  afdeling: SupermarketSection,
+  catalog: PantryCatalogIndex,
+  activePantryIds: ReadonlySet<string>
+): PantryItemResolution {
+  const norm = normalizeIngredientName(item.name);
+
+  if (TAP_WATER_NAMES.has(norm)) {
+    return {
+      isInPantry: true,
+      pantryIds: [],
+      alwaysAvailable: true,
+      estimatedPackPrice: 0,
+    };
+  }
+
+  if (SALT_AND_PEPPER_NAMES.has(norm)) {
+    const hasSalt = activePantryIds.has('zout');
+    const hasPepper = activePantryIds.has('zwarte-peper');
+    return {
+      isInPantry: hasSalt && hasPepper,
+      pantryIds: ['zout', 'zwarte-peper'],
+      alwaysAvailable: false,
+      estimatedPackPrice:
+        (!hasSalt ? catalog.byId.get('zout')?.estimatedPackPrice ?? 1.0 : 0) +
+        (!hasPepper ? catalog.byId.get('zwarte-peper')?.estimatedPackPrice ?? 2.0 : 0) ||
+        1.5,
+    };
+  }
+
+  const matchedId = catalog.aliasToId.get(norm);
+  if (matchedId) {
+    const entry = catalog.byId.get(matchedId)!;
+    return {
+      isInPantry: activePantryIds.has(matchedId),
+      pantryIds: [matchedId],
+      alwaysAvailable: false,
+      estimatedPackPrice: entry.estimatedPackPrice,
+    };
+  }
+
+  return {
+    isInPantry: item.inVoorraad,
+    pantryIds: [],
+    alwaysAvailable: false,
+    estimatedPackPrice: SECTION_DEFAULT_PRICES[afdeling] ?? 1.75,
+  };
+}
+
+/**
+ * Verzamelt alle unieke voorraad-ID's die voorkomen in één of meer recepten (voor "Dit recept" filterchip).
+ */
+export function getRecipePantryIds(
+  recipes: Recipe[],
+  catalog: PantryCatalogIndex,
+  activePantryIds: ReadonlySet<string>
+): string[] {
+  const ids = new Set<string>();
+  for (const recipe of recipes) {
+    for (const group of recipe.boodschappen) {
+      for (const item of group.items) {
+        const res = resolveGroceryItemPantry(item, group.afdeling, catalog, activePantryIds);
+        for (const id of res.pantryIds) {
+          ids.add(id);
+        }
+      }
+    }
+  }
+  return Array.from(ids);
+}
+
+function roundToQuarterEuro(value: number): number {
+  if (value <= 0) return 0;
+  return Math.max(0.25, Math.round(value * 4) / 4);
+}
+
+/**
+ * Berekent eerlijke, gewogen dynamische extra kosten en te-halen tellers voor één of meer recepten.
+ * - Bij standaard voorraad (22 items aan) en geen vinkjes -> 100% exact de recept `extraKostenSchatting`.
+ * - Bij extra items in voorraad (of eenmalig afgevinkt op recept) -> proportionele daling op basis van NL-verpakkingsprijzen.
+ * - Bij 0 nog te halen -> exact € 0,00.
+ * - Bij uitgezet standaardproduct (bijv. eieren op) -> realistische winkelverpakking erbij (1x per uniek product).
+ */
+export function calculateDynamicMealCost(
+  recipes: Recipe[],
+  catalog: PantryCatalogIndex,
+  activePantryIds: ReadonlySet<string>,
+  checkedItemPredicate?: (
+    afdeling: SupermarketSection,
+    item: GroceryItem
+  ) => boolean
+): RecipePantrySummary {
+  const baseCost =
+    Math.round(
+      recipes.reduce((sum, r) => sum + r.extraKostenSchatting, 0) * 100
+    ) / 100;
+
+  let totalCount = 0;
+  let pantryCount = 0;
+  let toBuyCount = 0;
+  let checkedToBuyCount = 0;
+  let remainingFromBaseSum = 0;
+  let allBaseItemsStillUncovered = true;
+
+  // Ontdubbel ontbrekende standaardproducten over het hele gerecht zodat bijv. eieren maar 1x worden bijgeteld
+  const missingDefaultPrices = new Map<string, number>();
+
+  for (const recipe of recipes) {
+    let recipeBaseToBuyWeight = 0;
+    let recipeRemainingWeight = 0;
+
+    for (const group of recipe.boodschappen) {
+      for (const item of group.items) {
+        totalCount++;
+        const resolved = resolveGroceryItemPantry(
+          item,
+          group.afdeling,
+          catalog,
+          activePantryIds
+        );
+
+        const isChecked = checkedItemPredicate
+          ? checkedItemPredicate(group.afdeling, item)
+          : false;
+
+        if (resolved.isInPantry) {
+          pantryCount++;
+        } else if (isChecked) {
+          checkedToBuyCount++;
+        } else {
+          toBuyCount++;
+        }
+
+        const isCovered = resolved.isInPantry || isChecked;
+
+        if (!item.inVoorraad) {
+          // Oorspronkelijk een te-kopen ingrediënt
+          recipeBaseToBuyWeight += resolved.estimatedPackPrice;
+          if (!isCovered) {
+            recipeRemainingWeight += resolved.estimatedPackPrice;
+          } else {
+            allBaseItemsStillUncovered = false;
+          }
+        } else if (!isCovered && !resolved.alwaysAvailable) {
+          // Oorspronkelijk standaard op voorraad, maar gebruiker heeft dit uitgezet én niet afgevinkt
+          if (resolved.pantryIds.length > 0) {
+            for (const pid of resolved.pantryIds) {
+              if (!activePantryIds.has(pid) && !missingDefaultPrices.has(pid)) {
+                const entry = catalog.byId.get(pid);
+                missingDefaultPrices.set(
+                  pid,
+                  entry?.estimatedPackPrice ?? resolved.estimatedPackPrice
+                );
+              }
+            }
+          } else {
+            const fallbackKey = `${group.afdeling}::${normalizeIngredientName(item.name)}`;
+            if (!missingDefaultPrices.has(fallbackKey)) {
+              missingDefaultPrices.set(fallbackKey, resolved.estimatedPackPrice);
+            }
+          }
+        }
+      }
+    }
+
+    if (recipeBaseToBuyWeight <= 0 || recipeRemainingWeight <= 0) {
+      remainingFromBaseSum += 0;
+    } else if (recipeRemainingWeight >= recipeBaseToBuyWeight) {
+      remainingFromBaseSum += recipe.extraKostenSchatting;
+    } else {
+      remainingFromBaseSum +=
+        recipe.extraKostenSchatting *
+        (recipeRemainingWeight / recipeBaseToBuyWeight);
+    }
+  }
+
+  let addedFromMissingDefaults = 0;
+  for (const price of missingDefaultPrices.values()) {
+    addedFromMissingDefaults += price;
+  }
+
+  let estimatedCost: number;
+  if (toBuyCount === 0) {
+    estimatedCost = 0;
+  } else if (allBaseItemsStillUncovered && addedFromMissingDefaults === 0) {
+    estimatedCost = baseCost;
+  } else {
+    estimatedCost = roundToQuarterEuro(
+      remainingFromBaseSum + addedFromMissingDefaults
+    );
+  }
+
+  return {
+    totalCount,
+    pantryCount,
+    toBuyCount,
+    checkedToBuyCount,
+    baseCost,
+    estimatedCost,
+    isAdjusted: Math.abs(estimatedCost - baseCost) >= 0.01,
+  };
+}
