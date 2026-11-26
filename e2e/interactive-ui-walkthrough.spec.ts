@@ -530,3 +530,258 @@ test('interactieve voorraadkast: zoeken, vlees aan/uit, eigen item, Minste te ha
   expect(errors.pageErrors).toEqual([]);
   expect(errors.consoleErrors).toEqual([]);
 });
+
+test('GitHub Gist voorraad-sync: 1-klik setup, lokale QR-code, #sync-setup koppel-link, 401 herstel & loskoppelen', async ({
+  page,
+}, testInfo) => {
+  const errors = attachErrorCollectors(page);
+
+  let gistState = {
+    app: 'v0lky1-receptenboek',
+    schemaVersion: 1,
+    pantry: {
+      version: 1,
+      addedIds: ['rookworst'],
+      removedDefaultIds: [],
+      customItems: [],
+      updatedAt: '2026-11-26T21:00:00.000Z',
+      itemUpdatedAt: {
+        rookworst: '2026-11-26T21:00:00.000Z',
+      },
+    },
+  };
+  let rejectNextWith401 = false;
+  let createCalls = 0;
+  let patchCalls = 0;
+
+  await page.route('https://api.github.com/gists**', async (route) => {
+    const req = route.request();
+    const method = req.method();
+    const auth = req.headers()['authorization'] ?? '';
+
+    if (rejectNextWith401 && auth.includes('ghp_test_token_v1')) {
+      await route.fulfill({
+        status: 401,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Bad credentials' }),
+      });
+      return;
+    }
+
+    if (method === 'POST') {
+      createCalls++;
+      const payload = req.postDataJSON() as {
+        public: boolean;
+        files: Record<string, { content: string }>;
+      };
+      expect(payload.public).toBe(false);
+      gistState = JSON.parse(payload.files['receptenboek-voorraad.json'].content);
+      await route.fulfill({
+        status: 201,
+        headers: { ETag: '"etag-created"' },
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: 'abcdef1234567890',
+          updated_at: '2026-11-26T21:10:00Z',
+        }),
+      });
+      return;
+    }
+
+    if (method === 'GET') {
+      await route.fulfill({
+        status: 200,
+        headers: { ETag: `"etag-get-${patchCalls}"` },
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: 'abcdef1234567890',
+          updated_at: '2026-11-26T21:11:00Z',
+          files: {
+            'receptenboek-voorraad.json': {
+              filename: 'receptenboek-voorraad.json',
+              content: JSON.stringify(gistState),
+            },
+          },
+        }),
+      });
+      return;
+    }
+
+    if (method === 'PATCH') {
+      patchCalls++;
+      const payload = req.postDataJSON() as {
+        files: Record<string, { content: string }>;
+      };
+      gistState = JSON.parse(payload.files['receptenboek-voorraad.json'].content);
+      await route.fulfill({
+        status: 200,
+        headers: { ETag: `"etag-patch-${patchCalls}"` },
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: 'abcdef1234567890',
+          updated_at: '2026-11-26T21:12:00Z',
+        }),
+      });
+      return;
+    }
+
+    await route.continue();
+  });
+
+  // 1. Open Voorraad -> Sync paneel -> nieuwe privé-sync starten
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  await page.getByRole('button', { name: /^voorraad \(22\)$/i }).click();
+  const drawer = page.getByRole('dialog', {
+    name: /mijn voorraadkast|voorraad synchroniseren/i,
+  });
+  await expect(drawer).toBeVisible();
+
+  await drawer
+    .getByRole('button', { name: /^(sync|gesynct|syncen…|wachtrij|sync-fout)$/i })
+    .click();
+  await expect(page.getByRole('heading', { name: /voorraad synchroniseren/i })).toBeVisible();
+
+  // Controleer nul horizontale overflow & touch-targets op mobiel in Sync-paneel
+  if (testInfo.project.name === 'mobile') {
+    const syncAudit = await page.evaluate(() => {
+      const dlg = document.querySelector('[role="dialog"]') as HTMLElement | null;
+      if (!dlg) return { overflow: 0, tooSmall: [] as Array<{ label: string; w: number; h: number }> };
+      const candidates = Array.from(
+        dlg.querySelectorAll<HTMLElement>('button, input:not([type="hidden"])')
+      );
+      const tooSmall: Array<{ label: string; w: number; h: number }> = [];
+      for (const el of candidates) {
+        const style = window.getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden') continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) continue;
+        if (rect.width < 44 || rect.height < 44) {
+          tooSmall.push({
+            label: (el.getAttribute('aria-label') || el.innerText || el.tagName).trim().slice(0, 40),
+            w: Math.round(rect.width),
+            h: Math.round(rect.height),
+          });
+        }
+      }
+      return {
+        overflow: dlg.scrollWidth - dlg.clientWidth,
+        tooSmall,
+      };
+    });
+    expect(syncAudit.overflow).toBeLessThanOrEqual(1);
+    expect(syncAudit.tooSmall).toEqual([]);
+  }
+
+  await drawer.locator('#sync-token-input').fill('ghp_test_token_v1');
+  await drawer.getByRole('button', { name: /nieuwe privé-sync starten/i }).click();
+
+  await expect(drawer).toContainText('Automatische sync actief');
+  expect(createCalls).toBe(1);
+
+  // 2. Toon lokale koppel-QR-code (data:image/png, nul externe QR-requests!)
+  await drawer.getByRole('button', { name: /toon koppel-qr-code/i }).click();
+  const qrImg = drawer.getByRole('img', { name: /koppel-qr-code/i });
+  await expect(qrImg).toBeVisible();
+  const qrSrc = await qrImg.getAttribute('src');
+  expect(qrSrc).toMatch(/^data:image\/png;base64,/);
+
+  // Header toont nu subtiele synced-status
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /^voorraad \(22\)$/i })).toHaveAttribute(
+    'data-sync-status',
+    'synced'
+  );
+
+  // 3. Simuleer remote wijziging (rookworst aan) + 2e apparaat via #sync-setup koppel-link
+  gistState = {
+    app: 'v0lky1-receptenboek',
+    schemaVersion: 1,
+    pantry: {
+      version: 1,
+      addedIds: ['rookworst'],
+      removedDefaultIds: [],
+      customItems: [],
+      updatedAt: '2026-11-26T21:15:00.000Z',
+      itemUpdatedAt: {
+        rookworst: '2026-11-26T21:15:00.000Z',
+      },
+    },
+  };
+
+  const encodedPairing = Buffer.from(
+    JSON.stringify({ v: 1, g: 'abcdef1234567890', t: 'ghp_test_token_v1' }),
+    'utf8'
+  )
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+
+  await page.evaluate(() => window.localStorage.clear());
+  await page.goto(`/#sync-setup=${encodedPairing}`, { waitUntil: 'domcontentloaded' });
+
+  // Hash moet DIRECT gewist zijn uit de URL-balk (privacy-invariant)
+  const remainingHash = await page.evaluate(() => window.location.hash);
+  expect(remainingHash).toBe('');
+
+  const pairingModal = page.getByRole('dialog', { name: /voorraad-sync koppelen/i });
+  await expect(pairingModal).toBeVisible();
+
+  // Controleer dat de koppel-modal en knoppen nooit horizontaal afknippen op mobiel en desktop
+  const modalClipping = await pairingModal.evaluate((el) => {
+    const issues: string[] = [];
+    if (el.scrollWidth > el.clientWidth + 1) {
+      issues.push(`dialog:${el.scrollWidth}>${el.clientWidth}`);
+    }
+    for (const btn of Array.from(el.querySelectorAll<HTMLElement>('button'))) {
+      if (btn.scrollWidth > btn.clientWidth + 1) {
+        issues.push(`btn:${btn.innerText.trim()}:${btn.scrollWidth}>${btn.clientWidth}`);
+      }
+    }
+    return issues;
+  });
+  expect(modalClipping).toEqual([]);
+
+  await pairingModal.getByRole('button', { name: /koppelen & synchroniseren/i }).click();
+  await expect(pairingModal).toBeHidden();
+
+  // Remote rookworst is nu samengevoegd -> 23 op voorraad!
+  await expect(page.getByRole('button', { name: /^voorraad \(23\)$/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^voorraad \(23\)$/i })).toHaveAttribute(
+    'data-sync-status',
+    'synced'
+  );
+
+  // 4. Test 401 foutafhandeling & herstel via "Token vernieuwen"
+  rejectNextWith401 = true;
+  await page.getByRole('button', { name: /^voorraad \(23\)$/i }).click();
+  await drawer
+    .getByRole('button', { name: /^(sync|gesynct|syncen…|wachtrij|sync-fout)$/i })
+    .click();
+  await drawer.getByRole('button', { name: /nu synchroniseren/i }).click();
+
+  await expect(drawer.getByRole('alert')).toContainText(/ongeldig of verlopen/i);
+  await drawer.locator('#sync-refresh-token').fill('ghp_test_token_v2');
+  await drawer.getByRole('button', { name: /opslaan & testen/i }).click();
+  await expect(drawer).toContainText('Token vernieuwd');
+
+  // 5. Loskoppelen -> token gewist, lokale voorraad (23) blijft behouden
+  await drawer.getByRole('button', { name: /apparaat loskoppelen/i }).click();
+  await drawer.getByRole('button', { name: /ja, loskoppelen/i }).click();
+  await expect(drawer).toContainText(/losgekoppeld/i);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /^voorraad \(23\)$/i })).toHaveAttribute(
+    'data-sync-status',
+    'unconfigured'
+  );
+
+  expect(errors.pageErrors).toEqual([]);
+  // Filter uitsluitend de bewust gesimuleerde 401-response uit stap 4
+  const unexpectedConsoleErrors = errors.consoleErrors.filter(
+    (msg) => !msg.includes('status of 401')
+  );
+  expect(unexpectedConsoleErrors).toEqual([]);
+});

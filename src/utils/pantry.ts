@@ -28,6 +28,12 @@ export interface PantryStorageState {
   addedIds: string[];
   removedDefaultIds: string[];
   customItems: CustomPantryItem[];
+  /** ISO-timestamp van de laatste wijziging (voor cloud-sync) */
+  updatedAt?: string;
+  /** Per item-id de ISO-timestamp van laatste wijziging (voor conflictloze item-level merge) */
+  itemUpdatedAt?: Record<string, string>;
+  /** Tombstones voor verwijderde custom items zodat ze bij sync niet terugkeren */
+  deletedCustomIds?: Record<string, string>;
 }
 
 export interface PantryItemResolution {
@@ -1394,54 +1400,98 @@ export function getDefaultPantryStorageState(): PantryStorageState {
   };
 }
 
+function parseTimestampMap(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const entries = Object.entries(raw as Record<string, unknown>);
+  const out: Record<string, string> = {};
+  let count = 0;
+  for (const [key, value] of entries) {
+    if (
+      typeof key === 'string' &&
+      key.length > 0 &&
+      typeof value === 'string' &&
+      value.length > 0
+    ) {
+      out[key] = value;
+      count++;
+    }
+  }
+  return count > 0 ? out : undefined;
+}
+
+export function parsePantryStorageState(raw: unknown): PantryStorageState {
+  const fallback = getDefaultPantryStorageState();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return fallback;
+  }
+
+  const parsed = raw as Record<string, unknown>;
+
+  const addedIds = Array.isArray(parsed.addedIds)
+    ? parsed.addedIds.filter((x): x is string => typeof x === 'string' && x.length > 0)
+    : [];
+  const removedDefaultIds = Array.isArray(parsed.removedDefaultIds)
+    ? parsed.removedDefaultIds.filter(
+        (x): x is string => typeof x === 'string' && x.length > 0
+      )
+    : [];
+
+  const validSections = new Set<string>(SUPERMARKET_SECTIONS);
+  const customItems: CustomPantryItem[] = [];
+  if (Array.isArray(parsed.customItems)) {
+    const seenCustomIds = new Set<string>();
+    for (const entry of parsed.customItems) {
+      if (!entry || typeof entry !== 'object') continue;
+      const rec = entry as Record<string, unknown>;
+      if (
+        typeof rec.id === 'string' &&
+        rec.id.length > 0 &&
+        !seenCustomIds.has(rec.id) &&
+        typeof rec.label === 'string' &&
+        rec.label.trim().length > 0 &&
+        typeof rec.afdeling === 'string' &&
+        validSections.has(rec.afdeling)
+      ) {
+        seenCustomIds.add(rec.id);
+        customItems.push({
+          id: rec.id,
+          label: rec.label.trim(),
+          afdeling: rec.afdeling as SupermarketSection,
+        });
+      }
+    }
+  }
+
+  const state: PantryStorageState = {
+    version: 1,
+    addedIds: Array.from(new Set(addedIds)),
+    removedDefaultIds: Array.from(new Set(removedDefaultIds)),
+    customItems,
+  };
+
+  if (typeof parsed.updatedAt === 'string' && parsed.updatedAt.length > 0) {
+    state.updatedAt = parsed.updatedAt;
+  }
+
+  const itemUpdatedAt = parseTimestampMap(parsed.itemUpdatedAt);
+  if (itemUpdatedAt) {
+    state.itemUpdatedAt = itemUpdatedAt;
+  }
+
+  const deletedCustomIds = parseTimestampMap(parsed.deletedCustomIds);
+  if (deletedCustomIds) {
+    state.deletedCustomIds = deletedCustomIds;
+  }
+
+  return state;
+}
+
 export function loadPantryStorageState(): PantryStorageState {
   const fallback = getDefaultPantryStorageState();
   try {
     const raw = window.localStorage.getItem(PANTRY_STORAGE_KEY);
     if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-
-    const addedIds = Array.isArray(parsed.addedIds)
-      ? parsed.addedIds.filter((x): x is string => typeof x === 'string' && x.length > 0)
-      : [];
-    const removedDefaultIds = Array.isArray(parsed.removedDefaultIds)
-      ? parsed.removedDefaultIds.filter(
-          (x): x is string => typeof x === 'string' && x.length > 0
-        )
-      : [];
-
-    const validSections = new Set<string>(SUPERMARKET_SECTIONS);
-    const customItems: CustomPantryItem[] = [];
-    if (Array.isArray(parsed.customItems)) {
-      const seenCustomIds = new Set<string>();
-      for (const entry of parsed.customItems) {
-        if (!entry || typeof entry !== 'object') continue;
-        const rec = entry as Record<string, unknown>;
-        if (
-          typeof rec.id === 'string' &&
-          rec.id.length > 0 &&
-          !seenCustomIds.has(rec.id) &&
-          typeof rec.label === 'string' &&
-          rec.label.trim().length > 0 &&
-          typeof rec.afdeling === 'string' &&
-          validSections.has(rec.afdeling)
-        ) {
-          seenCustomIds.add(rec.id);
-          customItems.push({
-            id: rec.id,
-            label: rec.label.trim(),
-            afdeling: rec.afdeling as SupermarketSection,
-          });
-        }
-      }
-    }
-
-    return {
-      version: 1,
-      addedIds: Array.from(new Set(addedIds)),
-      removedDefaultIds: Array.from(new Set(removedDefaultIds)),
-      customItems,
-    };
+    return parsePantryStorageState(JSON.parse(raw));
   } catch {
     return fallback;
   }

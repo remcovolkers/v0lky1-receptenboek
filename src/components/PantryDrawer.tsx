@@ -1,5 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, RotateCcw, Search, Trash2, X } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Cloud,
+  CloudOff,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { usePantry } from '../context/PantryContext';
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 import { SUPERMARKET_SECTIONS, SupermarketSection } from '../types/recipe';
@@ -9,6 +20,7 @@ import {
   normalizeIngredientName,
   PantryCatalogItem,
 } from '../utils/pantry';
+import { PantrySyncPanel } from './PantrySyncPanel';
 
 interface PantryDrawerProps {
   isOpen: boolean;
@@ -30,9 +42,13 @@ export function PantryDrawer({
     addCustomPantryItem,
     removeCustomPantryItem,
     resetPantryToDefaults,
+    drawerView,
+    setDrawerView,
     drawerFilter: filter,
     setDrawerFilter: setFilter,
     activeRecipeContext,
+    syncConfig,
+    syncStatus,
   } = usePantry();
 
   const [query, setQuery] = useState('');
@@ -42,6 +58,7 @@ export function PantryDrawer({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const syncBackButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const isCoarsePointer =
     typeof window !== 'undefined' &&
@@ -54,6 +71,16 @@ export function PantryDrawer({
       setStatusNotice(null);
     }
   }, [isOpen]);
+
+  // Houd toetsenbordfocus netjes binnen de drawer bij wisselen tussen voorraadlijst en Sync-paneel
+  useEffect(() => {
+    if (!isOpen) return;
+    if (drawerView === 'sync') {
+      window.requestAnimationFrame(() => {
+        syncBackButtonRef.current?.focus();
+      });
+    }
+  }, [isOpen, drawerView]);
 
   const trimmedQuery = query.trim();
 
@@ -167,6 +194,28 @@ export function PantryDrawer({
     );
   };
 
+  const syncTriggerLabel =
+    syncStatus === 'unconfigured'
+      ? 'Sync'
+      : syncStatus === 'syncing'
+      ? 'Syncen…'
+      : syncStatus === 'offline'
+      ? 'Wachtrij'
+      : syncStatus === 'error'
+      ? 'Sync-fout'
+      : syncConfig?.pendingPush
+      ? 'Syncen…'
+      : 'Gesynct';
+
+  const syncTriggerTone =
+    syncStatus === 'error'
+      ? 'pantry-sync-btn--error'
+      : syncStatus === 'offline'
+      ? 'pantry-sync-btn--warn'
+      : syncStatus === 'synced' || syncStatus === 'syncing'
+      ? 'pantry-sync-btn--active'
+      : '';
+
   return (
     <div
       className="modal-backdrop"
@@ -187,23 +236,81 @@ export function PantryDrawer({
       >
         <div className="drawer-header">
           <div className="drawer-title-group">
-            <h2 id="pantry-drawer-title">Mijn voorraadkast</h2>
+            <h2 id="pantry-drawer-title">
+              {drawerView === 'sync' ? 'Voorraad synchroniseren' : 'Mijn voorraadkast'}
+            </h2>
             <span className="drawer-subtitle">
-              {activeCount} op voorraad · telt overal als € 0,00
+              {drawerView === 'sync'
+                ? 'Privé GitHub Gist · zonder eigen server'
+                : `${activeCount} op voorraad · telt overal als €\u00A00,00`}
             </span>
           </div>
-          <button
-            ref={closeButtonRef}
-            type="button"
-            className="btn btn-ghost btn-icon"
-            onClick={onClose}
-            aria-label="Sluit voorraadkast"
-          >
-            <X size={20} aria-hidden="true" />
-          </button>
+          <div className="drawer-header-actions">
+            {drawerView === 'list' && (
+              <button
+                type="button"
+                className={`btn btn-secondary pantry-sync-btn ${syncTriggerTone}`}
+                onClick={() => setDrawerView('sync')}
+                title="Instellingen voorraad-sync (privé GitHub Gist)"
+              >
+                {syncStatus === 'offline' ? (
+                  <CloudOff size={16} aria-hidden="true" />
+                ) : syncStatus === 'error' ? (
+                  <AlertCircle size={16} aria-hidden="true" />
+                ) : syncStatus === 'syncing' ? (
+                  <RefreshCw size={16} className="sync-icon--spin" aria-hidden="true" />
+                ) : (
+                  <Cloud size={16} aria-hidden="true" />
+                )}
+                <span>{syncTriggerLabel}</span>
+              </button>
+            )}
+            <button
+              ref={closeButtonRef}
+              type="button"
+              className="btn btn-ghost btn-icon"
+              onClick={onClose}
+              aria-label="Sluit voorraadkast"
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
-        <div className="pantry-controls">
+        {drawerView === 'sync' ? (
+          <>
+            <div className="sync-subbar">
+              <button
+                ref={syncBackButtonRef}
+                type="button"
+                className="btn btn-ghost sync-back-btn"
+                onClick={() => setDrawerView('list')}
+              >
+                <ArrowLeft size={16} aria-hidden="true" />
+                <span>Terug naar voorraadlijst</span>
+              </button>
+            </div>
+            <div
+              className="drawer-body pantry-drawer-body"
+              tabIndex={0}
+              role="region"
+              aria-label="Instellingen voorraad synchronisatie"
+            >
+              <PantrySyncPanel />
+            </div>
+            <div className="drawer-footer pantry-drawer-footer">
+              <button
+                type="button"
+                className="btn btn-primary drawer-done-btn"
+                onClick={onClose}
+              >
+                Klaar ({activeCount} in huis)
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="pantry-controls">
           <div className="search-input-wrap picker-search-wrap">
             <Search size={18} className="search-icon" aria-hidden="true" />
             <label htmlFor="pantry-search" className="sr-only">
@@ -513,6 +620,8 @@ export function PantryDrawer({
             Klaar ({activeCount} in huis)
           </button>
         </div>
+          </>
+        )}
       </div>
     </div>
   );

@@ -112,11 +112,18 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await page.getByRole('checkbox', { name: /hutspot — stap 1/i }).check();
   await assertNoBlockingAxeViolations(page, 'Samengesteld gerecht met afgevinkte items');
 
-  // Voorraadkast-drawer (inclusief zoeken, schakelen en 'Dit recept' filter)
+  // Voorraadkast-drawer (inclusief zoeken, schakelen, Sync-paneel en 'Dit recept' filter)
   await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
-  const pantryDialog = page.getByRole('dialog', { name: /mijn voorraadkast/i });
+  const pantryDialog = page.getByRole('dialog', {
+    name: /mijn voorraadkast|voorraad synchroniseren/i,
+  });
   await pantryDialog.waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'Interactieve Voorraadkast-drawer');
+  await pantryDialog
+    .getByRole('button', { name: /^(sync|gesynct|syncen…|wachtrij|sync-fout)$/i })
+    .click();
+  await assertNoBlockingAxeViolations(page, 'Voorraad-sync instellingen paneel');
+  await pantryDialog.getByRole('button', { name: /terug naar voorraadlijst/i }).click();
   await pantryDialog.getByRole('searchbox').fill('kip');
   await assertNoBlockingAxeViolations(page, 'Voorraadkast-drawer met zoekresultaat');
   await page.keyboard.press('Escape');
@@ -137,6 +144,20 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await page.getByRole('button', { name: /voorbeeld/i }).click();
   await page.getByRole('dialog', { name: /a4-voorbeeld/i }).waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'Live A4-voorbeeld modal (samengesteld)');
+  await page.keyboard.press('Escape');
+
+  // Koppel-bevestigingsmodal via #sync-setup hash
+  const encodedPairing = Buffer.from(
+    JSON.stringify({ v: 1, g: 'abcdef1234567890', t: 'ghp_axe_test_token' }),
+    'utf8'
+  )
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+  await page.goto(`/#sync-setup=${encodedPairing}`, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('dialog', { name: /voorraad-sync koppelen/i }).waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'SyncPairingModal');
   await page.keyboard.press('Escape');
 });
 

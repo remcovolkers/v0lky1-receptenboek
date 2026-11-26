@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { BrowserRouter, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { Header } from './components/Header';
 import { PantryDrawer } from './components/PantryDrawer';
+import { SyncPairingModal } from './components/SyncPairingModal';
 import { PantryProvider, usePantry } from './context/PantryContext';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -25,6 +26,7 @@ function AppShell() {
   const {
     activeCount,
     isDefault,
+    syncStatus,
     isDrawerOpen,
     drawerReturnFocusRef,
     openPantryDrawer,
@@ -36,6 +38,7 @@ function AppShell() {
       <Header
         activePantryCount={activeCount}
         isCustomPantry={!isDefault}
+        syncStatus={syncStatus}
         onOpenPantry={() =>
           openPantryDrawer({
             initialFilter: 'all',
@@ -65,6 +68,8 @@ function AppShell() {
         onClose={closePantryDrawer}
         returnFocusRef={drawerReturnFocusRef ?? pantryTriggerRef}
       />
+
+      <SyncPairingModal />
     </div>
   );
 }

@@ -25,7 +25,9 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
 
   // 2. Interactieve Voorraadkast-drawer geopend (met zoekbalk & schakelaars)
   await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
-  const pantryDialog = page.getByRole('dialog', { name: /mijn voorraadkast/i });
+  const pantryDialog = page.getByRole('dialog', {
+    name: /mijn voorraadkast|voorraad synchroniseren/i,
+  });
   await pantryDialog.waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '02-pantry-drawer.png'));
 
@@ -34,7 +36,69 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   await pantryDialog.getByRole('searchbox').fill('gerookt paprikapoeder extra mild');
   await settleAndCapture(page, path.join(outDir, '02b-pantry-custom-add.png'));
   await pantryDialog.getByRole('button', { name: /standaard 22/i }).click();
+
+  // 2c. Voorraad Sync-instellingen (niet gekoppeld)
+  await pantryDialog
+    .getByRole('button', { name: /^(sync|gesynct|syncen…|wachtrij|sync-fout)$/i })
+    .click();
+  await settleAndCapture(page, path.join(outDir, '02c-pantry-sync-setup.png'));
+
+  // 2d. Voorraad Sync gekoppeld + open lokale QR-code (met gemockte GitHub Gist API)
+  await page.route('https://api.github.com/gists**', async (route) => {
+    const method = route.request().method();
+    if (method === 'POST') {
+      await route.fulfill({
+        status: 201,
+        headers: { ETag: '"etag-visual"' },
+        contentType: 'application/json',
+        body: JSON.stringify({ id: 'a1b2c3d4e5f60718', updated_at: '2026-11-26T21:50:00Z' }),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      headers: { ETag: '"etag-visual"' },
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: 'a1b2c3d4e5f60718',
+        updated_at: '2026-11-26T21:50:00Z',
+        files: {
+          'receptenboek-voorraad.json': {
+            filename: 'receptenboek-voorraad.json',
+            content: JSON.stringify({
+              app: 'v0lky1-receptenboek',
+              schemaVersion: 1,
+              pantry: { version: 1, addedIds: [], removedDefaultIds: [], customItems: [] },
+            }),
+          },
+        },
+      }),
+    });
+  });
+
+  await pantryDialog.locator('#sync-token-input').fill('ghp_visual_demo_token');
+  await pantryDialog.getByRole('button', { name: /nieuwe privé-sync starten/i }).click();
+  await pantryDialog.getByRole('button', { name: /toon koppel-qr-code/i }).click();
+  await pantryDialog.getByRole('img', { name: /koppel-qr-code/i }).waitFor({ state: 'visible' });
+  await pantryDialog.getByRole('img', { name: /koppel-qr-code/i }).scrollIntoViewIfNeeded();
+  await settleAndCapture(page, path.join(outDir, '02d-pantry-sync-connected-qr.png'));
   await page.keyboard.press('Escape');
+
+  // 2e. Koppel-bevestigingsmodal via #sync-setup URL-hash
+  const encodedDemo = Buffer.from(
+    JSON.stringify({ v: 1, g: 'a1b2c3d4e5f60718', t: 'ghp_visual_demo_token' }),
+    'utf8'
+  )
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+  await page.evaluate(() => window.localStorage.clear());
+  await page.goto(`/#sync-setup=${encodedDemo}`, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('dialog', { name: /voorraad-sync koppelen/i }).waitFor({ state: 'visible' });
+  await settleAndCapture(page, path.join(outDir, '02e-sync-pairing-modal.png'));
+  await page.keyboard.press('Escape');
+  await page.unroute('https://api.github.com/gists**');
 
   // 3. Samengesteld gerecht: Hutspot + Oma's sappige Gehaktballen (boven de vouw)
   await page.goto('/recept/hutspot?erbij=omas-gehaktballen', { waitUntil: 'domcontentloaded' });
