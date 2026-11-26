@@ -16,6 +16,7 @@ const VALID_CATEGORIES = new Set([
 ]);
 
 const VALID_EFFORTS = new Set(['Laag', 'Gemiddeld', 'Hoog']);
+const VALID_ROLES = new Set(['hoofdgerecht', 'bijgerecht', 'basis']);
 
 const VALID_SECTIONS = new Set([
   'Vleeswaren & Gevogelte',
@@ -94,17 +95,26 @@ if (!fs.existsSync(RECIPES_DIR)) {
     }
   }
 
+  const loadedRecipesById = new Map();
+
   for (const fileName of allJsonFiles) {
     const slug = fileName.replace(/\.json$/, '');
     const recipePath = path.join(RECIPES_DIR, fileName);
     const recipe = readJson(recipePath, fileName);
     if (!recipe) continue;
+    loadedRecipesById.set(slug, { fileName, recipe });
 
     if (recipe.id !== slug) {
       fail(fileName, `Veld "id" ("${recipe.id}") moet gelijk zijn aan bestandsnaam "${slug}".`);
     }
     if (!SLUG_REGEX.test(recipe.id ?? '')) {
       fail(fileName, `Veld "id" moet lowercase kebab-case zijn: "${recipe.id}".`);
+    }
+    if (recipe.rol !== undefined && !VALID_ROLES.has(recipe.rol)) {
+      fail(
+        fileName,
+        `Ongeldige rol "${recipe.rol}". Kies hoofdgerecht, bijgerecht of basis (of laat weg).`
+      );
     }
     if (!indexedById.has(recipe.id)) {
       fail(fileName, `Recept "${recipe.id}" ontbreekt in data/recepten/index.json.`);
@@ -126,6 +136,14 @@ if (!fs.existsSync(RECIPES_DIR)) {
             )}) en ${fileName} (${JSON.stringify(recipe[field])}).`
           );
         }
+      }
+      if (idxEntry.rol !== undefined && idxEntry.rol !== recipe.rol) {
+        fail(
+          fileName,
+          `Metadata "rol" verschilt tussen index.json (${JSON.stringify(
+            idxEntry.rol
+          )}) en ${fileName} (${JSON.stringify(recipe.rol)}).`
+        );
       }
     }
 
@@ -277,6 +295,46 @@ if (!fs.existsSync(RECIPES_DIR)) {
           }
         }
       });
+    }
+  }
+
+  // Tweede pass: controleer referentie-integriteit van aanbevolenErbij
+  for (const [slug, { fileName, recipe }] of loadedRecipesById.entries()) {
+    if (recipe.aanbevolenErbij === undefined) continue;
+    const pairing = recipe.aanbevolenErbij;
+    if (!pairing || typeof pairing !== 'object') {
+      fail(fileName, 'Veld "aanbevolenErbij" moet een object zijn.');
+      continue;
+    }
+    if (
+      pairing.label !== undefined &&
+      (typeof pairing.label !== 'string' || pairing.label.trim().length === 0)
+    ) {
+      fail(fileName, 'Veld "aanbevolenErbij.label" mag niet leeg zijn.');
+    }
+    if (!Array.isArray(pairing.receptIds) || pairing.receptIds.length === 0) {
+      fail(fileName, 'Veld "aanbevolenErbij.receptIds" moet minimaal 1 recept-id bevatten.');
+      continue;
+    }
+    const seenTargets = new Set();
+    for (const targetId of pairing.receptIds) {
+      if (typeof targetId !== 'string' || !SLUG_REGEX.test(targetId)) {
+        fail(fileName, `Ongeldige receptId in aanbevolenErbij: ${JSON.stringify(targetId)}.`);
+        continue;
+      }
+      if (targetId === slug) {
+        fail(fileName, `aanbevolenErbij mag niet naar zichzelf verwijzen ("${targetId}").`);
+      }
+      if (seenTargets.has(targetId)) {
+        fail(fileName, `Dubbele receptId in aanbevolenErbij: "${targetId}".`);
+      }
+      seenTargets.add(targetId);
+      if (!loadedRecipesById.has(targetId)) {
+        fail(
+          fileName,
+          `aanbevolenErbij verwijst naar onbekend recept "${targetId}" (bestand ${targetId}.json ontbreekt).`
+        );
+      }
     }
   }
 

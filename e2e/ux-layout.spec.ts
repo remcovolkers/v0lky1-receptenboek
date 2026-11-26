@@ -26,6 +26,9 @@ function attachErrorCollectors(page: Page): CollectedErrors {
 
 const CORE_ROUTES: Array<{ url: string; readySelector: string }> = [
   { url: '/', readySelector: 'h1' },
+  { url: '/recept/hutspot', readySelector: 'h1' },
+  { url: '/recept/hutspot?erbij=omas-gehaktballen', readySelector: 'h1' },
+  { url: '/recept/omas-gehaktballen', readySelector: 'h1' },
   { url: '/recept/sticky-korean-beef-noodles', readySelector: 'h1' },
 ];
 
@@ -54,7 +57,7 @@ test('alle kernroutes renderen zonder JS-fouten en zonder horizontale overflow',
   for (const route of CORE_ROUTES) {
     await page.goto(route.url, { waitUntil: 'domcontentloaded' });
     await page.locator(route.readySelector).first().waitFor({ state: 'visible' });
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(200);
 
     const overflow = await page.evaluate(() => {
       const main = document.querySelector('main') as HTMLElement | null;
@@ -83,37 +86,46 @@ test('alle kernroutes renderen zonder JS-fouten en zonder horizontale overflow',
   expect(errors.consoleErrors, `Onverwachte console.errors: ${errors.consoleErrors.join(' | ')}`).toEqual([]);
 });
 
-test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, afgevinkte staat en dialogs', async ({
+test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld gerecht, afgevinkte staat en dialogs', async ({
   page,
 }) => {
   for (const route of CORE_ROUTES) {
     await page.goto(route.url, { waitUntil: 'domcontentloaded' });
     await page.locator(route.readySelector).first().waitFor({ state: 'visible' });
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(200);
     await assertNoBlockingAxeViolations(page, route.url);
   }
 
-  // Controleer contrast en a11y ook op afgevinkte boodschappen & bereidingsstappen
+  // Samengestelde pagina met afgevinkte items & alle 3 dialogs
+  await page.goto('/recept/hutspot?erbij=omas-gehaktballen', { waitUntil: 'domcontentloaded' });
+  await page.locator('h1').waitFor({ state: 'visible' });
+
   const grocerySidebar = page.getByRole('complementary', {
     name: /boodschappen en keukengerei/i,
   });
   await grocerySidebar
-    .locator('label.check-row', { hasText: 'rundergehakt' })
+    .locator('label.check-row', { hasText: 'half-om-half gehakt' })
     .locator('input[type="checkbox"]')
     .check();
-  await page.getByRole('checkbox', { name: /stap 1/i }).check();
-  await assertNoBlockingAxeViolations(page, 'Receptdetail met afgevinkte items');
+  await page.getByRole('checkbox', { name: /hutspot — stap 1/i }).check();
+  await assertNoBlockingAxeViolations(page, 'Samengesteld gerecht met afgevinkte items');
 
-  // Voorraadkast-drawer toegankelijkheid
+  // Voorraadkast-drawer
   await page.getByRole('button', { name: 'Voorraad (€0)' }).click();
   await page.getByRole('dialog', { name: /standaard voorraadkast/i }).waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'Voorraadkast-drawer');
   await page.keyboard.press('Escape');
 
-  // Live A4-printvoorbeeld modal toegankelijkheid
+  // Ander recept kiezer drawer
+  await page.getByRole('button', { name: /ander recept/i }).click();
+  await page.getByRole('dialog', { name: /recept erbij combineren/i }).waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'AddOnPickerDrawer');
+  await page.keyboard.press('Escape');
+
+  // Live A4-voorbeeld modal (samengesteld gerecht)
   await page.getByRole('button', { name: /voorbeeld/i }).click();
   await page.getByRole('dialog', { name: /a4-voorbeeld/i }).waitFor({ state: 'visible' });
-  await assertNoBlockingAxeViolations(page, 'Live A4-printvoorbeeld modal');
+  await assertNoBlockingAxeViolations(page, 'Live A4-voorbeeld modal (samengesteld)');
   await page.keyboard.press('Escape');
 });
 
@@ -127,7 +139,7 @@ test('laptop-viewport (1280×768) toont geen horizontale overflow op kernroutes'
   for (const route of CORE_ROUTES) {
     await page.goto(route.url, { waitUntil: 'domcontentloaded' });
     await page.locator(route.readySelector).first().waitFor({ state: 'visible' });
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(150);
 
     const overflow = await page.evaluate(() => ({
       docScrollWidth: document.documentElement.scrollWidth,
@@ -141,35 +153,47 @@ test('laptop-viewport (1280×768) toont geen horizontale overflow op kernroutes'
   }
 });
 
-test('A4-printkaart past op 1 enkele A4-pagina onder @media print', async ({ page }, testInfo) => {
+test('A4-printkaart past op 1 enkele A4-pagina onder @media print (los én samengesteld)', async ({
+  page,
+}, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'Print-layout controle op A4 desktop-breedte');
 
+  const printCases = [
+    '/recept/sticky-korean-beef-noodles',
+    '/recept/hutspot?erbij=omas-gehaktballen',
+    '/recept/hutspot?erbij=rookworst-met-stamppotjus',
+  ];
+
   await page.setViewportSize({ width: 794, height: 1123 });
-  await page.goto('/recept/sticky-korean-beef-noodles', { waitUntil: 'domcontentloaded' });
-  await page.locator('h1').first().waitFor({ state: 'visible' });
-  await page.emulateMedia({ media: 'print' });
-  await page.waitForTimeout(200);
 
-  const metrics = await page.evaluate(() => {
-    const header = document.querySelector('.site-header') as HTMLElement | null;
-    const screenOnly = document.querySelector('.screen-only') as HTMLElement | null;
-    const printCard = document.querySelector('.print-only-sheet .print-card') as HTMLElement | null;
-    return {
-      headerDisplay: header ? window.getComputedStyle(header).display : null,
-      screenDisplay: screenOnly ? window.getComputedStyle(screenOnly).display : null,
-      cardHeight: printCard ? Math.round(printCard.getBoundingClientRect().height) : 0,
-      docScrollWidth: document.documentElement.scrollWidth,
-      innerWidth: window.innerWidth,
-    };
-  });
+  for (const url of printCases) {
+    await page.emulateMedia({ media: 'screen' });
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await page.locator('h1').first().waitFor({ state: 'visible' });
+    await page.emulateMedia({ media: 'print' });
+    await page.waitForTimeout(200);
 
-  expect(metrics.headerDisplay).toBe('none');
-  expect(metrics.screenDisplay).toBe('none');
-  expect(metrics.cardHeight).toBeGreaterThan(200);
-  // 297mm A4 minus 2x10mm marge ≈ 277mm ≈ 1047px bij 96dpi
-  expect(
-    metrics.cardHeight,
-    `A4-printkaart te hoog voor 1 pagina: ${metrics.cardHeight}px > 1040px`
-  ).toBeLessThanOrEqual(1040);
-  expect(metrics.docScrollWidth).toBeLessThanOrEqual(metrics.innerWidth + 1);
+    const metrics = await page.evaluate(() => {
+      const header = document.querySelector('.site-header') as HTMLElement | null;
+      const screenOnly = document.querySelector('.screen-only') as HTMLElement | null;
+      const printCard = document.querySelector('.print-only-sheet .print-card') as HTMLElement | null;
+      return {
+        headerDisplay: header ? window.getComputedStyle(header).display : null,
+        screenDisplay: screenOnly ? window.getComputedStyle(screenOnly).display : null,
+        cardHeight: printCard ? Math.round(printCard.getBoundingClientRect().height) : 0,
+        docScrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      };
+    });
+
+    expect(metrics.headerDisplay, `Header moet verborgen zijn op print (${url})`).toBe('none');
+    expect(metrics.screenDisplay, `Scherm-UI moet verborgen zijn op print (${url})`).toBe('none');
+    expect(metrics.cardHeight).toBeGreaterThan(200);
+    // 297mm A4 minus 2x10mm marge ≈ 277mm ≈ 1047px bij 96dpi
+    expect(
+      metrics.cardHeight,
+      `A4-printkaart te hoog voor 1 pagina (${url}): ${metrics.cardHeight}px > 1040px`
+    ).toBeLessThanOrEqual(1040);
+    expect(metrics.docScrollWidth).toBeLessThanOrEqual(metrics.innerWidth + 1);
+  }
 });

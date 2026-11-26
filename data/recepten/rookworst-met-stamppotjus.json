@@ -1,0 +1,114 @@
+{
+  "id": "rookworst-met-stamppotjus",
+  "titel": "Gelderse Rookworst met snelle stamppotjus",
+  "categorie": "Bijgerechten, Sauzen & Basis",
+  "effort": "Laag",
+  "rol": "bijgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 15 minuten",
+  "extraKostenSchatting": 6.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "Gelderse rookworst",
+          "note": "ca. 275 gram per stuk",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 1,
+          "unit": null,
+          "name": "ui",
+          "note": "fijn gesnipperd voor de jus",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 40,
+          "unit": "gram",
+          "name": "roomboter",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "bloem",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 250,
+          "unit": "ml",
+          "name": "runderbouillon",
+          "note": "van bouillonblokje",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "mosterd",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Peper en zout naar smaak",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Steelpan voor de rookworst",
+    "Kleine sauspan en garde",
+    "Snijplank en koksmes"
+  ],
+  "miseEnPlace": [
+    "Snipper de ui fijn en zet de warme runderbouillon klaar.",
+    "Zet een pan met ruim water op het vuur om de rookworst in te wellen (niet laten doorkoken)."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Rookworst zachtjes wellen",
+      "tekst": "Breng het water tegen de kook aan, zet het vuur uit of heel laag en leg de rookworst in het hete water zodat hij doorwarmt met een knapperig vel."
+    },
+    {
+      "stap": 2,
+      "titel": "Snelle boter-uienjus maken",
+      "tekst": "Smelt de roomboter in de sauspan, fruit de ui lichtbruin, roer de bloem erdoor en bak kort mee. Klop daarna scheutje voor scheutje de runderbouillon erdoor tot een gladde jus."
+    },
+    {
+      "stap": 3,
+      "titel": "Op smaak brengen en aansnijden",
+      "tekst": "Roer de mosterd door de jus, breng op smaak met zwarte peper en snijd de warme rookworst aan tafel of direct op het bord in dikke plakken."
+    }
+  ]
+}

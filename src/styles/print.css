@@ -36,8 +36,8 @@
 .print-card-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
-  font-size: 0.85rem;
+  gap: 6px 16px;
+  font-size: 0.84rem;
   color: #3d3530;
   font-variant-numeric: tabular-nums;
 }
@@ -116,6 +116,42 @@
   white-space: nowrap;
 }
 
+.print-source-mark {
+  font-size: 0.73rem;
+  color: #7c2e19;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.print-empty-note {
+  font-size: 0.84rem;
+  color: #5e534a;
+}
+
+.print-utensils-inline {
+  font-size: 0.81rem;
+  color: #2b241f;
+  line-height: 1.38;
+}
+
+.print-component-block {
+  margin-bottom: 9px;
+}
+
+.print-component-block:last-child {
+  margin-bottom: 0;
+}
+
+.print-component-heading {
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #7c2e19;
+  margin-bottom: 4px;
+}
+
 .print-bullet-list {
   margin: 0;
   padding-left: 16px;
@@ -131,23 +167,23 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  font-size: 0.87rem;
+  gap: 8px;
+  font-size: 0.86rem;
 }
 
 .print-step-item {
   display: grid;
-  grid-template-columns: 22px 1fr;
-  gap: 8px;
+  grid-template-columns: 20px 1fr;
+  gap: 7px;
   align-items: start;
 }
 
 .print-step-num {
-  width: 20px;
-  height: 20px;
+  width: 19px;
+  height: 19px;
   border-radius: 50%;
-  border: 1.4px solid #1f1a17;
-  font-size: 0.76rem;
+  border: 1.3px solid #1f1a17;
+  font-size: 0.74rem;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -171,10 +207,80 @@
   gap: 8px;
 }
 
+/* Adaptieve compacte opmaak voor samengestelde gerechten (1 A4-pagina invariant) */
+.print-card--composed {
+  line-height: 1.32;
+}
+
+.print-card--composed .print-card-header {
+  padding-bottom: 7px;
+  margin-bottom: 10px;
+}
+
+.print-card--composed .print-card-title {
+  font-size: 1.35rem;
+  margin-bottom: 5px;
+}
+
+.print-card--composed .print-card-meta {
+  font-size: 0.78rem;
+  gap: 4px 12px;
+}
+
+.print-card--composed .print-card-section {
+  margin-bottom: 9px;
+}
+
+.print-card--composed .print-card-section h3 {
+  font-size: 0.94rem;
+  padding-bottom: 2px;
+  margin-bottom: 5px;
+}
+
+.print-card--composed .print-grocery-group {
+  margin-bottom: 6px;
+}
+
+.print-card--composed .print-list,
+.print-card--composed .print-bullet-list,
+.print-card--composed .print-steps {
+  font-size: 0.78rem;
+  gap: 2.5px;
+}
+
+.print-card--composed .print-steps {
+  gap: 5px;
+}
+
+.print-card--composed .print-component-block {
+  margin-bottom: 6px;
+}
+
+.print-card--composed .print-step-item {
+  grid-template-columns: 18px 1fr;
+  gap: 6px;
+}
+
+.print-card--composed .print-step-num {
+  width: 17px;
+  height: 17px;
+  font-size: 0.68rem;
+}
+
+.print-card--composed .print-card-footer {
+  margin-top: 9px;
+  padding-top: 6px;
+}
+
 @media (min-width: 680px) {
   .print-card-grid {
     grid-template-columns: 37% 1fr;
     gap: 20px;
+  }
+
+  .print-card--composed .print-card-grid {
+    grid-template-columns: 36% 1fr;
+    gap: 16px;
   }
 }
 
@@ -224,9 +330,29 @@
     font-size: 18pt;
   }
 
+  .print-card--composed {
+    font-size: 8.4pt;
+    line-height: 1.28;
+  }
+
+  .print-card--composed .print-card-title {
+    font-size: 14.5pt;
+  }
+
+  .print-card--composed .print-list,
+  .print-card--composed .print-bullet-list,
+  .print-card--composed .print-steps {
+    font-size: 8.2pt;
+  }
+
   .print-card-grid {
     grid-template-columns: 37% 1fr !important;
     gap: 16px !important;
+  }
+
+  .print-card--composed .print-card-grid {
+    grid-template-columns: 36% 1fr !important;
+    gap: 14px !important;
   }
 
   .print-card-section,

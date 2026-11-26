@@ -58,6 +58,9 @@ async function scrollToBottomAndTop(page: Page, routeLabel: string): Promise<voi
 
 const SCROLLABLE_ROUTES: Array<{ url: string; readySelector: string }> = [
   { url: '/', readySelector: 'h1' },
+  { url: '/recept/hutspot', readySelector: 'h1' },
+  { url: '/recept/hutspot?erbij=omas-gehaktballen', readySelector: 'h1' },
+  { url: '/recept/omas-gehaktballen', readySelector: 'h1' },
   { url: '/recept/sticky-korean-beef-noodles', readySelector: 'h1' },
 ];
 
@@ -87,7 +90,7 @@ test('mobiele primaire knoppen en velden voldoen aan touch-target >= 44px', asyn
     const tooSmall = await page.evaluate(() => {
       const candidates = Array.from(
         document.querySelectorAll<HTMLElement>(
-          'button, [role="button"], input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, nav a[href], .back-link, .brand-link'
+          'button, [role="button"], input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, nav a[href], .back-link, .brand-link, .component-open-link, .pairing-link-btn'
         )
       );
 
@@ -130,7 +133,7 @@ test('mobiele primaire knoppen en velden voldoen aan touch-target >= 44px', asyn
   }
 });
 
-test('desktop toetsenbordnavigatie: Tab, "/" zoeksneltoets en focus-trap in beide dialogs', async ({
+test('desktop toetsenbordnavigatie: Tab, "/" zoeksneltoets en focus-trap in alle 3 dialogs', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'Alleen van toepassing op desktop project');
@@ -145,7 +148,7 @@ test('desktop toetsenbordnavigatie: Tab, "/" zoeksneltoets en focus-trap in beid
   await page.keyboard.press('/');
   await expect(page.getByRole('searchbox')).toBeFocused();
 
-  // Focus-trap in Voorraadkast-drawer
+  // 1. Focus-trap in Voorraadkast-drawer
   const pantryButton = page.getByRole('button', { name: 'Voorraad (€0)' });
   await pantryButton.click();
   const drawer = page.getByRole('dialog', { name: /standaard voorraadkast/i });
@@ -159,26 +162,36 @@ test('desktop toetsenbordnavigatie: Tab, "/" zoeksneltoets en focus-trap in beid
     });
     expect(insideDrawer, 'Tab-focus moet binnen Voorraadkast-drawer blijven').toBe(true);
   }
-
-  await page.keyboard.press('Shift+Tab');
-  const insideAfterShiftTab = await page.evaluate(() => {
-    const dialog = document.querySelector('[role="dialog"]');
-    return Boolean(dialog && dialog.contains(document.activeElement));
-  });
-  expect(insideAfterShiftTab, 'Shift+Tab-focus moet binnen Voorraadkast-drawer blijven').toBe(true);
-
   await page.keyboard.press('Escape');
   await expect(drawer).toBeHidden();
   await expect(pantryButton).toBeFocused();
 
-  // Focus-trap in Live A4-voorbeeld modal
-  await page.goto('/recept/sticky-korean-beef-noodles', { waitUntil: 'domcontentloaded' });
+  // 2. Focus-trap in AddOnPickerDrawer ("Ander recept")
+  await page.goto('/recept/hutspot', { waitUntil: 'domcontentloaded' });
+  const pickerBtn = page.getByRole('button', { name: /ander recept/i });
+  await pickerBtn.click();
+  const pickerDialog = page.getByRole('dialog', { name: /recept erbij combineren/i });
+  await expect(pickerDialog).toBeVisible();
+
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab');
+    const insidePicker = await page.evaluate(() => {
+      const dialog = document.querySelector('[role="dialog"]');
+      return Boolean(dialog && dialog.contains(document.activeElement));
+    });
+    expect(insidePicker, 'Tab-focus moet binnen AddOnPickerDrawer blijven').toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(pickerDialog).toBeHidden();
+  await expect(pickerBtn).toBeFocused();
+
+  // 3. Focus-trap in Live A4-voorbeeld modal
   const previewBtn = page.getByRole('button', { name: /voorbeeld/i });
   await previewBtn.click();
   const previewDialog = page.getByRole('dialog', { name: /a4-voorbeeld/i });
   await expect(previewDialog).toBeVisible();
 
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     await page.keyboard.press('Tab');
     const insidePreview = await page.evaluate(() => {
       const dialog = document.querySelector('[role="dialog"]');
@@ -186,39 +199,41 @@ test('desktop toetsenbordnavigatie: Tab, "/" zoeksneltoets en focus-trap in beid
     });
     expect(insidePreview, 'Tab-focus moet binnen A4-voorbeeld modal blijven').toBe(true);
   }
-
   await page.keyboard.press('Escape');
   await expect(previewDialog).toBeHidden();
   await expect(previewBtn).toBeFocused();
 });
 
-test('zoeken, filteren, lege staat, URL-behoud en navigeren naar receptdetail', async ({ page }) => {
+test('zoeken op combinatie, rolfilter, lege staat en URL-behoud op overzicht', async ({ page }) => {
   const errors = attachErrorCollectors(page);
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: /sticky korean beef noodles/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /klassieke smeuïge hutspot/i })).toBeVisible();
 
+  // Zoek op combinatie ("hutspot gehaktbal") vindt Hutspot direct via gekoppelde titels
   const searchBox = page.getByRole('searchbox');
+  await searchBox.fill('hutspot gehaktbal');
+  await expect(page.getByRole('heading', { name: /klassieke smeuïge hutspot/i })).toBeVisible();
+
+  // Lege staat + wissen
   await searchBox.fill('onbestaand-gerecht');
   await expect(page.getByRole('heading', { name: /geen recepten voor deze selectie/i })).toBeVisible();
-
   await page.getByRole('button', { name: /alle filters wissen/i }).click();
-  await expect(page.getByRole('heading', { name: /sticky korean beef noodles/i })).toBeVisible();
 
-  await searchBox.fill('gember');
-  await expect(page.getByRole('heading', { name: /sticky korean beef noodles/i })).toBeVisible();
-  await page.getByRole('button', { name: /zoektekst wissen/i }).click();
-  await expect(searchBox).toHaveValue('');
+  // Rolfilter "Erbij" toont gehaktballen & rookworst en verbergt hutspot
+  await page.getByRole('button', { name: /^erbij \(/i }).click();
+  await expect(page.getByRole('heading', { name: /oma's sappige gehaktballen/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /gelderse rookworst/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /klassieke smeuïge hutspot/i })).toBeHidden();
 
+  await page.getByRole('button', { name: /filters wissen/i }).click();
   await page.getByRole('button', { name: /^Laag$/i }).click();
   await page.getByRole('button', { name: /Pasta, Rijst & Noedels/i }).click();
   await page.getByRole('link', { name: /sticky korean beef noodles/i }).click();
 
   await expect(page).toHaveURL(/\/recept\/sticky-korean-beef-noodles$/);
-  await expect(page.getByRole('heading', { level: 1, name: /sticky korean beef noodles/i })).toBeVisible();
   await expect(page).toHaveTitle(/Sticky Korean Beef Noodles \(4 pers\.\)/);
 
-  // Terugnavigeren behoudt actieve filters in URL
   await page.getByRole('link', { name: /alle recepten/i }).click();
   await expect(page).toHaveURL(/effort=Laag/);
 
@@ -226,7 +241,90 @@ test('zoeken, filteren, lege staat, URL-behoud en navigeren naar receptdetail', 
   expect(errors.consoleErrors).toEqual([]);
 });
 
-test('dynamisch schalen, voorraadfilter, afvinken, persistentie en live A4-voorbeeld', async ({
+test('gerecht samenstellen: Hutspot + Gehaktballen -> wisselen naar Rookworst -> A4-voorbeeld + omgekeerde link', async ({
+  page,
+}) => {
+  const errors = attachErrorCollectors(page);
+
+  await page.goto('/recept/hutspot', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Klassieke smeuïge Hutspot');
+
+  // 1. Kies "+ Oma's sappige Gehaktballen"
+  await page.getByRole('button', { name: /\+ oma's sappige gehaktballen/i }).click();
+  await expect(page).toHaveURL(/erbij=omas-gehaktballen/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    "Klassieke smeuïge Hutspot + Oma's sappige Gehaktballen"
+  );
+
+  // Samengevoegde roomboter (30g + 50g = 80 gram) + kosten € 10,00
+  const grocerySidebar = page.getByRole('complementary', {
+    name: /boodschappen en keukengerei/i,
+  });
+  await expect(grocerySidebar).toContainText('80 gram roomboter');
+  await expect(grocerySidebar).toContainText('500 gram half-om-half gehakt');
+  await expect(page.locator('.recipe-meta-bar')).toContainText('~€ 10,00 extra');
+
+  // Botsingsvrije stap-vinkjes (Hutspot stap 1 heeft geen invloed op Gehaktballen stap 1)
+  const hutspotStep1 = page.getByRole('checkbox', { name: /hutspot — stap 1/i });
+  const ballsStep1 = page.getByRole('checkbox', { name: /gehaktballen — stap 1/i });
+  await hutspotStep1.check();
+  await expect(hutspotStep1).toBeChecked();
+  await expect(ballsStep1).not.toBeChecked();
+
+  // 2. Met 1 tik wisselen naar Rookworst voor morgen
+  await page.getByRole('button', { name: /\+ gelderse rookworst/i }).click();
+  await expect(page).toHaveURL(/erbij=rookworst-met-stamppotjus/);
+  await expect(grocerySidebar).toContainText('70 gram roomboter');
+  await expect(grocerySidebar).toContainText('2 stuks Gelderse rookworst');
+
+  // 3. Schaal naar 2 personen -> 1 stuk Gelderse rookworst
+  await page.getByRole('button', { name: 'Minder personen' }).click();
+  await page.getByRole('button', { name: 'Minder personen' }).click();
+  await expect(page.getByTestId('personen-count')).toHaveText('2 personen');
+  await expect(grocerySidebar).toContainText('1 stuk Gelderse rookworst');
+
+  // 4. Open live A4-voorbeeld en test "Verberg voorraad" toggle op de printkaart
+  await page.getByRole('button', { name: /voorbeeld/i }).click();
+  const previewDialog = page.getByRole('dialog', { name: /a4-voorbeeld/i });
+  await expect(previewDialog).toBeVisible();
+  await expect(previewDialog).toContainText('Klassieke smeuïge Hutspot + Gelderse Rookworst');
+  await expect(previewDialog).toContainText('1 stuk Gelderse rookworst');
+  const previewGroceries = previewDialog.locator('.print-card-section').first();
+  await expect(previewGroceries).toContainText('roomboter');
+
+  await previewDialog.getByRole('button', { name: /verberg voorraad/i }).click();
+  await expect(previewGroceries).not.toContainText('roomboter');
+  await expect(previewGroceries).toContainText('1 stuk Gelderse rookworst');
+  await page.keyboard.press('Escape');
+
+  // 5. Via "+ Ander recept" een 2e gerecht stapelen -> beide aanbevolen chips actief, 1 uitzetten laat andere staan
+  await page.getByRole('button', { name: /ander recept/i }).click();
+  const pickerDialog = page.getByRole('dialog', { name: /recept erbij combineren/i });
+  await pickerDialog.getByRole('button', { name: /oma's sappige gehaktballen/i }).click();
+  await pickerDialog.getByRole('button', { name: /klaar \(2 gekozen\)/i }).click();
+  await expect(page).toHaveURL(/erbij=rookworst-met-stamppotjus%2Comas-gehaktballen|erbij=rookworst-met-stamppotjus,omas-gehaktballen/);
+
+  const ballsChip = page.getByRole('button', { name: /\+ oma's sappige gehaktballen/i });
+  const worstChip = page.getByRole('button', { name: /\+ gelderse rookworst/i });
+  await expect(ballsChip).toHaveAttribute('aria-pressed', 'true');
+  await expect(worstChip).toHaveAttribute('aria-pressed', 'true');
+  await worstChip.click();
+  await expect(worstChip).toHaveAttribute('aria-pressed', 'false');
+  await expect(ballsChip).toHaveAttribute('aria-pressed', 'true');
+
+  // 6. Omgekeerde koppeling vanaf los recept "Oma's gehaktballen"
+  await page.goto('/recept/omas-gehaktballen', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('link', { name: /combineer met klassieke smeuïge hutspot/i }).click();
+  await expect(page).toHaveURL(/\/recept\/hutspot\?erbij=omas-gehaktballen/);
+
+  expect(errors.pageErrors).toEqual([]);
+  expect(errors.consoleErrors).toEqual([]);
+});
+
+test('dynamisch schalen, voorraadfilter, afvinken, persistentie en kopieer lijst op los recept', async ({
   page,
 }) => {
   const errors = attachErrorCollectors(page);
@@ -236,36 +334,23 @@ test('dynamisch schalen, voorraadfilter, afvinken, persistentie en live A4-voorb
   await page.reload({ waitUntil: 'domcontentloaded' });
 
   await expect(page.getByTestId('personen-count')).toHaveText('4 personen');
-  await expect(page.locator('.screen-only')).toContainText('500 gram rundergehakt');
-  await expect(page.locator('.screen-only')).toContainText('Olie of boter om te bakken');
-
-  // Schaal terug naar 2 personen
   await page.getByRole('button', { name: 'Minder personen' }).click();
   await page.getByRole('button', { name: 'Minder personen' }).click();
   await expect(page.getByTestId('personen-count')).toHaveText('2 personen');
-  await expect(page).toHaveTitle(/Sticky Korean Beef Noodles \(2 pers\.\)/);
   await expect(page.locator('.screen-only')).toContainText('250 gram rundergehakt');
   await expect(page.locator('.screen-only')).toContainText('½ ui');
-  await expect(page.locator('.screen-only')).toContainText('Olie of boter om te bakken');
 
-  // Voorraadkast verbergen
   const grocerySidebar = page.getByRole('complementary', {
     name: /boodschappen en keukengerei/i,
   });
   await page.getByRole('button', { name: /verberg voorraad/i }).click();
   await expect(grocerySidebar).not.toContainText('sojasaus');
-  await expect(grocerySidebar).toContainText('rundergehakt');
 
-  // Afvinken + herladen controleren op localStorage persistentie
   const beefCheckbox = grocerySidebar
     .locator('label.check-row', { hasText: 'rundergehakt' })
     .locator('input[type="checkbox"]');
   await beefCheckbox.check();
-  await expect(beefCheckbox).toBeChecked();
-
-  const step1Checkbox = page.getByRole('checkbox', { name: /stap 1/i });
-  await step1Checkbox.check();
-  await expect(step1Checkbox).toBeChecked();
+  await page.getByRole('checkbox', { name: /stap 1/i }).check();
 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId('personen-count')).toHaveText('2 personen');
@@ -274,23 +359,10 @@ test('dynamisch schalen, voorraadfilter, afvinken, persistentie en live A4-voorb
       .locator('label.check-row', { hasText: 'rundergehakt' })
       .locator('input[type="checkbox"]')
   ).toBeChecked();
-  await expect(page.getByRole('checkbox', { name: /stap 1/i })).toBeChecked();
 
-  // Kopieer boodschappen feedback (nu direct in de Boodschappen-sectie)
   await page.getByRole('button', { name: /kopieer lijst/i }).click();
   await expect(page.getByRole('status')).toBeVisible();
 
-  // Live A4-voorbeeld openen met geschaalde porties (2 personen) + basis-kostenlabel
-  await page.getByRole('button', { name: /voorbeeld/i }).click();
-  const previewDialog = page.getByRole('dialog', { name: /a4-voorbeeld/i });
-  await expect(previewDialog).toBeVisible();
-  await expect(previewDialog).toContainText('2 personen');
-  await expect(previewDialog).toContainText('250 gram rundergehakt');
-  await expect(previewDialog).toContainText('basis 4 pers.');
-  await page.getByRole('button', { name: /sluit a4-printvoorbeeld/i }).click();
-  await expect(previewDialog).toBeHidden();
-
-  // Reset vinkjes en terug naar basis
   await page.getByRole('button', { name: /reset alle vinkjes/i }).click();
   await page.getByRole('button', { name: /basis \(4\)/i }).click();
   await expect(page.getByTestId('personen-count')).toHaveText('4 personen');

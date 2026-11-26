@@ -2,6 +2,39 @@
   "version": 1,
   "recepten": [
     {
+      "id": "hutspot",
+      "bestand": "hutspot.json",
+      "titel": "Klassieke smeuïge Hutspot",
+      "categorie": "Stoof, Oven & Comfort",
+      "effort": "Laag",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 30 minuten",
+      "extraKostenSchatting": 3.5
+    },
+    {
+      "id": "omas-gehaktballen",
+      "bestand": "omas-gehaktballen.json",
+      "titel": "Oma's sappige Gehaktballen met uienjus",
+      "categorie": "Vlees, Burgers & Streetfood",
+      "effort": "Gemiddeld",
+      "rol": "bijgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 35 minuten",
+      "extraKostenSchatting": 6.5
+    },
+    {
+      "id": "rookworst-met-stamppotjus",
+      "bestand": "rookworst-met-stamppotjus.json",
+      "titel": "Gelderse Rookworst met snelle stamppotjus",
+      "categorie": "Bijgerechten, Sauzen & Basis",
+      "effort": "Laag",
+      "rol": "bijgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 15 minuten",
+      "extraKostenSchatting": 6.5
+    },
+    {
       "id": "sticky-korean-beef-noodles",
       "bestand": "sticky-korean-beef-noodles.json",
       "titel": "Sticky Korean Beef Noodles",

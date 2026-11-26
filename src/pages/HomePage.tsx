@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   Clock,
+  Layers,
   RotateCcw,
   Search,
   ShoppingBag,
@@ -10,7 +11,12 @@ import {
   X,
 } from 'lucide-react';
 import { EffortBadge } from '../components/EffortBadge';
-import { getAllRecipes } from '../data/recipes';
+import {
+  getAllRecipes,
+  getRecipeRole,
+  getRecommendedAddons,
+  getReversePairingsFor,
+} from '../data/recipes';
 import {
   EFFORT_LEVELS,
   EffortLevel,
@@ -18,23 +24,35 @@ import {
   Recipe,
   RecipeCategory,
 } from '../types/recipe';
+import { getShortRecipeTitle } from '../utils/compose';
 import { formatEuro } from '../utils/scaling';
+
+type RoleFilter = 'Alle' | 'hoofdgerecht' | 'erbij';
 
 function matchesSearch(recipe: Recipe, query: string): boolean {
   const normalized = query.trim().toLowerCase();
   if (!normalized) return true;
 
-  if (recipe.titel.toLowerCase().includes(normalized)) return true;
-  if (recipe.categorie.toLowerCase().includes(normalized)) return true;
-  if (recipe.effort.toLowerCase().includes(normalized)) return true;
+  const linkedNames = [
+    ...getRecommendedAddons(recipe).map((r) => r.titel),
+    ...getReversePairingsFor(recipe.id).map((r) => r.titel),
+  ];
 
-  return recipe.boodschappen.some((group) =>
-    group.items.some(
-      (item) =>
-        item.name.toLowerCase().includes(normalized) ||
-        (item.note?.toLowerCase().includes(normalized) ?? false)
-    )
-  );
+  const searchableText = [
+    recipe.titel,
+    recipe.categorie,
+    recipe.effort,
+    ...linkedNames,
+    ...recipe.boodschappen.flatMap((g) =>
+      g.items.flatMap((i) => [i.name, i.note ?? ''])
+    ),
+  ]
+    .join(' ')
+    .toLowerCase();
+
+  // Ondersteun meerdere zoekwoorden zoals "hutspot gehaktbal"
+  const tokens = normalized.split(/\s+/).filter(Boolean);
+  return tokens.every((token) => searchableText.includes(token));
 }
 
 function parseCategory(raw: string | null): RecipeCategory | 'Alle' {
@@ -51,6 +69,11 @@ function parseEffort(raw: string | null): EffortLevel | 'Alle' {
   return 'Alle';
 }
 
+function parseRoleFilter(raw: string | null): RoleFilter {
+  if (raw === 'hoofdgerecht' || raw === 'erbij') return raw;
+  return 'Alle';
+}
+
 export function HomePage() {
   const allRecipes = useMemo(() => getAllRecipes(), []);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -59,6 +82,7 @@ export function HomePage() {
   const searchQuery = searchParams.get('q') ?? '';
   const selectedCategory = parseCategory(searchParams.get('cat'));
   const selectedEffort = parseEffort(searchParams.get('effort'));
+  const selectedRole = parseRoleFilter(searchParams.get('rol'));
 
   useEffect(() => {
     document.title = 'Receptenboek — Koken vanaf de basis';
@@ -85,7 +109,7 @@ export function HomePage() {
     return () => document.removeEventListener('keydown', handleSlashShortcut);
   }, []);
 
-  const updateParam = (key: 'q' | 'cat' | 'effort', value: string) => {
+  const updateParam = (key: 'q' | 'cat' | 'effort' | 'rol', value: string) => {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -111,8 +135,25 @@ export function HomePage() {
     return counts;
   }, [allRecipes]);
 
+  const roleCounts = useMemo(() => {
+    let hoofd = 0;
+    let erbij = 0;
+    for (const recipe of allRecipes) {
+      if (getRecipeRole(recipe) === 'hoofdgerecht') hoofd++;
+      else erbij++;
+    }
+    return { hoofd, erbij };
+  }, [allRecipes]);
+
   const filteredRecipes = useMemo(() => {
     return allRecipes.filter((recipe) => {
+      const role = getRecipeRole(recipe);
+      if (selectedRole === 'hoofdgerecht' && role !== 'hoofdgerecht') {
+        return false;
+      }
+      if (selectedRole === 'erbij' && role === 'hoofdgerecht') {
+        return false;
+      }
       if (selectedCategory !== 'Alle' && recipe.categorie !== selectedCategory) {
         return false;
       }
@@ -121,12 +162,13 @@ export function HomePage() {
       }
       return matchesSearch(recipe, searchQuery);
     });
-  }, [allRecipes, searchQuery, selectedCategory, selectedEffort]);
+  }, [allRecipes, searchQuery, selectedCategory, selectedEffort, selectedRole]);
 
   const hasActiveFilters =
     searchQuery.trim().length > 0 ||
     selectedCategory !== 'Alle' ||
-    selectedEffort !== 'Alle';
+    selectedEffort !== 'Alle' ||
+    selectedRole !== 'Alle';
 
   const resetFilters = () => {
     setSearchParams({}, { replace: true });
@@ -139,8 +181,8 @@ export function HomePage() {
       <section className="home-hero">
         <h1>Jouw receptenboek</h1>
         <p>
-          Direct te schalen per persoon, gegroepeerd per supermarktafdeling en
-          klaar voor één A4-printkaart.
+          Direct te schalen per persoon, eenvoudig te combineren tot één
+          maaltijd en klaar voor één A4-printkaart.
         </p>
       </section>
 
@@ -173,6 +215,33 @@ export function HomePage() {
                 <X size={18} aria-hidden="true" />
               </button>
             )}
+          </div>
+
+          <div>
+            <div className="filter-section-label">Type</div>
+            <div
+              className="effort-filter-group"
+              role="group"
+              aria-label="Filter op type recept"
+            >
+              {(
+                [
+                  ['Alle', `Alle (${allRecipes.length})`],
+                  ['hoofdgerecht', `Maaltijden (${roleCounts.hoofd})`],
+                  ['erbij', `Erbij (${roleCounts.erbij})`],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className="filter-chip filter-chip--compact"
+                  aria-pressed={selectedRole === value}
+                  onClick={() => updateParam('rol', value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div>
@@ -287,6 +356,22 @@ export function HomePage() {
                   acc + group.items.filter((item) => !item.inVoorraad).length,
                 0
               );
+              const role = getRecipeRole(recipe);
+              const recommendedAddons = getRecommendedAddons(recipe);
+              const reversePairings = getReversePairingsFor(recipe.id);
+
+              let pairingHint: string | null = null;
+              if (recommendedAddons.length > 0) {
+                pairingHint = `Combineer met ${recommendedAddons
+                  .map((a) => getShortRecipeTitle(a.titel))
+                  .join(' of ')}`;
+              } else if (reversePairings.length > 0) {
+                pairingHint = `Erbij · lekker bij ${reversePairings
+                  .map((p) => getShortRecipeTitle(p.titel))
+                  .join(', ')}`;
+              } else if (role !== 'hoofdgerecht') {
+                pairingHint = 'Bijgerecht / basis';
+              }
 
               return (
                 <article key={recipe.id} className="recipe-card">
@@ -301,6 +386,13 @@ export function HomePage() {
                     </div>
 
                     <h2 className="recipe-card-title">{recipe.titel}</h2>
+
+                    {pairingHint && (
+                      <div className="card-pairing-hint">
+                        <Layers size={14} aria-hidden="true" />
+                        <span>{pairingHint}</span>
+                      </div>
+                    )}
 
                     <div className="recipe-card-meta">
                       <span className="meta-item">

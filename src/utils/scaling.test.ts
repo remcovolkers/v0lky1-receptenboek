@@ -108,12 +108,13 @@ describe('formatGroceryDisplay & buildClipboardShoppingList', () => {
     expect(text).not.toContain('sojasaus');
   });
 
-  it('laadt het voorbeeldrecept via index.json in logische supermarktvolgorde', () => {
+  it('laadt recepten via index.json in logische supermarktvolgorde', () => {
     const recipes = getAllRecipes();
-    expect(recipes.length).toBeGreaterThanOrEqual(1);
-    expect(recipes[0].id).toBe('sticky-korean-beef-noodles');
+    expect(recipes.length).toBeGreaterThanOrEqual(4);
+    const noodles = getRecipeById('sticky-korean-beef-noodles');
+    expect(noodles).toBeDefined();
 
-    const sections = getOrderedGroceryGroups(recipes[0], false).map((g) => g.afdeling);
+    const sections = getOrderedGroceryGroups(noodles!, false).map((g) => g.afdeling);
     expect(sections).toEqual([
       'Vers (Groente & Fruit)',
       'Vleeswaren & Gevogelte',

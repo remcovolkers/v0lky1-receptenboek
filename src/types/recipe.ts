@@ -54,11 +54,21 @@ export interface PreparationStep {
   tekst: string;
 }
 
+export const RECIPE_ROLES = ['hoofdgerecht', 'bijgerecht', 'basis'] as const;
+export type RecipeRole = (typeof RECIPE_ROLES)[number];
+
+export interface RecipePairingConfig {
+  label?: string;
+  receptIds: string[];
+}
+
 export interface Recipe {
   id: string;
   titel: string;
   categorie: RecipeCategory;
   effort: EffortLevel;
+  rol?: RecipeRole;
+  aanbevolenErbij?: RecipePairingConfig;
   basisPersonen: number;
   bereidingstijd: string;
   extraKostenSchatting: number;
@@ -74,6 +84,7 @@ export interface RecipeIndexEntry {
   titel: string;
   categorie: RecipeCategory;
   effort: EffortLevel;
+  rol?: RecipeRole;
   basisPersonen: number;
   bereidingstijd: string;
   extraKostenSchatting: number;
@@ -132,7 +143,8 @@ export const STANDARD_PANTRY: PantryGroup[] = [
 export interface RecipeLocalState {
   personen: number;
   hidePantry: boolean;
+  hidePantryOnPrint: boolean;
   checkedGroceries: string[];
-  checkedMiseEnPlace: number[];
-  checkedSteps: number[];
+  checkedMiseEnPlace: string[];
+  checkedSteps: string[];
 }

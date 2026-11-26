@@ -1,0 +1,136 @@
+{
+  "id": "omas-gehaktballen",
+  "titel": "Oma's sappige Gehaktballen met uienjus",
+  "categorie": "Vlees, Burgers & Streetfood",
+  "effort": "Gemiddeld",
+  "rol": "bijgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 35 minuten",
+  "extraKostenSchatting": 6.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 500,
+          "unit": "gram",
+          "name": "half-om-half gehakt",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 1,
+          "unit": null,
+          "name": "ui",
+          "note": "fijn gesnipperd voor de jus",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "ei",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 50,
+          "unit": "gram",
+          "name": "roomboter",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 4,
+          "unit": "el",
+          "name": "paneermeel",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "mosterd",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "sojasaus",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 250,
+          "unit": "ml",
+          "name": "runderbouillon",
+          "note": "van bouillonblokje",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Peper en zout naar smaak",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Braadpan met dikke bodem en deksel",
+    "Mengkom",
+    "Snijplank, koksmes en juslepel"
+  ],
+  "miseEnPlace": [
+    "Snipper de ui fijn en zet de runderbouillon alvast klaar.",
+    "Meng in een kom het gehakt met ei, paneermeel, mosterd, sojasaus, peper en zout losjes door elkaar.",
+    "Draai met licht vochtige handen mooie, gelijke gehaktballen."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Rondom donkerbruin aanbraden",
+      "tekst": "Verhit de roomboter in de braadpan tot het schuim wegtrekt en braad de gehaktballen op middelhoog vuur rondom mooi diepbruin."
+    },
+    {
+      "stap": 2,
+      "titel": "Ui meebakken voor de jus",
+      "tekst": "Zet het vuur lager, schuif de ballen iets opzij en fruit de gesnipperde ui rustig mee in het braadvet tot ze zacht en goudkleurig is."
+    },
+    {
+      "stap": 3,
+      "titel": "Zachtjes garen in de jus",
+      "tekst": "Schenk de runderbouillon langs de rand in de pan, roer de aanbaksels los en laat met de deksel schuin op de pan op laag vuur gaar sudderen; draai halverwege om."
+    },
+    {
+      "stap": 4,
+      "titel": "Jus op smaak brengen",
+      "tekst": "Haal de deksel er op het laatst even af als je een iets dikkere jus wilt, proef de jus en maak af met peper en eventueel een tipje mosterd."
+    }
+  ]
+}

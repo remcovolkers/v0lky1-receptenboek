@@ -165,7 +165,7 @@ Sla elk nieuw recept direct op in `data/recepten/<slug>.json` en werk `data/rece
 # Deel 2: Project-, Architectuur- & UX-conventies (Webapp)
 
 - **Stack:** React + Vite + TypeScript (statische webapp zonder backend).
-- **Databron:** `data/recepten/index.json` + individuele receptbestanden in `data/recepten/<slug>.json`. Persoonlijke gebruikersstatus (gekozen personen, afgevinkte boodschappen/stappen, voorraadfilter) wordt lokaal opgeslagen in `localStorage`.
+- **Databron:** `data/recepten/index.json` + individuele receptbestanden in `data/recepten/<slug>.json`. Optionele koppelvelden `rol` (`"hoofdgerecht" | "bijgerecht" | "basis"`) en `aanbevolenErbij` (`{ label, receptIds }`) maken het mogelijk om recepten samen te stellen op scherm en op 1 A4-printkaart. Persoonlijke gebruikersstatus (gekozen personen, afgevinkte boodschappen/stappen, voorraadfilter) wordt lokaal opgeslagen in `localStorage`.
 - **Visuele richting:** Warm culinair & redactioneel met hoge leesbaarheid (WCAG 2.1 AA contrast), helder op mobiel in de keuken (`390×844`) én op desktop (`1440×900` / `1280×768`).
 - **A4-printkaart invariant:** Elk recept moet via `@media print` schoon, inktvriendelijk en met de **actueel geschaalde hoeveelheden** op exact **1 enkele A4-pagina** afgedrukt kunnen worden, zonder navigatiechroom of knoppen.
 - **Publicatie & GitHub-regel:** De app draait als statische PWA op GitHub Pages via `.github/workflows/deploy-pages.yml`. Maak repositories en remotes voor dit project **uitsluitend** aan onder het persoonlijke account `remcovolkers` (nooit onder `/topicusonderwijs`).

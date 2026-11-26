@@ -3,6 +3,7 @@ import {
   GroceryGroup,
   Recipe,
   RecipeIndex,
+  RecipeRole,
   SUPERMARKET_SECTIONS,
 } from '../types/recipe';
 
@@ -45,6 +46,32 @@ export function getAllRecipes(): Recipe[] {
 
 export function getRecipeById(id: string): Recipe | undefined {
   return recipeMap.get(id);
+}
+
+export function getRecipeRole(recipe: Recipe): RecipeRole {
+  return recipe.rol ?? 'hoofdgerecht';
+}
+
+export function getRecommendedAddons(recipe: Recipe): Recipe[] {
+  const ids = recipe.aanbevolenErbij?.receptIds ?? [];
+  const results: Recipe[] = [];
+  for (const id of ids) {
+    if (id === recipe.id) continue;
+    const found = recipeMap.get(id);
+    if (found) results.push(found);
+  }
+  return results;
+}
+
+/**
+ * Leidt automatisch omgekeerde koppelingen af ("Lekker bij...") zonder dubbele JSON-administratie.
+ */
+export function getReversePairingsFor(recipeId: string): Recipe[] {
+  return orderedRecipes.filter(
+    (candidate) =>
+      candidate.id !== recipeId &&
+      (candidate.aanbevolenErbij?.receptIds.includes(recipeId) ?? false)
+  );
 }
 
 /**

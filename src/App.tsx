@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { Header } from './components/Header';
 import { PantryDrawer } from './components/PantryDrawer';
 import { HomePage } from './pages/HomePage';
@@ -12,6 +12,11 @@ function ScrollToTop() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
   }, [pathname]);
   return null;
+}
+
+function RecipeDetailRoute() {
+  const { id } = useParams<{ id: string }>();
+  return <RecipeDetailPage key={id ?? 'missing'} />;
 }
 
 export function App() {
@@ -34,7 +39,7 @@ export function App() {
         <main id="main-content" className="main-content" tabIndex={-1}>
           <Routes>
             <Route path="/" element={<HomePage />} />
-            <Route path="/recept/:id" element={<RecipeDetailPage />} />
+            <Route path="/recept/:id" element={<RecipeDetailRoute />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </main>

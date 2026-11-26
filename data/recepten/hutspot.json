@@ -1,0 +1,111 @@
+{
+  "id": "hutspot",
+  "titel": "Klassieke smeuïge Hutspot",
+  "categorie": "Stoof, Oven & Comfort",
+  "effort": "Laag",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 30 minuten",
+  "extraKostenSchatting": 3.5,
+  "aanbevolenErbij": {
+    "label": "Welk vlees doe je bij de hutspot?",
+    "receptIds": ["omas-gehaktballen", "rookworst-met-stamppotjus"]
+  },
+  "boodschappen": [
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 1000,
+          "unit": "gram",
+          "name": "kruimige aardappelen",
+          "note": "geschild, in gelijke stukken",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 500,
+          "unit": "gram",
+          "name": "winterpeen",
+          "note": "geschild, in halve plakjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 3,
+          "unit": null,
+          "name": "uien",
+          "note": "in halve ringen",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 100,
+          "unit": "ml",
+          "name": "melk",
+          "note": "lauwwarm",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 30,
+          "unit": "gram",
+          "name": "roomboter",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Peper en zout naar smaak",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote kookpan met deksel",
+    "Koekenpan voor de uien",
+    "Pureestamper, snijplank en dunschiller"
+  ],
+  "miseEnPlace": [
+    "Schil de aardappelen en snijd ze in gelijke stukken.",
+    "Schil de winterpeen en snijd in dunne halve plakjes zodat ze tegelijk met de aardappelen garen.",
+    "Snijd de uien in halve ringen en warm de melk kort op."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Aardappelen en winterpeen koken",
+      "tekst": "Doe de aardappelen onderin de grote pan met de winterpeen erbovenop, voeg water toe tot alles net onderstaat met een snuf zout en kook afgedekt zachtjes gaar."
+    },
+    {
+      "stap": 2,
+      "titel": "Uien zacht aanfruiten",
+      "tekst": "Smelt een deel van de roomboter in de koekenpan op laag tot middelhoog vuur en bak de uienringen rustig zacht en licht goudbruin voor extra zoete smaak."
+    },
+    {
+      "stap": 3,
+      "titel": "Afgieten en uitdampen",
+      "tekst": "Giet de aardappelen en winterpeen af (bewaar eventueel een klein kopje kookvocht) en laat kort zonder deksel droogstomen op laag vuur."
+    },
+    {
+      "stap": 4,
+      "titel": "Smeuïg stampen",
+      "tekst": "Stamp met de rest van de roomboter en de warme melk tot een smeuïge hutspot, schep de gebakken uien erdoor en breng op smaak met versgemalen peper en zout."
+    }
+  ]
+}

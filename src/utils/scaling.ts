@@ -4,20 +4,9 @@ export const MIN_PERSONEN = 1;
 export const MAX_PERSONEN = 12;
 
 /**
- * Rondt geschaalde hoeveelheden kook-logisch af op basis van de eenheid.
+ * Rondt een ruwe geschaalde waarde kook-logisch af op basis van de eenheid.
  */
-export function scaleAmount(
-  amount: number | null,
-  basisPersonen: number,
-  gekozenPersonen: number,
-  scalable: boolean,
-  unit: string | null = null
-): number | null {
-  if (!scalable || amount === null || basisPersonen <= 0) {
-    return null;
-  }
-
-  const raw = (amount * gekozenPersonen) / basisPersonen;
+export function roundCulinaryAmount(raw: number, unit: string | null = null): number {
   const normalizedUnit = unit?.trim().toLowerCase() ?? null;
 
   if (normalizedUnit === 'gram' || normalizedUnit === 'ml') {
@@ -38,6 +27,24 @@ export function scaleAmount(
     return Math.round(raw * 2) / 2;
   }
   return Math.round(raw);
+}
+
+/**
+ * Schaal een hoeveelheid kook-logisch op basis van basis- en gekozen personen.
+ */
+export function scaleAmount(
+  amount: number | null,
+  basisPersonen: number,
+  gekozenPersonen: number,
+  scalable: boolean,
+  unit: string | null = null
+): number | null {
+  if (!scalable || amount === null || basisPersonen <= 0) {
+    return null;
+  }
+
+  const raw = (amount * gekozenPersonen) / basisPersonen;
+  return roundCulinaryAmount(raw, unit);
 }
 
 /**
@@ -73,6 +80,20 @@ export interface FormattedGrocery {
   noteText: string | null;
 }
 
+/**
+ * Geeft correct Nederlands enkelvoud/meervoud terug voor eenheden zoals "stuks" -> "stuk" bij <= 1.
+ */
+export function formatUnitForAmount(
+  unit: string | null,
+  amount: number
+): string | null {
+  if (!unit) return null;
+  if (unit.trim().toLowerCase() === 'stuks' && amount <= 1) {
+    return 'stuk';
+  }
+  return unit;
+}
+
 export function formatGroceryDisplay(
   item: GroceryItem,
   basisPersonen: number,
@@ -89,7 +110,8 @@ export function formatGroceryDisplay(
   let quantityText: string | null = null;
   if (scaled !== null) {
     const formattedNum = formatAmount(scaled);
-    quantityText = item.unit ? `${formattedNum} ${item.unit}` : formattedNum;
+    const displayUnit = formatUnitForAmount(item.unit, scaled);
+    quantityText = displayUnit ? `${formattedNum} ${displayUnit}` : formattedNum;
   }
 
   return {
