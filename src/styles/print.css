@@ -1,0 +1,237 @@
+/* PrintCard styling — gedeeld door Live A4-voorbeeld én @media print */
+.print-card {
+  color: #161311;
+  background: #ffffff;
+  font-family: var(--font-sans);
+  line-height: 1.42;
+}
+
+.print-card-header {
+  border-bottom: 2px solid #1f1a17;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.print-card-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #7c2e19;
+  margin-bottom: 4px;
+}
+
+.print-card-title {
+  font-family: var(--font-serif);
+  font-size: 1.65rem;
+  line-height: 1.15;
+  color: #161311;
+  margin: 0 0 8px;
+}
+
+.print-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 0.85rem;
+  color: #3d3530;
+  font-variant-numeric: tabular-nums;
+}
+
+.print-card-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.print-card-section {
+  margin-bottom: 14px;
+}
+
+.print-card-section:last-child {
+  margin-bottom: 0;
+}
+
+.print-card-section h3 {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  border-bottom: 1px solid #d7cec0;
+  padding-bottom: 4px;
+  margin-bottom: 8px;
+  color: #161311;
+}
+
+.print-grocery-group {
+  margin-bottom: 9px;
+}
+
+.print-grocery-group:last-child {
+  margin-bottom: 0;
+}
+
+.print-grocery-group h4 {
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #5c4f46;
+  margin-bottom: 4px;
+}
+
+.print-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.85rem;
+}
+
+.print-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.print-checkbox-box {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1.2px solid #4a4039;
+  border-radius: 2px;
+  flex-shrink: 0;
+  transform: translateY(1px);
+}
+
+.print-pantry-mark {
+  font-size: 0.74rem;
+  color: #5e534a;
+  white-space: nowrap;
+}
+
+.print-bullet-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.print-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 0.87rem;
+}
+
+.print-step-item {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 8px;
+  align-items: start;
+}
+
+.print-step-num {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.4px solid #1f1a17;
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+}
+
+.print-step-title {
+  font-weight: 700;
+  color: #161311;
+}
+
+.print-card-footer {
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 1px solid #d7cec0;
+  font-size: 0.74rem;
+  color: #5e534a;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@media (min-width: 680px) {
+  .print-card-grid {
+    grid-template-columns: 37% 1fr;
+    gap: 20px;
+  }
+}
+
+/* Strikt 1-pagina A4-printstylesheet */
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #161311 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+  }
+
+  .screen-only,
+  .site-header,
+  .site-footer,
+  .modal-backdrop,
+  .skip-link {
+    display: none !important;
+  }
+
+  .app-shell,
+  .main-content {
+    display: block !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+  }
+
+  .print-only-sheet {
+    display: block !important;
+  }
+
+  .print-card {
+    font-size: 9.5pt;
+    line-height: 1.36;
+  }
+
+  .print-card-title {
+    font-size: 18pt;
+  }
+
+  .print-card-grid {
+    grid-template-columns: 37% 1fr !important;
+    gap: 16px !important;
+  }
+
+  .print-card-section,
+  .print-step-item,
+  .print-grocery-group {
+    break-inside: avoid;
+  }
+}

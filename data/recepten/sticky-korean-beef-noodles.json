@@ -1,0 +1,176 @@
+{
+  "id": "sticky-korean-beef-noodles",
+  "titel": "Sticky Korean Beef Noodles",
+  "categorie": "Pasta, Rijst & Noedels",
+  "effort": "Laag",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 20 minuten",
+  "extraKostenSchatting": 8.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 500,
+          "unit": "gram",
+          "name": "rundergehakt",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 1,
+          "unit": null,
+          "name": "ui",
+          "note": "gesnipperd",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 4,
+          "unit": null,
+          "name": "teentjes knoflook",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "verse gember",
+          "note": "geraspt",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 4,
+          "unit": "stuks",
+          "name": "bosui",
+          "note": "in fijne ringetjes",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 300,
+          "unit": "gram",
+          "name": "noedels",
+          "note": "bijv. eier- of ramennoedels",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "baking soda",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 500,
+          "unit": "ml",
+          "name": "runderbouillon",
+          "note": "van bouillonblokje",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 4,
+          "unit": "el",
+          "name": "sojasaus",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "honing",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "sesamolie",
+          "note": "optioneel, voor extra smaak",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "chilivlokken",
+          "note": "naar wens meer of minder",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Olie of boter om te bakken",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Peper en zout naar smaak",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote (hapjes)pan of wok",
+    "Kom, snijplank en koksmes",
+    "Fijne rasp en spatel of houten lepel"
+  ],
+  "miseEnPlace": [
+    "Snipper de ui.",
+    "Hak de knoflook fijn, rasp de gember en snijd de bosui in fijne ringetjes (houd het groene deel apart voor de garnering).",
+    "Doe het rundergehakt in een kom, voeg de baking soda toe en kneed dit goed door elkaar (dit maakt het vlees extra mals).",
+    "Zet de runderbouillon, sojasaus, honing, sesamolie, chilivlokken en noedels alvast overzichtelijk klaar."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Het gehakt rullen",
+      "tekst": "Zet de pan op middelhoog tot hoog vuur en voeg een klein scheutje olie toe. Bak het gehaktmengsel los en rul tot het diep bruin en licht krokant is."
+    },
+    {
+      "stap": 2,
+      "titel": "Aromaten meebakken",
+      "tekst": "Zet het vuur iets lager en voeg de gesnipperde ui, knoflook, geraspte gember en het witte deel van de bosui toe. Bak kort mee tot alles heerlijk geurt."
+    },
+    {
+      "stap": 3,
+      "titel": "Sticky saus aanmaken",
+      "tekst": "Voeg de sojasaus, honing, chilivlokken en eventueel sesamolie toe aan de pan en schep alles goed om zodat het gehakt mooi glanst."
+    },
+    {
+      "stap": 4,
+      "titel": "Noedels garen in de bouillon",
+      "tekst": "Giet de runderbouillon in de pan en breng aan de kook. Voeg de noedels toe en laat op middelhoog vuur al omscheppend garen tot de noedels zacht zijn en de saus dik en kleverig om de noedels hangt."
+    },
+    {
+      "stap": 5,
+      "titel": "Afwerken en serveren",
+      "tekst": "Proef en breng zo nodig op smaak met peper en zout. Verdeel over kommen en garneer royaal met de achtergehouden groene bosuiringetjes."
+    }
+  ]
+}

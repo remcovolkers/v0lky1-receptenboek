@@ -1,0 +1,299 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import process from 'node:process';
+
+const RECIPES_DIR = path.resolve(process.cwd(), 'data', 'recepten');
+const INDEX_PATH = path.join(RECIPES_DIR, 'index.json');
+
+const VALID_CATEGORIES = new Set([
+  'Doordeweeks & Snel',
+  'Stoof, Oven & Comfort',
+  'Pasta, Rijst & Noedels',
+  'Vlees, Burgers & Streetfood',
+  'Soepen & Maaltijdsalades',
+  'Bijgerechten, Sauzen & Basis',
+  'Ontbijt, Lunch & Bakken',
+]);
+
+const VALID_EFFORTS = new Set(['Laag', 'Gemiddeld', 'Hoog']);
+
+const VALID_SECTIONS = new Set([
+  'Vleeswaren & Gevogelte',
+  'Vis & Vega',
+  'Vers (Groente & Fruit)',
+  'Zuivel & Koeling',
+  'Bakkerij',
+  'Kruidenierswaren',
+  'Diepvries',
+]);
+
+const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+// Detecteert harde ingrediënt-hoeveelheden die dynamisch schalen zouden breken in bereidingsteksten.
+const HARDCODED_QTY_REGEX =
+  /\b\d+(?:[.,]\d+)?\s*(?:gram|gr|g|kg|ml|l|cl|dl|el|tl|eetlepel(?:s)?|theelepel(?:s)?|stuks?|teentje(?:s)?|kop(?:je|jes)?|blik(?:je|jes)?|pak(?:je|jes)?|bos(?:je|jes)?)\b|\b\d+\s+(?:ui|uien|ei|eieren|bosui|bosuien|knoflook)\b/gi;
+
+const errors = [];
+const warnings = [];
+
+function fail(file, message) {
+  errors.push(`[${file}] ${message}`);
+}
+
+function warn(file, message) {
+  warnings.push(`[${file}] ${message}`);
+}
+
+function readJson(filePath, label) {
+  try {
+    const raw = fs.readFileSync(filePath, 'utf8');
+    return JSON.parse(raw);
+  } catch (err) {
+    fail(label, `Ongeldige JSON of onleesbaar bestand: ${err.message}`);
+    return null;
+  }
+}
+
+if (!fs.existsSync(RECIPES_DIR)) {
+  fail('data/recepten', 'Map data/recepten/ bestaat niet.');
+} else {
+  const indexJson = readJson(INDEX_PATH, 'index.json');
+  const allJsonFiles = fs
+    .readdirSync(RECIPES_DIR)
+    .filter((f) => f.endsWith('.json') && f !== 'index.json')
+    .sort();
+
+  const indexedById = new Map();
+
+  if (indexJson) {
+    if (!Array.isArray(indexJson.recepten)) {
+      fail('index.json', 'Veld "recepten" moet een array zijn.');
+    } else {
+      for (const entry of indexJson.recepten) {
+        if (!entry || typeof entry.id !== 'string' || !SLUG_REGEX.test(entry.id)) {
+          fail('index.json', `Ongeldig recept-id in index: ${JSON.stringify(entry?.id)}`);
+          continue;
+        }
+        if (indexedById.has(entry.id)) {
+          fail('index.json', `Dubbel recept-id in index: "${entry.id}"`);
+          continue;
+        }
+        indexedById.set(entry.id, entry);
+
+        const expectedFile = `${entry.id}.json`;
+        if (entry.bestand !== expectedFile) {
+          fail(
+            'index.json',
+            `Bestandsnaam voor "${entry.id}" moet "${expectedFile}" zijn (gevonden: "${entry.bestand}").`
+          );
+        }
+        if (!allJsonFiles.includes(expectedFile)) {
+          fail('index.json', `Verwezen receptbestand ontbreekt: ${expectedFile}`);
+        }
+      }
+    }
+  }
+
+  for (const fileName of allJsonFiles) {
+    const slug = fileName.replace(/\.json$/, '');
+    const recipePath = path.join(RECIPES_DIR, fileName);
+    const recipe = readJson(recipePath, fileName);
+    if (!recipe) continue;
+
+    if (recipe.id !== slug) {
+      fail(fileName, `Veld "id" ("${recipe.id}") moet gelijk zijn aan bestandsnaam "${slug}".`);
+    }
+    if (!SLUG_REGEX.test(recipe.id ?? '')) {
+      fail(fileName, `Veld "id" moet lowercase kebab-case zijn: "${recipe.id}".`);
+    }
+    if (!indexedById.has(recipe.id)) {
+      fail(fileName, `Recept "${recipe.id}" ontbreekt in data/recepten/index.json.`);
+    } else {
+      const idxEntry = indexedById.get(recipe.id);
+      for (const field of [
+        'titel',
+        'categorie',
+        'effort',
+        'basisPersonen',
+        'bereidingstijd',
+        'extraKostenSchatting',
+      ]) {
+        if (idxEntry[field] !== recipe[field]) {
+          fail(
+            fileName,
+            `Metadata "${field}" verschilt tussen index.json (${JSON.stringify(
+              idxEntry[field]
+            )}) en ${fileName} (${JSON.stringify(recipe[field])}).`
+          );
+        }
+      }
+    }
+
+    if (typeof recipe.titel !== 'string' || recipe.titel.trim().length < 2) {
+      fail(fileName, 'Veld "titel" is verplicht en mag niet leeg zijn.');
+    }
+    if (!VALID_CATEGORIES.has(recipe.categorie)) {
+      fail(
+        fileName,
+        `Ongeldige categorie "${recipe.categorie}". Kies een van de 7 vaste categorieën.`
+      );
+    }
+    if (!VALID_EFFORTS.has(recipe.effort)) {
+      fail(fileName, `Ongeldig effort level "${recipe.effort}". Gebruik Laag, Gemiddeld of Hoog.`);
+    }
+    if (
+      typeof recipe.basisPersonen !== 'number' ||
+      !Number.isInteger(recipe.basisPersonen) ||
+      recipe.basisPersonen < 1 ||
+      recipe.basisPersonen > 12
+    ) {
+      fail(fileName, `Veld "basisPersonen" moet een geheel getal tussen 1 en 12 zijn.`);
+    }
+    if (typeof recipe.bereidingstijd !== 'string' || recipe.bereidingstijd.trim().length === 0) {
+      fail(fileName, 'Veld "bereidingstijd" is verplicht.');
+    }
+    if (
+      typeof recipe.extraKostenSchatting !== 'number' ||
+      !Number.isFinite(recipe.extraKostenSchatting) ||
+      recipe.extraKostenSchatting < 0
+    ) {
+      fail(fileName, 'Veld "extraKostenSchatting" moet een getal >= 0 zijn.');
+    }
+
+    // Boodschappen
+    if (!Array.isArray(recipe.boodschappen) || recipe.boodschappen.length === 0) {
+      fail(fileName, 'Veld "boodschappen" moet minimaal 1 supermarktafdeling bevatten.');
+    } else {
+      const seenSections = new Set();
+      for (const group of recipe.boodschappen) {
+        if (!VALID_SECTIONS.has(group?.afdeling)) {
+          fail(
+            fileName,
+            `Ongeldige supermarktafdeling "${group?.afdeling}". Gebruik een van de 7 vaste afdelingen.`
+          );
+        } else if (seenSections.has(group.afdeling)) {
+          fail(fileName, `Dubbele supermarktafdeling "${group.afdeling}".`);
+        } else {
+          seenSections.add(group.afdeling);
+        }
+
+        if (!Array.isArray(group?.items) || group.items.length === 0) {
+          fail(fileName, `Afdeling "${group?.afdeling}" mag niet leeg zijn (laat lege afdelingen weg).`);
+          continue;
+        }
+
+        for (const item of group.items) {
+          if (typeof item?.name !== 'string' || item.name.trim().length === 0) {
+            fail(fileName, `Ingrediënt zonder naam in afdeling "${group.afdeling}".`);
+          }
+          if (typeof item?.scalable !== 'boolean') {
+            fail(fileName, `Veld "scalable" moet boolean zijn voor "${item?.name}".`);
+          }
+          if (typeof item?.inVoorraad !== 'boolean') {
+            fail(fileName, `Veld "inVoorraad" moet boolean zijn voor "${item?.name}".`);
+          }
+          if (item?.scalable === true) {
+            if (typeof item.amount !== 'number' || !Number.isFinite(item.amount) || item.amount <= 0) {
+              fail(
+                fileName,
+                `Schaalbaar item "${item.name}" vereist numerieke "amount" > 0 (gevonden: ${JSON.stringify(
+                  item.amount
+                )}).`
+              );
+            }
+          } else if (item?.scalable === false) {
+            if (item.amount !== null || item.unit !== null) {
+              fail(
+                fileName,
+                `Niet-schaalbaar item "${item.name}" moet amount: null en unit: null hebben.`
+              );
+            }
+          }
+        }
+      }
+    }
+
+    // Keukengerei
+    if (!Array.isArray(recipe.keukengerei) || recipe.keukengerei.length === 0) {
+      fail(fileName, 'Veld "keukengerei" moet minimaal 1 item bevatten.');
+    }
+
+    // Mise-en-place + harde hoeveelheden check
+    if (!Array.isArray(recipe.miseEnPlace) || recipe.miseEnPlace.length === 0) {
+      fail(fileName, 'Veld "miseEnPlace" moet minimaal 1 punt bevatten.');
+    } else {
+      if (recipe.miseEnPlace.length > 5) {
+        warn(
+          fileName,
+          `miseEnPlace heeft ${recipe.miseEnPlace.length} punten (richtlijn voor 1 A4-pagina: max 4–5).`
+        );
+      }
+      recipe.miseEnPlace.forEach((line, idx) => {
+        if (typeof line !== 'string' || line.trim().length === 0) {
+          fail(fileName, `miseEnPlace[${idx}] mag niet leeg zijn.`);
+          return;
+        }
+        const matches = line.match(HARDCODED_QTY_REGEX);
+        if (matches) {
+          fail(
+            fileName,
+            `miseEnPlace[${idx}] bevat vaste hoeveelheden (${matches.join(
+              ', '
+            )}). Verwijder harde getallen/maten zodat dynamisch schalen klopt.`
+          );
+        }
+      });
+    }
+
+    // Bereidingswijze + harde hoeveelheden check
+    if (!Array.isArray(recipe.bereidingswijze) || recipe.bereidingswijze.length === 0) {
+      fail(fileName, 'Veld "bereidingswijze" moet minimaal 1 stap bevatten.');
+    } else {
+      if (recipe.bereidingswijze.length > 6) {
+        warn(
+          fileName,
+          `bereidingswijze heeft ${recipe.bereidingswijze.length} stappen (richtlijn voor 1 A4-pagina: max 4–6).`
+        );
+      }
+      recipe.bereidingswijze.forEach((step, idx) => {
+        const expectedStap = idx + 1;
+        if (step?.stap !== expectedStap) {
+          fail(fileName, `bereidingswijze[${idx}].stap moet ${expectedStap} zijn.`);
+        }
+        if (typeof step?.titel !== 'string' || step.titel.trim().length === 0) {
+          fail(fileName, `bereidingswijze[${idx}].titel mag niet leeg zijn.`);
+        }
+        if (typeof step?.tekst !== 'string' || step.tekst.trim().length === 0) {
+          fail(fileName, `bereidingswijze[${idx}].tekst mag niet leeg zijn.`);
+        } else {
+          const matches = step.tekst.match(HARDCODED_QTY_REGEX);
+          if (matches) {
+            fail(
+              fileName,
+              `bereidingswijze stap ${step.stap} bevat vaste hoeveelheden (${matches.join(
+                ', '
+              )}). Verwijder harde getallen/maten zodat dynamisch schalen klopt.`
+            );
+          }
+        }
+      });
+    }
+  }
+
+  console.log(
+    `Recepten gecontroleerd: ${allJsonFiles.length} receptbestand(en) + index.json.`
+  );
+}
+
+if (warnings.length > 0) {
+  console.warn('\nWaarschuwingen (A4-richtlijn):');
+  for (const w of warnings) console.warn(`  - ${w}`);
+}
+
+if (errors.length > 0) {
+  console.error(`\nValidatie mislukt met ${errors.length} fout(en):`);
+  for (const e of errors) console.error(`  - ${e}`);
+  process.exit(1);
+}
+
+console.log('Alle recepten voldoen aan het schema en de schaalregels.');

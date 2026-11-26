@@ -1,0 +1,338 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  ArrowRight,
+  Clock,
+  RotateCcw,
+  Search,
+  ShoppingBag,
+  Users,
+  X,
+} from 'lucide-react';
+import { EffortBadge } from '../components/EffortBadge';
+import { getAllRecipes } from '../data/recipes';
+import {
+  EFFORT_LEVELS,
+  EffortLevel,
+  RECIPE_CATEGORIES,
+  Recipe,
+  RecipeCategory,
+} from '../types/recipe';
+import { formatEuro } from '../utils/scaling';
+
+function matchesSearch(recipe: Recipe, query: string): boolean {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return true;
+
+  if (recipe.titel.toLowerCase().includes(normalized)) return true;
+  if (recipe.categorie.toLowerCase().includes(normalized)) return true;
+  if (recipe.effort.toLowerCase().includes(normalized)) return true;
+
+  return recipe.boodschappen.some((group) =>
+    group.items.some(
+      (item) =>
+        item.name.toLowerCase().includes(normalized) ||
+        (item.note?.toLowerCase().includes(normalized) ?? false)
+    )
+  );
+}
+
+function parseCategory(raw: string | null): RecipeCategory | 'Alle' {
+  if (raw && (RECIPE_CATEGORIES as readonly string[]).includes(raw)) {
+    return raw as RecipeCategory;
+  }
+  return 'Alle';
+}
+
+function parseEffort(raw: string | null): EffortLevel | 'Alle' {
+  if (raw && (EFFORT_LEVELS as readonly string[]).includes(raw)) {
+    return raw as EffortLevel;
+  }
+  return 'Alle';
+}
+
+export function HomePage() {
+  const allRecipes = useMemo(() => getAllRecipes(), []);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  const searchQuery = searchParams.get('q') ?? '';
+  const selectedCategory = parseCategory(searchParams.get('cat'));
+  const selectedEffort = parseEffort(searchParams.get('effort'));
+
+  useEffect(() => {
+    document.title = 'Receptenboek — Koken vanaf de basis';
+  }, []);
+
+  useEffect(() => {
+    const handleSlashShortcut = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      const isEditable =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable);
+      if (isEditable) return;
+
+      event.preventDefault();
+      searchInputRef.current?.focus();
+    };
+
+    document.addEventListener('keydown', handleSlashShortcut);
+    return () => document.removeEventListener('keydown', handleSlashShortcut);
+  }, []);
+
+  const updateParam = (key: 'q' | 'cat' | 'effort', value: string) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (!value || value === 'Alle') {
+          next.delete(key);
+        } else {
+          next.set(key, value);
+        }
+        return next;
+      },
+      { replace: true }
+    );
+  };
+
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const category of RECIPE_CATEGORIES) {
+      counts.set(category, 0);
+    }
+    for (const recipe of allRecipes) {
+      counts.set(recipe.categorie, (counts.get(recipe.categorie) ?? 0) + 1);
+    }
+    return counts;
+  }, [allRecipes]);
+
+  const filteredRecipes = useMemo(() => {
+    return allRecipes.filter((recipe) => {
+      if (selectedCategory !== 'Alle' && recipe.categorie !== selectedCategory) {
+        return false;
+      }
+      if (selectedEffort !== 'Alle' && recipe.effort !== selectedEffort) {
+        return false;
+      }
+      return matchesSearch(recipe, searchQuery);
+    });
+  }, [allRecipes, searchQuery, selectedCategory, selectedEffort]);
+
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 ||
+    selectedCategory !== 'Alle' ||
+    selectedEffort !== 'Alle';
+
+  const resetFilters = () => {
+    setSearchParams({}, { replace: true });
+  };
+
+  const currentSearch = searchParams.toString() ? `?${searchParams.toString()}` : '';
+
+  return (
+    <div>
+      <section className="home-hero">
+        <h1>Jouw receptenboek</h1>
+        <p>
+          Direct te schalen per persoon, gegroepeerd per supermarktafdeling en
+          klaar voor één A4-printkaart.
+        </p>
+      </section>
+
+      <section className="filter-panel" aria-label="Recepten zoeken en filteren">
+        <div className="search-row">
+          <div className="search-input-wrap">
+            <Search size={18} className="search-icon" aria-hidden="true" />
+            <label htmlFor="recipe-search" className="sr-only">
+              Zoek op gerecht, ingrediënt of categorie
+            </label>
+            <input
+              ref={searchInputRef}
+              id="recipe-search"
+              type="search"
+              className="search-input"
+              placeholder="Zoek op gerecht of ingrediënt..."
+              value={searchQuery}
+              onChange={(event) => updateParam('q', event.target.value)}
+            />
+            {searchQuery.length > 0 && (
+              <button
+                type="button"
+                className="search-clear-btn"
+                onClick={() => {
+                  updateParam('q', '');
+                  searchInputRef.current?.focus();
+                }}
+                aria-label="Zoektekst wissen"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          <div>
+            <div className="filter-section-label">Effort level</div>
+            <div
+              className="effort-filter-group"
+              role="group"
+              aria-label="Filter op effort level"
+            >
+              {(['Alle', ...EFFORT_LEVELS] as const).map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  className="filter-chip filter-chip--compact"
+                  aria-pressed={selectedEffort === level}
+                  onClick={() => updateParam('effort', level)}
+                >
+                  {level}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div className="filter-section-label">Categorieën</div>
+          <div className="category-strip-wrap">
+            <div
+              className="category-strip"
+              role="group"
+              aria-label="Filter op categorie"
+            >
+              <button
+                type="button"
+                className="filter-chip filter-chip--compact"
+                aria-pressed={selectedCategory === 'Alle'}
+                onClick={() => updateParam('cat', 'Alle')}
+              >
+                Alle ({allRecipes.length})
+              </button>
+              {RECIPE_CATEGORIES.map((category) => {
+                const count = categoryCounts.get(category) ?? 0;
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    className={`filter-chip filter-chip--compact${
+                      count === 0 ? ' filter-chip--empty' : ''
+                    }`}
+                    aria-pressed={selectedCategory === category}
+                    onClick={() => updateParam('cat', category)}
+                  >
+                    {category} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div className="filter-summary-row">
+          <span aria-live="polite">
+            {filteredRecipes.length === 1
+              ? '1 recept gevonden'
+              : `${filteredRecipes.length} recepten gevonden`}
+            {allRecipes.length !== filteredRecipes.length
+              ? ` (van ${allRecipes.length} totaal)`
+              : ''}
+          </span>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={resetFilters}
+            >
+              <RotateCcw size={16} aria-hidden="true" />
+              <span>Filters wissen</span>
+            </button>
+          )}
+        </div>
+      </section>
+
+      {filteredRecipes.length === 0 ? (
+        <section className="empty-state" aria-live="polite">
+          <h2>Geen recepten voor deze selectie</h2>
+          <p>
+            Pas je zoekterm aan of wis de gekozen categorie- en effort-filters om
+            alle recepten weer te zien.
+          </p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={resetFilters}
+            >
+              <RotateCcw size={16} aria-hidden="true" />
+              <span>Alle filters wissen</span>
+            </button>
+          )}
+        </section>
+      ) : (
+        <section aria-label="Receptenoverzicht">
+          <div className="recipe-grid">
+            {filteredRecipes.map((recipe) => {
+              const totalIngredients = recipe.boodschappen.reduce(
+                (acc, group) => acc + group.items.length,
+                0
+              );
+              const toBuyCount = recipe.boodschappen.reduce(
+                (acc, group) =>
+                  acc + group.items.filter((item) => !item.inVoorraad).length,
+                0
+              );
+
+              return (
+                <article key={recipe.id} className="recipe-card">
+                  <Link
+                    to={`/recept/${recipe.id}`}
+                    state={{ fromSearch: currentSearch }}
+                    className="recipe-card-link"
+                  >
+                    <div className="recipe-card-top">
+                      <span className="category-eyebrow">{recipe.categorie}</span>
+                      <EffortBadge effort={recipe.effort} />
+                    </div>
+
+                    <h2 className="recipe-card-title">{recipe.titel}</h2>
+
+                    <div className="recipe-card-meta">
+                      <span className="meta-item">
+                        <Clock size={16} aria-hidden="true" />
+                        <span>{recipe.bereidingstijd}</span>
+                      </span>
+                      <span className="meta-item">
+                        <ShoppingBag size={16} aria-hidden="true" />
+                        <span>~{formatEuro(recipe.extraKostenSchatting)} extra</span>
+                      </span>
+                      <span className="meta-item">
+                        <Users size={16} aria-hidden="true" />
+                        <span>Basis: {recipe.basisPersonen} pers.</span>
+                      </span>
+                    </div>
+
+                    <div className="recipe-card-footer">
+                      <span>
+                        {toBuyCount} te halen · {totalIngredients} totaal
+                      </span>
+                      <span className="recipe-card-cta">
+                        <span>Open recept</span>
+                        <ArrowRight size={16} aria-hidden="true" />
+                      </span>
+                    </div>
+                  </Link>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

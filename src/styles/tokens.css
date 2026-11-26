@@ -1,0 +1,56 @@
+:root {
+  /* Warm culinair & redactioneel kleurenpalet (getoetst op WCAG 2.1 AA) */
+  --bg-canvas: #faf6f0;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f3ece1;
+  --bg-hover: #ece2d3;
+
+  --border-subtle: #dfd3c0;
+  --border-strong: #8d7f6f;
+
+  --ink-primary: #1f1a17;
+  --ink-secondary: #534941;
+  --ink-muted: #665b52;
+
+  /* Primair accent: rijk terracotta (6.5:1 met #ffffff) */
+  --accent: #9e3b21;
+  --accent-hover: #832f19;
+  --accent-soft: #f9ebe6;
+  --accent-border: #dfb3a5;
+
+  /* Effort & voorraad tinten (allemaal >= 7:1 contrast) */
+  --effort-low-bg: #e8f2ea;
+  --effort-low-border: #b8d4be;
+  --effort-low-ink: #1f4d2b;
+
+  --effort-mid-bg: #fcf1d8;
+  --effort-mid-border: #e3c27e;
+  --effort-mid-ink: #6a4406;
+
+  --effort-high-bg: #fae9e4;
+  --effort-high-border: #e2b3a6;
+  --effort-high-ink: #7f2914;
+
+  --pantry-bg: #efeae0;
+  --pantry-ink: #4d433b;
+
+  /* Typografie */
+  --font-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, sans-serif;
+
+  /* Structuur */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 1px 2px rgba(31, 26, 23, 0.05),
+    0 6px 18px rgba(31, 26, 23, 0.04);
+  --shadow-card-hover: 0 4px 12px rgba(31, 26, 23, 0.08),
+    0 12px 26px rgba(31, 26, 23, 0.06);
+  --shadow-dialog: 0 20px 50px rgba(31, 26, 23, 0.24);
+
+  --container-max: 1120px;
+  --touch-min: 44px;
+}

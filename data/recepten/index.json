@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "recepten": [
+    {
+      "id": "sticky-korean-beef-noodles",
+      "bestand": "sticky-korean-beef-noodles.json",
+      "titel": "Sticky Korean Beef Noodles",
+      "categorie": "Pasta, Rijst & Noedels",
+      "effort": "Laag",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 20 minuten",
+      "extraKostenSchatting": 8.5
+    }
+  ]
+}
