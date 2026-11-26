@@ -245,7 +245,10 @@ export function RecipeDetailPage() {
     (addon) => !recommendedIdsSet.has(addon.id)
   );
 
-  // 1-tik wisselen tussen aanbevolen opties; bij al geselecteerde optie alleen die ene uitzetten
+  const isMultiSelectPairing = recipe.aanbevolenErbij?.selectie === 'meerdere';
+
+  // Bij selectie='meerdere' werkt elke chip als onafhankelijke toggle (tot MAX_ADDONS);
+  // bij selectie='een' (bijv. Hutspot met Gehaktballen OF Rookworst) blijft 1-tik wisselen actief.
   const selectRecommendedAddon = (addonId: string | null) => {
     const customIds = extraCustomAddons.map((a) => a.id);
     if (addonId === null) {
@@ -254,6 +257,14 @@ export function RecipeDetailPage() {
     }
     if (selectedAddonIds.includes(addonId)) {
       setAddonIdsInUrl(selectedAddonIds.filter((existing) => existing !== addonId));
+      return;
+    }
+    if (isMultiSelectPairing) {
+      if (selectedAddonIds.length < MAX_ADDONS) {
+        setAddonIdsInUrl([...selectedAddonIds, addonId]);
+      } else {
+        setAddonIdsInUrl([...selectedAddonIds.slice(1), addonId]);
+      }
       return;
     }
     // 1-tik wisselen als er 0 of 1 aanbevolen optie actief is (met behoud van evt. extra custom bijgerecht)

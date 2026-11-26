@@ -202,6 +202,8 @@ test('A4-printkaart past op 1 enkele A4-pagina onder @media print (alle recepten
     '/recept/hutspot?erbij=omas-gehaktballen',
     '/recept/hutspot?erbij=rookworst-met-stamppotjus',
     '/recept/boeren-aardappelschotel-met-spek?erbij=honing-mosterd-glaze',
+    '/recept/gebraden-varkenshaas?erbij=snelle-aardappel-roast,zoetzure-komkommersla',
+    '/recept/aussie-chicken-parmy?erbij=krokante-roast-potatoes,frisse-tuinsalade',
   ];
 
   await page.setViewportSize({ width: 794, height: 1123 });

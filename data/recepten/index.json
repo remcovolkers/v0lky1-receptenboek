@@ -67,15 +67,37 @@
       "extraKostenSchatting": 1.5
     },
     {
-      "id": "aardappel-roast-met-varkenshaas",
-      "bestand": "aardappel-roast-met-varkenshaas.json",
-      "titel": "Aardappel Roast met Varkenshaas en Komkommersla",
-      "categorie": "Stoof, Oven & Comfort",
-      "effort": "Gemiddeld",
+      "id": "gebraden-varkenshaas",
+      "bestand": "gebraden-varkenshaas.json",
+      "titel": "Gebraden Varkenshaas in Roomboter",
+      "categorie": "Vlees, Burgers & Streetfood",
+      "effort": "Laag",
       "rol": "hoofdgerecht",
       "basisPersonen": 2,
-      "bereidingstijd": "ca. 45 minuten",
-      "extraKostenSchatting": 11.5
+      "bereidingstijd": "ca. 25 minuten",
+      "extraKostenSchatting": 6.5
+    },
+    {
+      "id": "snelle-aardappel-roast",
+      "bestand": "snelle-aardappel-roast.json",
+      "titel": "Snelle Aardappel Roast uit de Oven",
+      "categorie": "Bijgerechten, Sauzen & Basis",
+      "effort": "Laag",
+      "rol": "bijgerecht",
+      "basisPersonen": 2,
+      "bereidingstijd": "ca. 40 minuten",
+      "extraKostenSchatting": 2.25
+    },
+    {
+      "id": "zoetzure-komkommersla",
+      "bestand": "zoetzure-komkommersla.json",
+      "titel": "Frisse Zoetzure Komkommersla met Dille",
+      "categorie": "Bijgerechten, Sauzen & Basis",
+      "effort": "Laag",
+      "rol": "bijgerecht",
+      "basisPersonen": 2,
+      "bereidingstijd": "ca. 10 minuten",
+      "extraKostenSchatting": 3.0
     },
     {
       "id": "eenpansgerecht-rookworst-rijst",
@@ -133,15 +155,37 @@
       "extraKostenSchatting": 13.5
     },
     {
-      "id": "aussie-chicken-parmy-roast-potatoes",
-      "bestand": "aussie-chicken-parmy-roast-potatoes.json",
-      "titel": "Aussie Pub Style Chicken Parmy met Roast Potatoes",
+      "id": "aussie-chicken-parmy",
+      "bestand": "aussie-chicken-parmy.json",
+      "titel": "Aussie Pub Style Chicken Parmy",
       "categorie": "Vlees, Burgers & Streetfood",
-      "effort": "Hoog",
+      "effort": "Gemiddeld",
       "rol": "hoofdgerecht",
       "basisPersonen": 3,
-      "bereidingstijd": "ca. 75 minuten",
-      "extraKostenSchatting": 18.5
+      "bereidingstijd": "ca. 45 minuten",
+      "extraKostenSchatting": 14.5
+    },
+    {
+      "id": "krokante-roast-potatoes",
+      "bestand": "krokante-roast-potatoes.json",
+      "titel": "Krokante Roast Potatoes (Voorgekookt & Opgeruwd)",
+      "categorie": "Bijgerechten, Sauzen & Basis",
+      "effort": "Gemiddeld",
+      "rol": "bijgerecht",
+      "basisPersonen": 3,
+      "bereidingstijd": "ca. 60 minuten",
+      "extraKostenSchatting": 2.5
+    },
+    {
+      "id": "frisse-tuinsalade",
+      "bestand": "frisse-tuinsalade.json",
+      "titel": "Frisse Tuinsalade met Mosterd-Vinaigrette",
+      "categorie": "Bijgerechten, Sauzen & Basis",
+      "effort": "Laag",
+      "rol": "bijgerecht",
+      "basisPersonen": 3,
+      "bereidingstijd": "ca. 10 minuten",
+      "extraKostenSchatting": 4.5
     },
     {
       "id": "gfc-crispy-fried-chicken",

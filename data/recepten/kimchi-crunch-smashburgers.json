@@ -4,6 +4,11 @@
   "categorie": "Vlees, Burgers & Streetfood",
   "effort": "Laag",
   "rol": "hoofdgerecht",
+  "aanbevolenErbij": {
+    "label": "Iets erbij naast de burgers?",
+    "selectie": "meerdere",
+    "receptIds": ["snelle-aardappel-roast", "frisse-tuinsalade"]
+  },
   "basisPersonen": 4,
   "bereidingstijd": "ca. 30 minuten",
   "extraKostenSchatting": 13.5,

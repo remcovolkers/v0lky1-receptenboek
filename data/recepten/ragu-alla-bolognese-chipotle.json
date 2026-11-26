@@ -4,6 +4,11 @@
   "categorie": "Pasta, Rijst & Noedels",
   "effort": "Hoog",
   "rol": "hoofdgerecht",
+  "aanbevolenErbij": {
+    "label": "Frisse salade erbij?",
+    "selectie": "een",
+    "receptIds": ["frisse-tuinsalade"]
+  },
   "basisPersonen": 8,
   "bereidingstijd": "ca. 2,5 uur (2 uur sudderen)",
   "extraKostenSchatting": 26.5,

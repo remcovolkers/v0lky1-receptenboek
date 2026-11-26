@@ -4,6 +4,11 @@
   "categorie": "Vlees, Burgers & Streetfood",
   "effort": "Hoog",
   "rol": "hoofdgerecht",
+  "aanbevolenErbij": {
+    "label": "Lekker bij de fried chicken",
+    "selectie": "meerdere",
+    "receptIds": ["krokante-roast-potatoes", "zoetzure-komkommersla"]
+  },
   "basisPersonen": 3,
   "bereidingstijd": "ca. 45 min (+ 2 uur marineren)",
   "extraKostenSchatting": 13.5,

@@ -1,0 +1,90 @@
+{
+  "id": "gebraden-varkenshaas",
+  "titel": "Gebraden Varkenshaas in Roomboter",
+  "categorie": "Vlees, Burgers & Streetfood",
+  "effort": "Laag",
+  "rol": "hoofdgerecht",
+  "aanbevolenErbij": {
+    "label": "Maak je bord compleet",
+    "selectie": "meerdere",
+    "receptIds": ["snelle-aardappel-roast", "zoetzure-komkommersla"]
+  },
+  "basisPersonen": 2,
+  "bereidingstijd": "ca. 25 minuten",
+  "extraKostenSchatting": 6.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 350,
+          "unit": "gram",
+          "name": "varkenshaas",
+          "note": "ca. 1 hele varkenshaas",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 40,
+          "unit": "gram",
+          "name": "roomboter",
+          "note": "flinke klont om te arroseren",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "olijfolie",
+          "note": "om aan te braden",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zout en versgemalen zwarte peper",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Ruime koekenpan, vleestang en lepel",
+    "Aluminiumfolie en snijplank",
+    "Vleesthermometer (optioneel)"
+  ],
+  "miseEnPlace": [
+    "Haal de varkenshaas ruim op tijd uit de koelkast en dep goed droog met keukenpapier.",
+    "Snijd eventuele losse vliesjes weg en leg een vel aluminiumfolie klaar om te rusten."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Aanbraden en arroseren",
+      "tekst": "Bestrooi de drooggedepte varkenshaas vlak voor het bakken royaal met zout en peper. Verhit de roomboter met een scheutje olijfolie op middelhoog vuur, schroei het vlees in 3 tot 4 minuten rondom goudbruin en lepel de hete boter er steeds overheen."
+    },
+    {
+      "stap": 2,
+      "titel": "Rustig doorgaren",
+      "tekst": "Zet het vuur lager en gaar de varkenshaas nog 10 tot 12 minuten rustig door (af en toe keren en bedruipen) tot hij nét rosé is (60–63°C kerntemperatuur)."
+    },
+    {
+      "stap": 3,
+      "titel": "Rusten en aansnijden",
+      "tekst": "Wikkel de varkenshaas losjes in aluminiumfolie en laat 5 tot 8 minuten rusten zodat de sappen zich verdelen. Snijd in mooie plakken en lepel wat van de warme bakboter erover."
+    }
+  ]
+}

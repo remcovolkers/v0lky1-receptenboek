@@ -8,8 +8,9 @@
   "bereidingstijd": "ca. 25 minuten",
   "extraKostenSchatting": 7.5,
   "aanbevolenErbij": {
-    "label": "Ook beenham uit de oven erbij?",
-    "receptIds": ["honing-mosterd-glaze"]
+    "label": "Iets erbij serveren?",
+    "selectie": "meerdere",
+    "receptIds": ["honing-mosterd-glaze", "zoetzure-komkommersla"]
   },
   "boodschappen": [
     {

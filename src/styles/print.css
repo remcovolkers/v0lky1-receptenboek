@@ -345,6 +345,51 @@
     font-size: 8.2pt;
   }
 
+  .print-card--triple {
+    font-size: 7.7pt;
+    line-height: 1.22;
+  }
+
+  .print-card--triple .print-card-header {
+    padding-bottom: 5px;
+    margin-bottom: 7px;
+  }
+
+  .print-card--triple .print-card-title {
+    font-size: 13pt;
+    margin-bottom: 3px;
+  }
+
+  .print-card--triple .print-card-section {
+    margin-bottom: 6px;
+  }
+
+  .print-card--triple .print-card-section h3 {
+    font-size: 8.8pt;
+    margin-bottom: 4px;
+  }
+
+  .print-card--triple .print-grocery-group,
+  .print-card--triple .print-component-block {
+    margin-bottom: 4px;
+  }
+
+  .print-card--triple .print-list,
+  .print-card--triple .print-bullet-list,
+  .print-card--triple .print-steps {
+    font-size: 7.5pt;
+    gap: 2px;
+  }
+
+  .print-card--triple .print-steps {
+    gap: 3.5px;
+  }
+
+  .print-card--triple .print-card-footer {
+    margin-top: 6px;
+    padding-top: 4px;
+  }
+
   .print-card-grid {
     grid-template-columns: 37% 1fr !important;
     gap: 16px !important;

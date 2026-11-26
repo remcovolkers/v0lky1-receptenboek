@@ -113,6 +113,17 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   await settleAndCapture(page, path.join(outDir, '03b-pantry-recipe-filter.png'));
   await page.keyboard.press('Escape');
 
+  // 3c. 3-componenten maaltijd: Gebraden Varkenshaas + Snelle Aardappel Roast + Komkommersla
+  await page.goto(
+    '/recept/gebraden-varkenshaas?erbij=snelle-aardappel-roast,zoetzure-komkommersla',
+    { waitUntil: 'domcontentloaded' }
+  );
+  await page.locator('h1').first().waitFor({ state: 'visible' });
+  await settleAndCapture(page, path.join(outDir, '03c-varkenshaas-triple.png'));
+
+  await page.goto('/recept/hutspot?erbij=omas-gehaktballen', { waitUntil: 'domcontentloaded' });
+  await page.locator('h1').first().waitFor({ state: 'visible' });
+
   // 4. "+ Ander recept" kiezer drawer geopend
   await page.getByRole('button', { name: /ander recept/i }).click();
   await page.getByRole('dialog', { name: /recept erbij combineren/i }).waitFor({ state: 'visible' });

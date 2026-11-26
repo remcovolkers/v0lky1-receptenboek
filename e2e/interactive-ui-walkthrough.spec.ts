@@ -361,6 +361,30 @@ test('gerecht samenstellen: Hutspot + Gehaktballen -> wisselen naar Rookworst ->
   await page.getByRole('link', { name: /combineer met klassieke smeuïge hutspot/i }).click();
   await expect(page).toHaveURL(/\/recept\/hutspot\?erbij=omas-gehaktballen/);
 
+  // 7. Multi-select chips (3 componenten): Gebraden Varkenshaas + Snelle Aardappel Roast + Komkommersla
+  await page.goto('/recept/gebraden-varkenshaas', { waitUntil: 'domcontentloaded' });
+  const roastChip = page.getByRole('button', { name: /\+ snelle aardappel roast/i });
+  const komkommerChip = page.getByRole('button', { name: /\+ frisse zoetzure komkommersla/i });
+  await roastChip.click();
+  await komkommerChip.click();
+  await expect(roastChip).toHaveAttribute('aria-pressed', 'true');
+  await expect(komkommerChip).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(
+    /erbij=snelle-aardappel-roast(%2C|,)zoetzure-komkommersla/
+  );
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    'Gebraden Varkenshaas in Roomboter + Snelle Aardappel Roast uit de Oven + Frisse Zoetzure Komkommersla'
+  );
+
+  // Komkommersla als los recept toont "Lekker bij" meerdere andere hoofdgerechten
+  await page.goto('/recept/zoetzure-komkommersla', { waitUntil: 'domcontentloaded' });
+  await expect(
+    page.getByRole('link', { name: /combineer met gebraden varkenshaas/i })
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: /combineer met stoofvlees/i })
+  ).toBeVisible();
+
   expect(errors.pageErrors).toEqual([]);
   expect(errors.consoleErrors).toEqual([]);
 });

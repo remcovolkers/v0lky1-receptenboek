@@ -1,0 +1,66 @@
+{
+  "id": "krokante-roast-potatoes",
+  "titel": "Krokante Roast Potatoes (Voorgekookt & Opgeruwd)",
+  "categorie": "Bijgerechten, Sauzen & Basis",
+  "effort": "Gemiddeld",
+  "rol": "bijgerecht",
+  "basisPersonen": 3,
+  "bereidingstijd": "ca. 60 minuten",
+  "extraKostenSchatting": 2.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 900,
+          "unit": "gram",
+          "name": "kruimige aardappels",
+          "note": "bijv. Agria, geschild in flinke stukken",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zonnebloemolie om te bakken en roosteren",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zout en versgemalen zwarte peper",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote kookpan met deksel en vergiet",
+    "Ruime bakplaat"
+  ],
+  "miseEnPlace": [
+    "Verwarm de oven voor op 220°C.",
+    "Schil de kruimige aardappels en snijd ze in gelijke flinke stukken (4 tot 5 cm)."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Voorkoken en opruwen",
+      "tekst": "Kook de aardappels in ruim gezouten water 8 tot 10 minuten voor tot de randen net zacht zijn. Giet af, laat kort droogstomen en schud met deksel flink op in de droge pan zodat de buitenkant kruimelig wordt voor extra crunch."
+    },
+    {
+      "stap": 2,
+      "titel": "Krokant roosteren",
+      "tekst": "Schep de opgeruwde aardappels op de bakplaat door een royale laag zonnebloemolie met zout en rooster ze in 45 tot 50 minuten goudbruin en knapperig; keer halverwege om."
+    }
+  ]
+}

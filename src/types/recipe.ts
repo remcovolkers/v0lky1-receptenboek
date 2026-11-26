@@ -60,6 +60,8 @@ export type RecipeRole = (typeof RECIPE_ROLES)[number];
 export interface RecipePairingConfig {
   label?: string;
   receptIds: string[];
+  /** 'een' (standaard, 1-tik wisselen tussen opties) vs. 'meerdere' (chips onafhankelijk aan/uitzetten tot MAX_ADDONS). */
+  selectie?: 'een' | 'meerdere';
 }
 
 export interface Recipe {

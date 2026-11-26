@@ -158,4 +158,27 @@ describe('composeMeal & receptkoppelingen', () => {
       'omas-gehaktballen::1',
     ]);
   });
+
+  it('combineert 3 losse componenten (Varkenshaas + Aardappel Roast + Komkommersla) en toont herbruikbare omgekeerde koppelingen', () => {
+    const varkenshaas = getRecipeById('gebraden-varkenshaas')!;
+    const aardappelRoast = getRecipeById('snelle-aardappel-roast')!;
+    const komkommersla = getRecipeById('zoetzure-komkommersla')!;
+
+    expect(varkenshaas.aanbevolenErbij?.selectie).toBe('meerdere');
+
+    const meal = composeMeal(varkenshaas, [aardappelRoast, komkommersla], 2, false);
+    expect(meal.isComposed).toBe(true);
+    expect(meal.addons).toHaveLength(2);
+    expect(meal.stepSections).toHaveLength(3);
+    expect(meal.extraKostenSchatting).toBeCloseTo(11.75, 2);
+
+    // Komkommersla is automatisch als "Lekker bij" gekoppeld aan meerdere hoofdgerechten
+    const reverseForKomkommer = getReversePairingsFor('zoetzure-komkommersla').map(
+      (r) => r.id
+    );
+    expect(reverseForKomkommer).toContain('gebraden-varkenshaas');
+    expect(reverseForKomkommer).toContain('stoofvlees-met-bokbier');
+    expect(reverseForKomkommer).toContain('gfc-crispy-fried-chicken');
+    expect(reverseForKomkommer).toContain('boeren-aardappelschotel-met-spek');
+  });
 });

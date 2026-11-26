@@ -1,0 +1,90 @@
+{
+  "id": "zoetzure-komkommersla",
+  "titel": "Frisse Zoetzure Komkommersla met Dille",
+  "categorie": "Bijgerechten, Sauzen & Basis",
+  "effort": "Laag",
+  "rol": "bijgerecht",
+  "basisPersonen": 2,
+  "bereidingstijd": "ca. 10 minuten",
+  "extraKostenSchatting": 3.0,
+  "boodschappen": [
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "komkommer",
+          "note": "ongeschild, in dunne plakjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 0.5,
+          "unit": "stuks",
+          "name": "rode ui",
+          "note": "in flinterdunne halve ringen",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "verse dille",
+          "note": "fijngehakt",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 3,
+          "unit": "el",
+          "name": "witte natuurazijn",
+          "note": "of appelciderazijn",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "suiker of honing",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zout en versgemalen zwarte peper",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Mandoline of kaasschaaf",
+    "Kom, snijplank en mes"
+  ],
+  "miseEnPlace": [
+    "Schaaf de ongeschilde komkommer in dunne plakjes en snijd de rode ui in flinterdunne halve ringen.",
+    "Hak de verse dille fijn."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Zoetzure dressing roeren",
+      "tekst": "Roer in een kom de azijn, suiker (of honing), verse dille, zout en zwarte peper door elkaar tot de suiker volledig is opgelost."
+    },
+    {
+      "stap": 2,
+      "titel": "Kort laten marineren",
+      "tekst": "Schep de komkommerplakjes en rode ui luchtig door de dressing en zet tot serveren koud in de koelkast zodat de smaken lekker intrekken."
+    }
+  ]
+}

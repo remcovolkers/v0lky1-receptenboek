@@ -1,0 +1,101 @@
+{
+  "id": "frisse-tuinsalade",
+  "titel": "Frisse Tuinsalade met Mosterd-Vinaigrette",
+  "categorie": "Bijgerechten, Sauzen & Basis",
+  "effort": "Laag",
+  "rol": "bijgerecht",
+  "basisPersonen": 3,
+  "bereidingstijd": "ca. 10 minuten",
+  "extraKostenSchatting": 4.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "kropsla of ijsbergsla",
+          "note": "gewassen en gescheurd",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 0.5,
+          "unit": "stuks",
+          "name": "komkommer",
+          "note": "in halve plakjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 3,
+          "unit": "stuks",
+          "name": "tomaten",
+          "note": "in partjes",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 0.5,
+          "unit": "stuks",
+          "name": "rode ui",
+          "note": "in dunne ringen",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 3,
+          "unit": "el",
+          "name": "olijfolie",
+          "note": "voor de vinaigrette",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "witte wijnazijn",
+          "note": "of citroensap",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "mosterd",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zout en versgemalen zwarte peper",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Saladeschaal en klein kommetje",
+    "Snijplank en mes"
+  ],
+  "miseEnPlace": [
+    "Was en scheur de sla; snijd de komkommer in halve plakjes, tomaten in partjes en rode ui in dunne ringen.",
+    "Klop in een kommetje olijfolie, witte wijnazijn, mosterd, peper en zout tot een gladde vinaigrette."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Aanmaken en direct serveren",
+      "tekst": "Hussel vlak voor het serveren de sla, komkommer, tomaat en rode ui luchtig door de mosterd-vinaigrette zodat alles knapperig blijft."
+    }
+  ]
+}

@@ -312,6 +312,16 @@ if (!fs.existsSync(RECIPES_DIR)) {
     ) {
       fail(fileName, 'Veld "aanbevolenErbij.label" mag niet leeg zijn.');
     }
+    if (
+      pairing.selectie !== undefined &&
+      pairing.selectie !== 'een' &&
+      pairing.selectie !== 'meerdere'
+    ) {
+      fail(
+        fileName,
+        `Ongeldige aanbevolenErbij.selectie "${pairing.selectie}". Gebruik "een" of "meerdere".`
+      );
+    }
     if (!Array.isArray(pairing.receptIds) || pairing.receptIds.length === 0) {
       fail(fileName, 'Veld "aanbevolenErbij.receptIds" moet minimaal 1 recept-id bevatten.');
       continue;

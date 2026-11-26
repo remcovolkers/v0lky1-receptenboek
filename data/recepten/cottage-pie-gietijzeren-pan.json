@@ -4,6 +4,11 @@
   "categorie": "Stoof, Oven & Comfort",
   "effort": "Gemiddeld",
   "rol": "hoofdgerecht",
+  "aanbevolenErbij": {
+    "label": "Frisse tegenhanger erbij?",
+    "selectie": "een",
+    "receptIds": ["frisse-tuinsalade", "zoetzure-komkommersla"]
+  },
   "basisPersonen": 4,
   "bereidingstijd": "ca. 60 minuten",
   "extraKostenSchatting": 17.5,

@@ -1,0 +1,160 @@
+{
+  "id": "aussie-chicken-parmy",
+  "titel": "Aussie Pub Style Chicken Parmy",
+  "categorie": "Vlees, Burgers & Streetfood",
+  "effort": "Gemiddeld",
+  "rol": "hoofdgerecht",
+  "aanbevolenErbij": {
+    "label": "Pub-stijl erbij serveren?",
+    "selectie": "meerdere",
+    "receptIds": ["krokante-roast-potatoes", "frisse-tuinsalade"]
+  },
+  "basisPersonen": 3,
+  "bereidingstijd": "ca. 45 minuten",
+  "extraKostenSchatting": 14.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 3,
+          "unit": "stuks",
+          "name": "flinke kipfilets",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 3,
+          "unit": "stuks",
+          "name": "plakken beenham of achterham",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 3,
+          "unit": null,
+          "name": "teentjes knoflook",
+          "note": "fijngehakt, voor de Napoli-saus",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "stuks",
+          "name": "bosje verse basilicum",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 225,
+          "unit": "gram",
+          "name": "geraspte mozzarella",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 3,
+          "unit": "stuks",
+          "name": "eieren",
+          "note": "losgeklopt om te paneren",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 400,
+          "unit": "gram",
+          "name": "tomatenblokjes of passata",
+          "note": "voor de Napoli-saus",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 100,
+          "unit": "gram",
+          "name": "panko",
+          "note": "Japanse broodkruimels",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "olijfolie",
+          "note": "voor de Napoli-saus",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Bloem om te paneren",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zonnebloemolie om te bakken",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zout en versgemalen zwarte peper",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote koekenpan, steelpan en ovenrooster met bakpapier",
+    "Vleeshamer (of zware pan) en diepe borden",
+    "Snijplank en koksmes"
+  ],
+  "miseEnPlace": [
+    "Verwarm de oven voor op 220°C.",
+    "Hak de knoflook fijn en zet het paneerstation klaar: bloem met peper en zout, losgeklopte eieren en panko.",
+    "Sla de kipfilets onder folie gelijkmatig plat tot een dikte van 1,5 tot 2 cm."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Napoli-saus koken",
+      "tekst": "Fruit de knoflook kort in olijfolie op middellaag vuur zonder te bruinen. Giet de tomatenblokjes of passata erbij, kook in 10 minuten dik in, scheur de basilicum erdoor en breng op smaak."
+    },
+    {
+      "stap": 2,
+      "titel": "Kip paneren en krokant bakken",
+      "tekst": "Haal de kipfilets door bloem, losgeklopt ei en druk stevig in de panko. Bak in een royale laag zonnebloemolie in 3 tot 4 minuten per kant goudbruin en laat kort uitlekken."
+    },
+    {
+      "stap": 3,
+      "titel": "Opbouwen en gratineren",
+      "tekst": "Leg de gepaneerde kip op een met bakpapier bekleed ovenrooster. Beleg met Napoli-saus, ham en geraspte mozzarella en gratineer 5 tot 10 minuten tot de kaas bubbelt en goudbruin kleurt."
+    }
+  ]
+}

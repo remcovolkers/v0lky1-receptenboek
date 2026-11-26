@@ -18,9 +18,13 @@ export function PrintCard({
   );
   const isScaled = personen !== meal.primary.basisPersonen;
 
+  const isTripleComposed = meal.addons.length >= 2;
+
   return (
     <article
-      className={`print-card${meal.isComposed ? ' print-card--composed' : ''}`}
+      className={`print-card${meal.isComposed ? ' print-card--composed' : ''}${
+        isTripleComposed ? ' print-card--triple' : ''
+      }`}
       aria-label={`A4 printkaart voor ${meal.titel}`}
     >
       <header className="print-card-header">

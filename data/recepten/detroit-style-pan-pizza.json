@@ -4,6 +4,11 @@
   "categorie": "Vlees, Burgers & Streetfood",
   "effort": "Hoog",
   "rol": "hoofdgerecht",
+  "aanbevolenErbij": {
+    "label": "Frisse salade erbij?",
+    "selectie": "een",
+    "receptIds": ["frisse-tuinsalade"]
+  },
   "basisPersonen": 2,
   "bereidingstijd": "ca. 35 min (+ rijzen)",
   "extraKostenSchatting": 8.5,

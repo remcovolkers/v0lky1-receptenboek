@@ -1,0 +1,82 @@
+{
+  "id": "snelle-aardappel-roast",
+  "titel": "Snelle Aardappel Roast uit de Oven",
+  "categorie": "Bijgerechten, Sauzen & Basis",
+  "effort": "Laag",
+  "rol": "bijgerecht",
+  "basisPersonen": 2,
+  "bereidingstijd": "ca. 40 minuten",
+  "extraKostenSchatting": 2.25,
+  "boodschappen": [
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 500,
+          "unit": "gram",
+          "name": "voorgekookte aardappelpartjes",
+          "note": "uit het koelvak",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "bloem of maïzena",
+          "note": "voor extra krokant korstje",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 3,
+          "unit": "el",
+          "name": "olijfolie",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zout en versgemalen zwarte peper",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Knoflookpoeder of rozemarijn (optioneel)",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Oven + grote bakplaat met bakpapier",
+    "Grote mengkom en keukenpapier"
+  ],
+  "miseEnPlace": [
+    "Verwarm de oven voor op 200°C en bekleed een bakplaat met bakpapier.",
+    "Dep de voorgekookte aardappelpartjes goed droog met keukenpapier."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Coaten voor extra crunch",
+      "tekst": "Schep de droge aardappelpartjes in de mengkom om met de bloem (of maïzena) tot elk partje een dun laagje heeft. Meng daarna met de olijfolie, zout, zwarte peper en optioneel knoflookpoeder of rozemarijn."
+    },
+    {
+      "stap": 2,
+      "titel": "Krokant roosteren",
+      "tekst": "Verdeel de aardappels ruim over de bakplaat (niet op elkaar) en rooster 30 tot 40 minuten goudbruin en krokant; schep halverwege een keer om."
+    }
+  ]
+}

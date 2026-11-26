@@ -433,13 +433,21 @@ export function HomePage() {
 
               let pairingHint: string | null = null;
               if (recommendedAddons.length > 0) {
+                const joiner =
+                  recipe.aanbevolenErbij?.selectie === 'meerdere' ? ' & ' : ' of ';
                 pairingHint = `Combineer met ${recommendedAddons
                   .map((a) => getShortRecipeTitle(a.titel))
-                  .join(' of ')}`;
+                  .join(joiner)}`;
               } else if (reversePairings.length > 0) {
-                pairingHint = `Erbij · lekker bij ${reversePairings
+                const previewTitles = reversePairings
+                  .slice(0, 2)
                   .map((p) => getShortRecipeTitle(p.titel))
-                  .join(', ')}`;
+                  .join(', ');
+                const extraCount = reversePairings.length - 2;
+                pairingHint =
+                  extraCount > 0
+                    ? `Erbij · lekker bij ${previewTitles} (+${extraCount} andere)`
+                    : `Erbij · lekker bij ${previewTitles}`;
               } else if (role !== 'hoofdgerecht') {
                 pairingHint = 'Bijgerecht / basis';
               }
