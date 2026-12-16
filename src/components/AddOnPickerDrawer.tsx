@@ -5,8 +5,10 @@ import { getAllRecipes, getRecipeRole } from '../data/recipes';
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 import { Recipe } from '../types/recipe';
 import { MAX_ADDONS } from '../utils/compose';
-import { calculateDynamicMealCost } from '../utils/pantry';
-import { formatEuro } from '../utils/scaling';
+import {
+  formatOverviewCostDisplay,
+  getRecipeOverviewMetrics,
+} from '../utils/variants';
 
 interface AddOnPickerDrawerProps {
   isOpen: boolean;
@@ -188,8 +190,8 @@ export function AddOnPickerDrawer({
                 const disabled = !isSelected && atLimit;
                 const role = getRecipeRole(candidate);
                 const isRecommended = recommendedSet.has(candidate.id);
-                const pantrySummary = calculateDynamicMealCost(
-                  [candidate],
+                const candidateMetrics = getRecipeOverviewMetrics(
+                  candidate,
                   catalog,
                   activePantryIds
                 );
@@ -216,10 +218,11 @@ export function AddOnPickerDrawer({
                             : role !== 'hoofdgerecht'
                             ? 'Erbij · '
                             : ''}
-                          {candidate.bereidingstijd} ·{' '}
-                          {pantrySummary.toBuyCount === 0
-                            ? '€ 0,00 (alles in huis)'
-                            : `~${formatEuro(pantrySummary.estimatedCost)} extra`}
+                          {candidateMetrics.hasVariants
+                            ? `${candidateMetrics.variantCount} versies · `
+                            : ''}
+                          {candidateMetrics.timeDisplay} ·{' '}
+                          {formatOverviewCostDisplay(candidateMetrics)}
                         </span>
                       </span>
                       <span className="picker-item-badge" aria-hidden="true">

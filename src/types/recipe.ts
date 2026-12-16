@@ -64,6 +64,35 @@ export interface RecipePairingConfig {
   selectie?: 'een' | 'meerdere';
 }
 
+export interface RecipeVariant {
+  /** Stabiele lowercase kebab-case slug voor URL (?variant=...), bijv. "classic" of "smoky-bbq". */
+  id: string;
+  /** Korte naam op de versie-chip, bijv. "Classic American". */
+  label: string;
+  /** Optionele korte 1-regelige smaak-omschrijving direct onder de chips. */
+  omschrijving?: string;
+  /** Optionele alternatieve volledige titel; anders "<hoofdtitel> (<label>)". */
+  titel?: string;
+  effort: EffortLevel;
+  bereidingstijd: string;
+  extraKostenSchatting: number;
+  boodschappen: GroceryGroup[];
+  keukengerei: string[];
+  miseEnPlace: string[];
+  bereidingswijze: PreparationStep[];
+}
+
+export interface RecipeVariantsConfig {
+  /** Optionele koptekst boven de versie-kiezer (standaard "Kies jouw uitvoering"). */
+  label?: string;
+  /** Korte naam voor de standaardversie (de hoofdvelden van het recept), bijv. "Budget". */
+  basisLabel: string;
+  /** Optionele 1-regelige omschrijving voor de standaardversie. */
+  basisOmschrijving?: string;
+  /** Aanvullende varianten naast de standaardversie (minimaal 1). */
+  opties: RecipeVariant[];
+}
+
 export interface Recipe {
   id: string;
   titel: string;
@@ -71,6 +100,7 @@ export interface Recipe {
   effort: EffortLevel;
   rol?: RecipeRole;
   aanbevolenErbij?: RecipePairingConfig;
+  varianten?: RecipeVariantsConfig;
   basisPersonen: number;
   bereidingstijd: string;
   extraKostenSchatting: number;

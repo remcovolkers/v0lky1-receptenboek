@@ -428,6 +428,17 @@
       "basisPersonen": 2,
       "bereidingstijd": "ca. 5 minuten",
       "extraKostenSchatting": 9.0
+    },
+    {
+      "id": "sloppy-joes",
+      "bestand": "sloppy-joes.json",
+      "titel": "Sloppy Joes",
+      "categorie": "Vlees, Burgers & Streetfood",
+      "effort": "Laag",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "ca. 20 minuten",
+      "extraKostenSchatting": 8.85
     }
   ]
 }

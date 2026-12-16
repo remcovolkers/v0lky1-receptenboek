@@ -8,6 +8,7 @@ import {
   RotateCcw,
   Search,
   ShoppingBag,
+  SlidersHorizontal,
   Users,
   X,
 } from 'lucide-react';
@@ -27,36 +28,22 @@ import {
   RecipeCategory,
 } from '../types/recipe';
 import { getShortRecipeTitle } from '../utils/compose';
-import { calculateDynamicMealCost, RecipePantrySummary } from '../utils/pantry';
-import { formatEuro } from '../utils/scaling';
+import {
+  formatOverviewCostDisplay,
+  getRecipeOverviewMetrics,
+  matchRecipeSearchWithVariant,
+  RecipeOverviewMetrics,
+  ResolvedRecipeVariant,
+} from '../utils/variants';
 
 type RoleFilter = 'Alle' | 'hoofdgerecht' | 'erbij' | 'vastgezet';
 type SortMode = 'standaard' | 'minste';
 
-function matchesSearch(recipe: Recipe, query: string): boolean {
-  const normalized = query.trim().toLowerCase();
-  if (!normalized) return true;
-
-  const linkedNames = [
+function getRecipeLinkedNames(recipe: Recipe): string[] {
+  return [
     ...getRecommendedAddons(recipe).map((r) => r.titel),
     ...getReversePairingsFor(recipe.id).map((r) => r.titel),
   ];
-
-  const searchableText = [
-    recipe.titel,
-    recipe.categorie,
-    recipe.effort,
-    ...linkedNames,
-    ...recipe.boodschappen.flatMap((g) =>
-      g.items.flatMap((i) => [i.name, i.note ?? ''])
-    ),
-  ]
-    .join(' ')
-    .toLowerCase();
-
-  // Ondersteun meerdere zoekwoorden zoals "hutspot gehaktbal"
-  const tokens = normalized.split(/\s+/).filter(Boolean);
-  return tokens.every((token) => searchableText.includes(token));
 }
 
 function parseCategory(raw: string | null): RecipeCategory | 'Alle' {
@@ -139,16 +126,34 @@ export function HomePage() {
     setSearchParams(next, { replace: true });
   };
 
-  const recipeSummaries = useMemo(() => {
-    const map = new Map<string, RecipePantrySummary>();
+  const recipeMetricsMap = useMemo(() => {
+    const map = new Map<string, RecipeOverviewMetrics>();
     for (const recipe of allRecipes) {
       map.set(
         recipe.id,
-        calculateDynamicMealCost([recipe], catalog, activePantryIds)
+        getRecipeOverviewMetrics(recipe, catalog, activePantryIds)
       );
     }
     return map;
   }, [allRecipes, catalog, activePantryIds]);
+
+  const searchVariantMatchMap = useMemo(() => {
+    const map = new Map<
+      string,
+      { matched: boolean; matchedVariant: ResolvedRecipeVariant | null }
+    >();
+    for (const recipe of allRecipes) {
+      map.set(
+        recipe.id,
+        matchRecipeSearchWithVariant(
+          recipe,
+          searchQuery,
+          getRecipeLinkedNames(recipe)
+        )
+      );
+    }
+    return map;
+  }, [allRecipes, searchQuery]);
 
   const categoryCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -191,10 +196,14 @@ export function HomePage() {
       if (selectedCategory !== 'Alle' && recipe.categorie !== selectedCategory) {
         return false;
       }
-      if (selectedEffort !== 'Alle' && recipe.effort !== selectedEffort) {
+      const metrics = recipeMetricsMap.get(recipe.id);
+      if (
+        selectedEffort !== 'Alle' &&
+        !(metrics?.allEfforts.has(selectedEffort) ?? recipe.effort === selectedEffort)
+      ) {
         return false;
       }
-      return matchesSearch(recipe, searchQuery);
+      return searchVariantMatchMap.get(recipe.id)?.matched ?? true;
     });
 
     // Gepinde recepten blijven ALTIJD bovenaan staan (zowel bij Standaard als bij Minste te halen)
@@ -204,8 +213,8 @@ export function HomePage() {
       if (aPinned !== bPinned) return aPinned ? -1 : 1;
 
       if (sortMode === 'minste') {
-        const sumA = recipeSummaries.get(a.id);
-        const sumB = recipeSummaries.get(b.id);
+        const sumA = recipeMetricsMap.get(a.id)?.bestSummary;
+        const sumB = recipeMetricsMap.get(b.id)?.bestSummary;
         const diffBuy = (sumA?.toBuyCount ?? 99) - (sumB?.toBuyCount ?? 99);
         if (diffBuy !== 0) return diffBuy;
         const diffCost = (sumA?.estimatedCost ?? 99) - (sumB?.estimatedCost ?? 99);
@@ -222,12 +231,12 @@ export function HomePage() {
     });
   }, [
     allRecipes,
-    searchQuery,
     selectedCategory,
     selectedEffort,
     selectedRole,
     sortMode,
-    recipeSummaries,
+    recipeMetricsMap,
+    searchVariantMatchMap,
     pinnedIdSet,
     pinnedOrderMap,
   ]);
@@ -451,7 +460,9 @@ export function HomePage() {
         <section aria-label="Receptenoverzicht">
           <div className="recipe-grid">
             {filteredRecipes.map((recipe) => {
-              const summary = recipeSummaries.get(recipe.id)!;
+              const metrics = recipeMetricsMap.get(recipe.id)!;
+              const matchedVariant =
+                searchVariantMatchMap.get(recipe.id)?.matchedVariant ?? null;
               const role = getRecipeRole(recipe);
               const recommendedAddons = getRecommendedAddons(recipe);
               const reversePairings = getReversePairingsFor(recipe.id);
@@ -476,6 +487,18 @@ export function HomePage() {
               } else if (role !== 'hoofdgerecht') {
                 pairingHint = 'Bijgerecht / basis';
               }
+
+              const variantHint = metrics.hasVariants
+                ? matchedVariant
+                  ? `${metrics.variantCount} versies · match in ${matchedVariant.label}`
+                  : `${metrics.variantCount} versies · start op ${metrics.variantLabels[0]}`
+                : null;
+
+              const detailTarget = matchedVariant
+                ? `/recept/${recipe.id}?variant=${encodeURIComponent(
+                    matchedVariant.id
+                  )}`
+                : `/recept/${recipe.id}`;
 
               const isPinned = pinnedIdSet.has(recipe.id);
 
@@ -504,7 +527,7 @@ export function HomePage() {
                   </button>
 
                   <Link
-                    to={`/recept/${recipe.id}`}
+                    to={detailTarget}
                     state={{ fromSearch: currentSearch }}
                     className="recipe-card-link"
                   >
@@ -514,11 +537,21 @@ export function HomePage() {
                         {isPinned && (
                           <span className="pin-status-pill">Vastgezet</span>
                         )}
-                        <EffortBadge effort={recipe.effort} />
+                        <EffortBadge
+                          effort={metrics.minEffort}
+                          maxEffort={metrics.maxEffort}
+                        />
                       </div>
                     </div>
 
                     <h2 className="recipe-card-title">{recipe.titel}</h2>
+
+                    {variantHint && (
+                      <div className="card-pairing-hint card-variant-hint">
+                        <SlidersHorizontal size={14} aria-hidden="true" />
+                        <span>{variantHint}</span>
+                      </div>
+                    )}
 
                     {pairingHint && (
                       <div className="card-pairing-hint">
@@ -530,19 +563,15 @@ export function HomePage() {
                     <div className="recipe-card-meta">
                       <span className="meta-item">
                         <Clock size={16} aria-hidden="true" />
-                        <span>{recipe.bereidingstijd}</span>
+                        <span>{metrics.timeDisplay}</span>
                       </span>
                       <span
                         className={`meta-item${
-                          summary.toBuyCount === 0 ? ' meta-item--free' : ''
+                          metrics.anyAllInStock ? ' meta-item--free' : ''
                         }`}
                       >
                         <ShoppingBag size={16} aria-hidden="true" />
-                        <span>
-                          {summary.toBuyCount === 0
-                            ? '€ 0,00 (alles in huis)'
-                            : `~${formatEuro(summary.estimatedCost)} extra`}
-                        </span>
+                        <span>{formatOverviewCostDisplay(metrics)}</span>
                       </span>
                       <span className="meta-item">
                         <Users size={16} aria-hidden="true" />
@@ -551,13 +580,27 @@ export function HomePage() {
                     </div>
 
                     <div className="recipe-card-footer">
-                      {summary.toBuyCount === 0 ? (
+                      {metrics.allInStock ? (
                         <span className="card-all-in-stock">
-                          Alles in huis · {summary.totalCount} ingr.
+                          Alles in huis · {metrics.minTotalCount} ingr.
                         </span>
+                      ) : metrics.hasVariants ? (
+                        metrics.anyAllInStock ? (
+                          <span className="card-all-in-stock">
+                            Vanaf 0 te halen · {metrics.variantCount} versies
+                          </span>
+                        ) : (
+                          <span>
+                            {metrics.minToBuyCount === metrics.maxToBuyCount
+                              ? `${metrics.minToBuyCount} te halen`
+                              : `${metrics.minToBuyCount}–${metrics.maxToBuyCount} te halen`}{' '}
+                            · {metrics.variantCount} versies
+                          </span>
+                        )
                       ) : (
                         <span>
-                          {summary.toBuyCount} te halen · {summary.totalCount} totaal
+                          {metrics.bestSummary.toBuyCount} te halen ·{' '}
+                          {metrics.bestSummary.totalCount} totaal
                         </span>
                       )}
                       <span className="recipe-card-cta">

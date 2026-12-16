@@ -55,6 +55,127 @@ function readJson(filePath, label) {
   }
 }
 
+function validateRecipeBody(scopeLabel, body) {
+  // Boodschappen
+  if (!Array.isArray(body.boodschappen) || body.boodschappen.length === 0) {
+    fail(scopeLabel, 'Veld "boodschappen" moet minimaal 1 supermarktafdeling bevatten.');
+  } else {
+    const seenSections = new Set();
+    for (const group of body.boodschappen) {
+      if (!VALID_SECTIONS.has(group?.afdeling)) {
+        fail(
+          scopeLabel,
+          `Ongeldige supermarktafdeling "${group?.afdeling}". Gebruik een van de 7 vaste afdelingen.`
+        );
+      } else if (seenSections.has(group.afdeling)) {
+        fail(scopeLabel, `Dubbele supermarktafdeling "${group.afdeling}".`);
+      } else {
+        seenSections.add(group.afdeling);
+      }
+
+      if (!Array.isArray(group?.items) || group.items.length === 0) {
+        fail(scopeLabel, `Afdeling "${group?.afdeling}" mag niet leeg zijn (laat lege afdelingen weg).`);
+        continue;
+      }
+
+      for (const item of group.items) {
+        if (typeof item?.name !== 'string' || item.name.trim().length === 0) {
+          fail(scopeLabel, `Ingrediënt zonder naam in afdeling "${group.afdeling}".`);
+        }
+        if (typeof item?.scalable !== 'boolean') {
+          fail(scopeLabel, `Veld "scalable" moet boolean zijn voor "${item?.name}".`);
+        }
+        if (typeof item?.inVoorraad !== 'boolean') {
+          fail(scopeLabel, `Veld "inVoorraad" moet boolean zijn voor "${item?.name}".`);
+        }
+        if (item?.scalable === true) {
+          if (typeof item.amount !== 'number' || !Number.isFinite(item.amount) || item.amount <= 0) {
+            fail(
+              scopeLabel,
+              `Schaalbaar item "${item.name}" vereist numerieke "amount" > 0 (gevonden: ${JSON.stringify(
+                item.amount
+              )}).`
+            );
+          }
+        } else if (item?.scalable === false) {
+          if (item.amount !== null || item.unit !== null) {
+            fail(
+              scopeLabel,
+              `Niet-schaalbaar item "${item.name}" moet amount: null en unit: null hebben.`
+            );
+          }
+        }
+      }
+    }
+  }
+
+  // Keukengerei
+  if (!Array.isArray(body.keukengerei) || body.keukengerei.length === 0) {
+    fail(scopeLabel, 'Veld "keukengerei" moet minimaal 1 item bevatten.');
+  }
+
+  // Mise-en-place + harde hoeveelheden check
+  if (!Array.isArray(body.miseEnPlace) || body.miseEnPlace.length === 0) {
+    fail(scopeLabel, 'Veld "miseEnPlace" moet minimaal 1 punt bevatten.');
+  } else {
+    if (body.miseEnPlace.length > 5) {
+      warn(
+        scopeLabel,
+        `miseEnPlace heeft ${body.miseEnPlace.length} punten (richtlijn voor 1 A4-pagina: max 4–5).`
+      );
+    }
+    body.miseEnPlace.forEach((line, idx) => {
+      if (typeof line !== 'string' || line.trim().length === 0) {
+        fail(scopeLabel, `miseEnPlace[${idx}] mag niet leeg zijn.`);
+        return;
+      }
+      const matches = line.match(HARDCODED_QTY_REGEX);
+      if (matches) {
+        fail(
+          scopeLabel,
+          `miseEnPlace[${idx}] bevat vaste hoeveelheden (${matches.join(
+            ', '
+          )}). Verwijder harde getallen/maten zodat dynamisch schalen klopt.`
+        );
+      }
+    });
+  }
+
+  // Bereidingswijze + harde hoeveelheden check
+  if (!Array.isArray(body.bereidingswijze) || body.bereidingswijze.length === 0) {
+    fail(scopeLabel, 'Veld "bereidingswijze" moet minimaal 1 stap bevatten.');
+  } else {
+    if (body.bereidingswijze.length > 6) {
+      warn(
+        scopeLabel,
+        `bereidingswijze heeft ${body.bereidingswijze.length} stappen (richtlijn voor 1 A4-pagina: max 4–6).`
+      );
+    }
+    body.bereidingswijze.forEach((step, idx) => {
+      const expectedStap = idx + 1;
+      if (step?.stap !== expectedStap) {
+        fail(scopeLabel, `bereidingswijze[${idx}].stap moet ${expectedStap} zijn.`);
+      }
+      if (typeof step?.titel !== 'string' || step.titel.trim().length === 0) {
+        fail(scopeLabel, `bereidingswijze[${idx}].titel mag niet leeg zijn.`);
+      }
+      if (typeof step?.tekst !== 'string' || step.tekst.trim().length === 0) {
+        fail(scopeLabel, `bereidingswijze[${idx}].tekst mag niet leeg zijn.`);
+      } else {
+        const matches = step.tekst.match(HARDCODED_QTY_REGEX);
+        if (matches) {
+          fail(
+            scopeLabel,
+            `bereidingswijze stap ${step.stap} bevat vaste hoeveelheden (${matches.join(
+              ', '
+            )}). Verwijder harde getallen/maten zodat dynamisch schalen klopt.`
+          );
+        }
+      }
+    });
+  }
+}
+
 if (!fs.existsSync(RECIPES_DIR)) {
   fail('data/recepten', 'Map data/recepten/ bestaat niet.');
 } else {
@@ -178,123 +299,60 @@ if (!fs.existsSync(RECIPES_DIR)) {
       fail(fileName, 'Veld "extraKostenSchatting" moet een getal >= 0 zijn.');
     }
 
-    // Boodschappen
-    if (!Array.isArray(recipe.boodschappen) || recipe.boodschappen.length === 0) {
-      fail(fileName, 'Veld "boodschappen" moet minimaal 1 supermarktafdeling bevatten.');
-    } else {
-      const seenSections = new Set();
-      for (const group of recipe.boodschappen) {
-        if (!VALID_SECTIONS.has(group?.afdeling)) {
-          fail(
-            fileName,
-            `Ongeldige supermarktafdeling "${group?.afdeling}". Gebruik een van de 7 vaste afdelingen.`
-          );
-        } else if (seenSections.has(group.afdeling)) {
-          fail(fileName, `Dubbele supermarktafdeling "${group.afdeling}".`);
+    validateRecipeBody(fileName, recipe);
+
+    // Optioneel varianten-blok valideren
+    if (recipe.varianten !== undefined) {
+      const variants = recipe.varianten;
+      if (!variants || typeof variants !== 'object') {
+        fail(fileName, 'Veld "varianten" moet een object zijn.');
+      } else {
+        if (typeof variants.basisLabel !== 'string' || variants.basisLabel.trim().length === 0) {
+          fail(fileName, 'Veld "varianten.basisLabel" is verplicht en mag niet leeg zijn.');
+        }
+        if (
+          variants.label !== undefined &&
+          (typeof variants.label !== 'string' || variants.label.trim().length === 0)
+        ) {
+          fail(fileName, 'Veld "varianten.label" mag niet leeg zijn.');
+        }
+        if (!Array.isArray(variants.opties) || variants.opties.length === 0) {
+          fail(fileName, 'Veld "varianten.opties" moet minimaal 1 aanvullende variant bevatten.');
         } else {
-          seenSections.add(group.afdeling);
-        }
-
-        if (!Array.isArray(group?.items) || group.items.length === 0) {
-          fail(fileName, `Afdeling "${group?.afdeling}" mag niet leeg zijn (laat lege afdelingen weg).`);
-          continue;
-        }
-
-        for (const item of group.items) {
-          if (typeof item?.name !== 'string' || item.name.trim().length === 0) {
-            fail(fileName, `Ingrediënt zonder naam in afdeling "${group.afdeling}".`);
-          }
-          if (typeof item?.scalable !== 'boolean') {
-            fail(fileName, `Veld "scalable" moet boolean zijn voor "${item?.name}".`);
-          }
-          if (typeof item?.inVoorraad !== 'boolean') {
-            fail(fileName, `Veld "inVoorraad" moet boolean zijn voor "${item?.name}".`);
-          }
-          if (item?.scalable === true) {
-            if (typeof item.amount !== 'number' || !Number.isFinite(item.amount) || item.amount <= 0) {
-              fail(
-                fileName,
-                `Schaalbaar item "${item.name}" vereist numerieke "amount" > 0 (gevonden: ${JSON.stringify(
-                  item.amount
-                )}).`
-              );
+          const seenVariantIds = new Set(['basis']);
+          for (const opt of variants.opties) {
+            if (!opt || typeof opt !== 'object') {
+              fail(fileName, 'Elke entry in "varianten.opties" moet een object zijn.');
+              continue;
             }
-          } else if (item?.scalable === false) {
-            if (item.amount !== null || item.unit !== null) {
-              fail(
-                fileName,
-                `Niet-schaalbaar item "${item.name}" moet amount: null en unit: null hebben.`
-              );
+            const vScope = `${fileName}#${opt.id ?? '?'}`;
+            if (typeof opt.id !== 'string' || !SLUG_REGEX.test(opt.id)) {
+              fail(vScope, `Variant "id" moet lowercase kebab-case zijn: ${JSON.stringify(opt.id)}.`);
+            } else if (seenVariantIds.has(opt.id)) {
+              fail(vScope, `Dubbele of gereserveerde variant-id "${opt.id}".`);
+            } else {
+              seenVariantIds.add(opt.id);
             }
+            if (typeof opt.label !== 'string' || opt.label.trim().length === 0) {
+              fail(vScope, 'Variant "label" is verplicht en mag niet leeg zijn.');
+            }
+            if (!VALID_EFFORTS.has(opt.effort)) {
+              fail(vScope, `Ongeldig effort level "${opt.effort}" in variant.`);
+            }
+            if (typeof opt.bereidingstijd !== 'string' || opt.bereidingstijd.trim().length === 0) {
+              fail(vScope, 'Variant "bereidingstijd" is verplicht.');
+            }
+            if (
+              typeof opt.extraKostenSchatting !== 'number' ||
+              !Number.isFinite(opt.extraKostenSchatting) ||
+              opt.extraKostenSchatting < 0
+            ) {
+              fail(vScope, 'Variant "extraKostenSchatting" moet een getal >= 0 zijn.');
+            }
+            validateRecipeBody(vScope, opt);
           }
         }
       }
-    }
-
-    // Keukengerei
-    if (!Array.isArray(recipe.keukengerei) || recipe.keukengerei.length === 0) {
-      fail(fileName, 'Veld "keukengerei" moet minimaal 1 item bevatten.');
-    }
-
-    // Mise-en-place + harde hoeveelheden check
-    if (!Array.isArray(recipe.miseEnPlace) || recipe.miseEnPlace.length === 0) {
-      fail(fileName, 'Veld "miseEnPlace" moet minimaal 1 punt bevatten.');
-    } else {
-      if (recipe.miseEnPlace.length > 5) {
-        warn(
-          fileName,
-          `miseEnPlace heeft ${recipe.miseEnPlace.length} punten (richtlijn voor 1 A4-pagina: max 4–5).`
-        );
-      }
-      recipe.miseEnPlace.forEach((line, idx) => {
-        if (typeof line !== 'string' || line.trim().length === 0) {
-          fail(fileName, `miseEnPlace[${idx}] mag niet leeg zijn.`);
-          return;
-        }
-        const matches = line.match(HARDCODED_QTY_REGEX);
-        if (matches) {
-          fail(
-            fileName,
-            `miseEnPlace[${idx}] bevat vaste hoeveelheden (${matches.join(
-              ', '
-            )}). Verwijder harde getallen/maten zodat dynamisch schalen klopt.`
-          );
-        }
-      });
-    }
-
-    // Bereidingswijze + harde hoeveelheden check
-    if (!Array.isArray(recipe.bereidingswijze) || recipe.bereidingswijze.length === 0) {
-      fail(fileName, 'Veld "bereidingswijze" moet minimaal 1 stap bevatten.');
-    } else {
-      if (recipe.bereidingswijze.length > 6) {
-        warn(
-          fileName,
-          `bereidingswijze heeft ${recipe.bereidingswijze.length} stappen (richtlijn voor 1 A4-pagina: max 4–6).`
-        );
-      }
-      recipe.bereidingswijze.forEach((step, idx) => {
-        const expectedStap = idx + 1;
-        if (step?.stap !== expectedStap) {
-          fail(fileName, `bereidingswijze[${idx}].stap moet ${expectedStap} zijn.`);
-        }
-        if (typeof step?.titel !== 'string' || step.titel.trim().length === 0) {
-          fail(fileName, `bereidingswijze[${idx}].titel mag niet leeg zijn.`);
-        }
-        if (typeof step?.tekst !== 'string' || step.tekst.trim().length === 0) {
-          fail(fileName, `bereidingswijze[${idx}].tekst mag niet leeg zijn.`);
-        } else {
-          const matches = step.tekst.match(HARDCODED_QTY_REGEX);
-          if (matches) {
-            fail(
-              fileName,
-              `bereidingswijze stap ${step.stap} bevat vaste hoeveelheden (${matches.join(
-                ', '
-              )}). Verwijder harde getallen/maten zodat dynamisch schalen klopt.`
-            );
-          }
-        }
-      });
     }
   }
 

@@ -183,7 +183,7 @@ export const BASE_PANTRY_CATALOG: PantryCatalogItem[] = [
     label: 'Rode paprika',
     afdeling: 'Vers (Groente & Fruit)',
     defaultInPantry: false,
-    aliases: ['rode paprika', 'paprika'],
+    aliases: ['rode paprika', 'rode of groene paprika', 'paprika'],
     estimatedPackPrice: 1.35,
   },
   {
@@ -353,15 +353,36 @@ export const BASE_PANTRY_CATALOG: PantryCatalogItem[] = [
     aliases: ['citroen', 'limoen'],
     estimatedPackPrice: 1.0,
   },
+  {
+    id: 'coleslaw-mix',
+    label: 'Spitskool / coleslaw-mix',
+    afdeling: 'Vers (Groente & Fruit)',
+    defaultInPantry: false,
+    aliases: [
+      'spitskool',
+      'gesneden spitskool',
+      'fijngesneden spitskool en wortel',
+      'coleslaw-mix',
+    ],
+    estimatedPackPrice: 1.75,
+  },
 
   // --- BAKKERIJ ---
   {
     id: 'witte-bollen',
-    label: 'Witte bollen / hamburgerbroodjes',
+    label: 'Witte bollen / hamburger- & briochebroodjes',
     afdeling: 'Bakkerij',
     defaultInPantry: false,
-    aliases: ['witte bollen', 'hamburgerbroodjes', 'brioche broodjes'],
-    estimatedPackPrice: 2.0,
+    aliases: [
+      'witte bollen',
+      'hamburgerbroodjes',
+      'zachte witte hamburgerbroodjes',
+      'brioche broodjes',
+      'brioche hamburgerbroodjes',
+      'brioche- of kaiserbroodjes',
+      'kaiserbroodjes',
+    ],
+    estimatedPackPrice: 2.25,
   },
   {
     id: 'brood',
@@ -671,6 +692,8 @@ export const BASE_PANTRY_CATALOG: PantryCatalogItem[] = [
       'oude kaas',
       'geraspte oude kaas',
       'cheddar',
+      'plakjes cheddar',
+      'cheddarplakken',
       'parmezaanse kaas',
     ],
     estimatedPackPrice: 2.5,
@@ -1224,6 +1247,14 @@ export const BASE_PANTRY_CATALOG: PantryCatalogItem[] = [
     estimatedPackPrice: 2.25,
   },
   {
+    id: 'augurken',
+    label: 'Augurken / augurkenplakjes',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['augurken', 'augurkenplakjes', 'zoetzure augurken'],
+    estimatedPackPrice: 1.5,
+  },
+  {
     id: 'bokbier',
     label: 'Bokbier',
     afdeling: 'Kruidenierswaren',
@@ -1541,30 +1572,36 @@ export function buildPantryCatalogIndex(
     registerItem(base);
   }
 
-  // Verrijk automatisch met eventuele ongematchte ingrediënten uit recepten
+  // Verrijk automatisch met eventuele ongematchte ingrediënten uit recepten én hun varianten
   for (const recipe of recipes) {
-    for (const group of recipe.boodschappen) {
-      for (const item of group.items) {
-        const norm = normalizeIngredientName(item.name);
-        if (!norm || TAP_WATER_NAMES.has(norm) || SALT_AND_PEPPER_NAMES.has(norm)) {
-          continue;
-        }
-        if (aliasToId.has(norm)) continue;
+    const grocerySources = [
+      recipe.boodschappen,
+      ...(recipe.varianten?.opties.map((opt) => opt.boodschappen) ?? []),
+    ];
+    for (const groups of grocerySources) {
+      for (const group of groups) {
+        for (const item of group.items) {
+          const norm = normalizeIngredientName(item.name);
+          if (!norm || TAP_WATER_NAMES.has(norm) || SALT_AND_PEPPER_NAMES.has(norm)) {
+            continue;
+          }
+          if (aliasToId.has(norm)) continue;
 
-        const dynamicId = `recipe:${slugifyPantryLabel(norm)}`;
-        if (byId.has(dynamicId)) {
-          aliasToId.set(norm, dynamicId);
-          continue;
-        }
+          const dynamicId = `recipe:${slugifyPantryLabel(norm)}`;
+          if (byId.has(dynamicId)) {
+            aliasToId.set(norm, dynamicId);
+            continue;
+          }
 
-        registerItem({
-          id: dynamicId,
-          label: capitalizeFirst(item.name),
-          afdeling: group.afdeling,
-          defaultInPantry: item.inVoorraad,
-          aliases: [norm],
-          estimatedPackPrice: SECTION_DEFAULT_PRICES[group.afdeling] ?? 1.75,
-        });
+          registerItem({
+            id: dynamicId,
+            label: capitalizeFirst(item.name),
+            afdeling: group.afdeling,
+            defaultInPantry: item.inVoorraad,
+            aliases: [norm],
+            estimatedPackPrice: SECTION_DEFAULT_PRICES[group.afdeling] ?? 1.75,
+          });
+        }
       }
     }
   }

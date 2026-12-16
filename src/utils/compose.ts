@@ -296,7 +296,8 @@ export function composeMeal(
   addons: Recipe[],
   personen: number,
   hidePantry = false,
-  pantry?: PantryRuntimeLookup
+  pantry?: PantryRuntimeLookup,
+  primaryScopeId?: string
 ): ComposedMeal {
   const uniqueAddons: Recipe[] = [];
   const seen = new Set<string>([primary.id]);
@@ -384,27 +385,33 @@ export function composeMeal(
     }
   }
 
-  const miseSections: ComponentMiseSection[] = allRecipes.map((recipe, idx) => ({
-    recipeId: recipe.id,
-    recipeTitle: recipe.titel,
-    shortTitle: getShortRecipeTitle(recipe.titel),
-    isPrimary: idx === 0,
-    items: recipe.miseEnPlace.map((text, itemIndex) => ({
-      key: makeScopedKey(recipe.id, itemIndex),
-      text,
-    })),
-  }));
+  const miseSections: ComponentMiseSection[] = allRecipes.map((recipe, idx) => {
+    const scopeId = idx === 0 && primaryScopeId ? primaryScopeId : recipe.id;
+    return {
+      recipeId: recipe.id,
+      recipeTitle: recipe.titel,
+      shortTitle: getShortRecipeTitle(recipe.titel),
+      isPrimary: idx === 0,
+      items: recipe.miseEnPlace.map((text, itemIndex) => ({
+        key: makeScopedKey(scopeId, itemIndex),
+        text,
+      })),
+    };
+  });
 
-  const stepSections: ComponentStepsSection[] = allRecipes.map((recipe, idx) => ({
-    recipeId: recipe.id,
-    recipeTitle: recipe.titel,
-    shortTitle: getShortRecipeTitle(recipe.titel),
-    isPrimary: idx === 0,
-    steps: recipe.bereidingswijze.map((step) => ({
-      ...step,
-      key: makeScopedKey(recipe.id, step.stap),
-    })),
-  }));
+  const stepSections: ComponentStepsSection[] = allRecipes.map((recipe, idx) => {
+    const scopeId = idx === 0 && primaryScopeId ? primaryScopeId : recipe.id;
+    return {
+      recipeId: recipe.id,
+      recipeTitle: recipe.titel,
+      shortTitle: getShortRecipeTitle(recipe.titel),
+      isPrimary: idx === 0,
+      steps: recipe.bereidingswijze.map((step) => ({
+        ...step,
+        key: makeScopedKey(scopeId, step.stap),
+      })),
+    };
+  });
 
   return {
     primary,

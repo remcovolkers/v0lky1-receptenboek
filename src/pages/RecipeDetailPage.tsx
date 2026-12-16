@@ -47,6 +47,7 @@ import {
   loadRecipeState,
   saveRecipeState,
 } from '../utils/storage';
+import { BASIS_VARIANT_ID, resolveRecipeVariant } from '../utils/variants';
 
 interface LocationState {
   fromSearch?: string;
@@ -134,26 +135,35 @@ export function RecipeDetailPage() {
     [catalog, activePantryIds]
   );
 
+  const variantResolution = useMemo(
+    () => (recipe ? resolveRecipeVariant(recipe, searchParams.get('variant')) : null),
+    [recipe, searchParams]
+  );
+
+  const activeRecipe = variantResolution?.active.recipe ?? recipe;
+  const activeScopeId = variantResolution?.active.scopeId ?? recipe?.id;
+
   const meal = useMemo(
     () =>
-      recipe
+      activeRecipe
         ? composeMeal(
-            recipe,
+            activeRecipe,
             selectedAddons,
             state.personen,
             state.hidePantry,
-            pantryLookup
+            pantryLookup,
+            activeScopeId
           )
         : null,
-    [recipe, selectedAddons, state.personen, state.hidePantry, pantryLookup]
+    [activeRecipe, selectedAddons, state.personen, state.hidePantry, pantryLookup, activeScopeId]
   );
 
   const recipePantryIds = useMemo(
     () =>
-      recipe
-        ? getRecipePantryIds([recipe, ...selectedAddons], catalog, activePantryIds)
+      activeRecipe
+        ? getRecipePantryIds([activeRecipe, ...selectedAddons], catalog, activePantryIds)
         : [],
-    [recipe, selectedAddons, catalog, activePantryIds]
+    [activeRecipe, selectedAddons, catalog, activePantryIds]
   );
 
   useEffect(() => {
@@ -179,8 +189,12 @@ export function RecipeDetailPage() {
       setFeedback(
         'Een gekoppeld recept uit de link kon niet worden gevonden; alleen bestaande recepten worden getoond.'
       );
+    } else if (variantResolution?.isInvalidRequested) {
+      setFeedback(
+        `De gevraagde uitvoering uit de link bestaat niet; standaardversie "${variantResolution.active.label}" wordt getoond.`
+      );
     }
-  }, [invalidAddonIds]);
+  }, [invalidAddonIds, variantResolution]);
 
   useEffect(() => {
     if (!recipe) return;
@@ -219,7 +233,26 @@ export function RecipeDetailPage() {
     [setSearchParams]
   );
 
-  if (!recipe || !meal) {
+  const selectVariantInUrl = useCallback(
+    (variantId: string) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (!variantId || variantId === BASIS_VARIANT_ID) {
+            next.delete('variant');
+          } else {
+            next.set('variant', variantId);
+          }
+          return next;
+        },
+        { replace: true }
+      );
+      setFeedback(null);
+    },
+    [setSearchParams]
+  );
+
+  if (!recipe || !activeRecipe || !meal || !variantResolution) {
     return (
       <section className="empty-state">
         <h1>Recept niet gevonden</h1>
@@ -307,7 +340,7 @@ export function RecipeDetailPage() {
   );
 
   const liveCostSummary = calculateDynamicMealCost(
-    [recipe, ...selectedAddons],
+    [activeRecipe, ...selectedAddons],
     catalog,
     activePantryIds,
     (afdeling, item) =>
@@ -532,6 +565,49 @@ export function RecipeDetailPage() {
             </div>
           )}
         </section>
+
+        {variantResolution.hasVariants && (
+          <section className="variant-card" aria-label={variantResolution.sectionLabel}>
+            <div className="variant-header">
+              <div className="pairing-title-row">
+                <SlidersHorizontal
+                  size={17}
+                  className="pairing-icon"
+                  aria-hidden="true"
+                />
+                <h2 className="pairing-heading">
+                  {variantResolution.sectionLabel}
+                </h2>
+              </div>
+              {variantResolution.active.omschrijving && (
+                <p className="variant-description">
+                  {variantResolution.active.omschrijving}
+                </p>
+              )}
+            </div>
+
+            <div
+              className="pairing-chips variant-chips"
+              role="group"
+              aria-label={variantResolution.sectionLabel}
+            >
+              {variantResolution.variants.map((variant) => {
+                const isSelected = variantResolution.active.id === variant.id;
+                return (
+                  <button
+                    key={variant.id}
+                    type="button"
+                    className="filter-chip filter-chip--compact"
+                    aria-pressed={isSelected}
+                    onClick={() => selectVariantInUrl(variant.id)}
+                  >
+                    {variant.label}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         <section className="scaler-card" aria-label="Aantal personen schalen">
           <div className="scaler-label-group">

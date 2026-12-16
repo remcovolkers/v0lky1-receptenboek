@@ -246,4 +246,40 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
     await page.unroute('https://api.github.com/gists**');
     await page.setViewportSize({ width: 390, height: 844 });
   }
+
+  // 15, 16, 17, 18. Recept-varianten standaard (Sloppy Joes): overzichtskaart met range + detail light/dark + A4 print
+  await page.goto('/?q=sloppy+joes', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    window.localStorage.clear();
+    document.documentElement.dataset.theme = 'light';
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const sloppyCard = page.locator('.recipe-card').first();
+  await sloppyCard.waitFor({ state: 'visible' });
+  if (testInfo.project.name === 'mobile') {
+    await sloppyCard.scrollIntoViewIfNeeded();
+  }
+  await settleAndCapture(page, path.join(outDir, '15-sloppy-joes-home-range.png'));
+
+  await page.goto('/recept/sloppy-joes?variant=smoky-bbq', {
+    waitUntil: 'domcontentloaded',
+  });
+  await page.locator('h1').first().waitFor({ state: 'visible' });
+  await settleAndCapture(page, path.join(outDir, '16-sloppy-joes-variants-light.png'));
+
+  await page.getByRole('button', { name: /schakel naar donkere modus/i }).click();
+  await settleAndCapture(page, path.join(outDir, '17-sloppy-joes-variants-dark.png'));
+  await page.getByRole('button', { name: /schakel naar lichte modus/i }).click();
+
+  if (testInfo.project.name === 'desktop') {
+    await page.goto('/recept/sloppy-joes?variant=deluxe-coleslaw', {
+      waitUntil: 'domcontentloaded',
+    });
+    await page.locator('h1').first().waitFor({ state: 'visible' });
+    await page.setViewportSize({ width: 794, height: 1123 });
+    await page.emulateMedia({ media: 'print' });
+    await settleAndCapture(page, path.join(outDir, '18-print-a4-sloppy-joes-deluxe.png'));
+    await page.emulateMedia({ media: 'screen' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
 });

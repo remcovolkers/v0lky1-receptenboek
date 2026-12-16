@@ -62,6 +62,7 @@ const SCROLLABLE_ROUTES: Array<{ url: string; readySelector: string }> = [
   { url: '/recept/hutspot?erbij=omas-gehaktballen', readySelector: 'h1' },
   { url: '/recept/omas-gehaktballen', readySelector: 'h1' },
   { url: '/recept/sticky-korean-beef-noodles', readySelector: 'h1' },
+  { url: '/recept/sloppy-joes', readySelector: 'h1' },
 ];
 
 test('volledige scroll-doorloop op alle schermen zonder overflow of JS-fouten', async ({ page }) => {
@@ -966,6 +967,80 @@ test('dark mode toggle + pinned recipes bovenaan (overzicht, detailpagina, picke
   await expect(page.locator('.recipe-card').nth(1)).toContainText(
     'Stoofvlees met Bokbier en Ontbijtkoek'
   );
+
+  expect(errors.pageErrors).toEqual([]);
+  expect(errors.consoleErrors).toEqual([]);
+});
+
+test('recept-varianten standaard (Sloppy Joes): tijd-/kostenrange op overzicht, live voorraad-range, zoeken op variant en schakelen tussen 4 versies', async ({
+  page,
+}) => {
+  const errors = attachErrorCollectors(page);
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  // 1. Overzichtskaart toont 4 versies, Effort-range, tijdrange en exacte kostenrange € 8,85 – € 17,25
+  const searchBox = page.getByRole('searchbox');
+  await searchBox.fill('sloppy joes');
+  const sloppyCard = page.locator('.recipe-card', { hasText: 'Sloppy Joes' });
+  await expect(sloppyCard).toBeVisible();
+  await expect(sloppyCard).toContainText('4 versies');
+  await expect(sloppyCard).toContainText('Effort: Laag – Gemiddeld');
+  await expect(sloppyCard).toContainText('ca. 20–35 min');
+  await expect(sloppyCard).toContainText('~€ 8,85 – € 17,25 extra');
+
+  // 2. Zoeken op variant-specifiek ingrediënt ("cheddar") vindt Sloppy Joes en linkt direct naar Smoky BBQ & Cheddar
+  await searchBox.fill('cheddar');
+  await expect(sloppyCard).toContainText('match in Smoky BBQ & Cheddar');
+  await sloppyCard.getByRole('link').click();
+  await expect(page).toHaveURL(/\/recept\/sloppy-joes\?variant=smoky-bbq/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Sloppy Joes — Smoky BBQ & Cheddar'
+  );
+  await expect(page.locator('.recipe-meta-bar')).toContainText('~€ 17,25 extra');
+  await expect(page.locator('.recipe-meta-bar')).toContainText('ca. 35 minuten');
+
+  const variantGroup = page.getByRole('group', { name: /kies jouw uitvoering/i });
+  await expect(
+    variantGroup.getByRole('button', { name: 'Smoky BBQ & Cheddar' })
+  ).toHaveAttribute('aria-pressed', 'true');
+
+  // Vink stap 1 af op Smoky BBQ
+  const smokyStep1 = page.getByRole('checkbox', { name: /stap 1/i });
+  await smokyStep1.check();
+  await expect(smokyStep1).toBeChecked();
+
+  // 3. Schakel terug naar standaardversie "Budget" -> URL zonder ?variant, prijs € 8,85, stap 1 onafgevinkt!
+  await variantGroup.getByRole('button', { name: 'Budget' }).click();
+  await expect(page).toHaveURL(/\/recept\/sloppy-joes$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sloppy Joes — Budget');
+  await expect(page.locator('.recipe-meta-bar')).toContainText('~€ 8,85 extra');
+  await expect(page.locator('.recipe-meta-bar')).toContainText('ca. 20 minuten');
+  await expect(page.getByRole('checkbox', { name: /stap 1/i })).not.toBeChecked();
+
+  // 4. Schakel naar "Deluxe + Coleslaw" en controleer A4-printvoorbeeld
+  await variantGroup.getByRole('button', { name: 'Deluxe + Coleslaw' }).click();
+  await expect(page).toHaveURL(/variant=deluxe-coleslaw/);
+  await expect(page.locator('.recipe-meta-bar')).toContainText('~€ 15,50 extra');
+  const grocerySidebar = page.getByRole('complementary', {
+    name: /boodschappen en keukengerei/i,
+  });
+  await expect(grocerySidebar).toContainText('fijngesneden spitskool en wortel');
+
+  await page.getByRole('button', { name: /voorbeeld/i }).click();
+  const previewDialog = page.getByRole('dialog', { name: /a4-voorbeeld/i });
+  await expect(previewDialog).toContainText('Sloppy Joes — Deluxe + Coleslaw');
+  await expect(previewDialog).toContainText('fijngesneden spitskool en wortel');
+  await page.keyboard.press('Escape');
+
+  // 5. Ongeldige ?variant=onbekend valt veilig terug op Budget met melding
+  await page.goto('/recept/sloppy-joes?variant=onbekend', {
+    waitUntil: 'domcontentloaded',
+  });
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sloppy Joes — Budget');
+  await expect(page.locator('.status-banner')).toContainText('bestaat niet');
 
   expect(errors.pageErrors).toEqual([]);
   expect(errors.consoleErrors).toEqual([]);

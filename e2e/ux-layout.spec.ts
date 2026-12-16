@@ -32,6 +32,8 @@ const CORE_ROUTES: Array<{ url: string; readySelector: string }> = [
   { url: '/recept/hutspot?erbij=omas-gehaktballen', readySelector: 'h1' },
   { url: '/recept/omas-gehaktballen', readySelector: 'h1' },
   { url: '/recept/sticky-korean-beef-noodles', readySelector: 'h1' },
+  { url: '/recept/sloppy-joes', readySelector: 'h1' },
+  { url: '/recept/sloppy-joes?variant=smoky-bbq', readySelector: 'h1' },
 ];
 
 async function assertNoBlockingAxeViolations(page: Page, contextLabel: string): Promise<void> {
@@ -183,6 +185,12 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await page.locator('h1').waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'Dark Mode — Samengestelde RecipeDetailPage');
 
+  await page.goto('/recept/sloppy-joes?variant=smoky-bbq', {
+    waitUntil: 'domcontentloaded',
+  });
+  await page.locator('h1').waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'Dark Mode — Recept-varianten (Sloppy Joes Smoky BBQ)');
+
   // Terug naar light mode voor eventuele vervolgstappen
   await page.getByRole('button', { name: /schakel naar lichte modus/i }).click();
 });
@@ -221,10 +229,28 @@ test('A4-printkaart past op 1 enkele A4-pagina onder @media print (alle recepten
     path.resolve(process.cwd(), 'data', 'recepten', 'index.json'),
     'utf8'
   );
-  const indexJson = JSON.parse(indexRaw) as { recepten: Array<{ id: string }> };
+  const indexJson = JSON.parse(indexRaw) as {
+    recepten: Array<{ id: string; bestand: string }>;
+  };
+
+  // Verzamel automatisch alle basisrecepten én alle varianten uit data/recepten/*.json
+  const variantUrls: string[] = [];
+  for (const entry of indexJson.recepten) {
+    const raw = fs.readFileSync(
+      path.resolve(process.cwd(), 'data', 'recepten', entry.bestand),
+      'utf8'
+    );
+    const parsed = JSON.parse(raw) as {
+      varianten?: { opties?: Array<{ id: string }> };
+    };
+    for (const opt of parsed.varianten?.opties ?? []) {
+      variantUrls.push(`/recept/${entry.id}?variant=${opt.id}`);
+    }
+  }
 
   const printCases = [
     ...indexJson.recepten.map((r) => `/recept/${r.id}`),
+    ...variantUrls,
     '/recept/hutspot?erbij=omas-gehaktballen',
     '/recept/hutspot?erbij=rookworst-met-stamppotjus',
     '/recept/boeren-aardappelschotel-met-spek?erbij=honing-mosterd-glaze',
@@ -454,12 +480,19 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op al
     await page.keyboard.press('Escape');
   }
 
-  // Controleer ALLE 39 individuele recepten op de smalste veelgebruikte Android-breedte (360×800)
+  // Controleer ALLE individuele recepten + Sloppy Joes varianten op 360×800
   await page.setViewportSize({ width: 360, height: 800 });
   for (const r of indexJson.recepten) {
     await page.goto(`/recept/${r.id}`, { waitUntil: 'domcontentloaded' });
     await page.locator('h1').first().waitFor({ state: 'visible' });
     await assertZeroMobileOverflow(`360px /recept/${r.id}`);
+  }
+  for (const variantId of ['classic', 'smoky-bbq', 'deluxe-coleslaw']) {
+    await page.goto(`/recept/sloppy-joes?variant=${variantId}`, {
+      waitUntil: 'domcontentloaded',
+    });
+    await page.locator('h1').first().waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`360px /recept/sloppy-joes?variant=${variantId}`);
   }
 
   await page.unroute('https://api.github.com/gists**');
