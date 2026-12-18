@@ -1,6 +1,6 @@
 {
   "id": "klassieke-hollandse-kippensoep",
-  "titel": "Klassieke Hollandse Kippensoep (Rijkgevuld)",
+  "titel": "Klassieke Hollandse Kippensoep",
   "categorie": "Soepen & Maaltijdsalades",
   "effort": "Gemiddeld",
   "rol": "hoofdgerecht",
@@ -15,7 +15,7 @@
           "amount": 1200,
           "unit": "gram",
           "name": "kippenpoten",
-          "note": "ca. 4 grote poten",
+          "note": "hele poten, evt. aangevuld met kippenbotten/karkassen",
           "scalable": true,
           "inVoorraad": false
         },
@@ -57,7 +57,7 @@
           "amount": 5,
           "unit": "stuks",
           "name": "kippenbouillonblokjes",
-          "note": null,
+          "note": "minder bij gebruik van extra kippenbotten",
           "scalable": true,
           "inVoorraad": true
         },
@@ -90,24 +90,24 @@
   ],
   "keukengerei": [
     "Grote soeppan (minimaal 5 liter)",
-    "Schuimspaan en schaal om kip te laten afkoelen",
+    "Schuimspaan, fijne zeef en schaal voor de kip",
     "Snijplank en twee vorken om kip te plukken"
   ],
   "miseEnPlace": [
     "Meet het koude water af en zet de grote soeppan klaar.",
     "Leg de kippenbouillonblokjes, laurierblaadjes en kruidnagels bij elkaar klaar.",
-    "Zet een schaal en schuimspaan gereed voor het afschuimen en plukken."
+    "Zet een schaal, schuimspaan en eventueel een fijne zeef gereed voor het afschuimen en plukken."
   ],
   "bereidingswijze": [
     {
       "stap": 1,
       "titel": "Bouillon rustig trekken",
-      "tekst": "Doe de kippenpoten met het koude water, de bouillonblokjes, laurierblaadjes en kruidnagels in de soeppan. Breng rustig aan de kook, schep eventueel grijs schuim af voor heldere soep en laat op de laagste stand met schuine deksel 1,5 tot 2 uur trekken."
+      "tekst": "Doe de kippenpoten (en eventuele kippenbotten/karkassen) met het koude water, de bouillonblokjes, laurierblaadjes en kruidnagels in de soeppan. Breng rustig aan de kook, schep eventueel grijs schuim af voor heldere soep en laat op de laagste stand met schuine deksel 1,5 tot 2 uur trekken."
     },
     {
       "stap": 2,
-      "titel": "Kip en specerijen uit de pan halen",
-      "tekst": "Til de kippenpoten met de schuimspaan uit de bouillon op een schaal om af te koelen. Vis de laurierblaadjes en kruidnagels uit de soep en gooi ze weg."
+      "titel": "Kip, botten en specerijen verwijderen",
+      "tekst": "Til de kippenpoten met de schuimspaan op een schaal om af te koelen. Verwijder de laurierblaadjes en kruidnagels — gebruik je extra kippenbotten, giet de bouillon dan kort door een fijne zeef."
     },
     {
       "stap": 3,
@@ -119,5 +119,761 @@
       "titel": "Soepgroenten en balletjes garen",
       "tekst": "Breng de soep opnieuw tegen de kook aan, voeg de soepgroenten en soepballetjes toe en kook 10 tot 15 minuten zachtjes door tot de groenten beetgaar zijn en de balletjes bovendrijven. Breng op smaak met peper en zout."
     }
-  ]
+  ],
+  "varianten": {
+    "label": "Kies jouw uitvoering",
+    "basisLabel": "Helder",
+    "basisOmschrijving": "De klassieke, rijkgevulde heldere Hollandse kippensoep met zelfgetrokken bouillon, soepgroenten en soepballetjes.",
+    "opties": [
+      {
+        "id": "gebonden-klassiek",
+        "label": "Klassiek Gebonden",
+        "titel": "Gebonden Kippensoep — Klassiek",
+        "omschrijving": "Volle, fluweelzachte en romig gebonden kippensoep op basis van een boter-bloem roux, room, prei, winterpeen en bleekselderij.",
+        "effort": "Gemiddeld",
+        "bereidingstijd": "ca. 2,5 uur (2 uur trekken)",
+        "extraKostenSchatting": 18,
+        "boodschappen": [
+          {
+            "afdeling": "Vleeswaren & Gevogelte",
+            "items": [
+              {
+                "amount": 1200,
+                "unit": "gram",
+                "name": "kippenpoten",
+                "note": "hele poten, evt. aangevuld met kippenbotten/karkassen",
+                "scalable": true,
+                "inVoorraad": false
+              }
+            ]
+          },
+          {
+            "afdeling": "Vers (Groente & Fruit)",
+            "items": [
+              {
+                "amount": 2,
+                "unit": null,
+                "name": "uien",
+                "note": "helft grof voor bouillon, helft fijn gesnipperd",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 3,
+                "unit": null,
+                "name": "teentjes knoflook",
+                "note": "gekneusd voor de bouillon",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 2,
+                "unit": "stuks",
+                "name": "prei",
+                "note": "in dunne halve ringen, goed gewassen",
+                "scalable": true,
+                "inVoorraad": false
+              },
+              {
+                "amount": 250,
+                "unit": "gram",
+                "name": "winterpeen",
+                "note": "in kleine blokjes",
+                "scalable": true,
+                "inVoorraad": false
+              },
+              {
+                "amount": 3,
+                "unit": null,
+                "name": "stengels bleekselderij",
+                "note": "in fijne boogjes",
+                "scalable": true,
+                "inVoorraad": false
+              },
+              {
+                "amount": 15,
+                "unit": "gram",
+                "name": "verse peterselie",
+                "note": "fijngehakt, voor erover",
+                "scalable": true,
+                "inVoorraad": false
+              }
+            ]
+          },
+          {
+            "afdeling": "Zuivel & Koeling",
+            "items": [
+              {
+                "amount": 100,
+                "unit": "gram",
+                "name": "roomboter",
+                "note": "voor de roux",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 250,
+                "unit": "ml",
+                "name": "slagroom",
+                "note": "ongeklopt of kookroom",
+                "scalable": true,
+                "inVoorraad": false
+              }
+            ]
+          },
+          {
+            "afdeling": "Kruidenierswaren",
+            "items": [
+              {
+                "amount": 3000,
+                "unit": "ml",
+                "name": "koud kraanwater",
+                "note": "voor de bouillon",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 4,
+                "unit": "stuks",
+                "name": "kippenbouillonblokjes",
+                "note": "minder bij gebruik van extra kippenbotten",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 100,
+                "unit": "gram",
+                "name": "bloem",
+                "note": "voor de roux",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 2,
+                "unit": "stuks",
+                "name": "laurierblaadjes",
+                "note": null,
+                "scalable": true,
+                "inVoorraad": false
+              },
+              {
+                "amount": null,
+                "unit": null,
+                "name": "Zout en versgemalen zwarte peper",
+                "note": null,
+                "scalable": false,
+                "inVoorraad": true
+              }
+            ]
+          }
+        ],
+        "keukengerei": [
+          "Grote soeppan (minimaal 5 liter)",
+          "Fijne zeef en ruime kom of tweede pan",
+          "Garde en schuimspaan",
+          "Snijplank, koksmes en twee vorken"
+        ],
+        "miseEnPlace": [
+          "Halveer de helft van de uien grof (schil mag blijven voor kleur) en kneus de knoflook voor de bouillon.",
+          "Snipper de rest van de uien fijn, snijd de winterpeen in kleine blokjes, de bleekselderij in dunne boogjes en was de prei in halve ringen.",
+          "Weeg de roomboter en bloem af voor de roux en hak de verse peterselie fijn.",
+          "Zet een fijne zeef op een grote kom of schone pan klaar voor het zeven van de bouillon."
+        ],
+        "bereidingswijze": [
+          {
+            "stap": 1,
+            "titel": "Bouillon diep laten trekken",
+            "tekst": "Doe de kippenpoten (en eventuele kippenbotten/karkassen) met het koude water, de grove ui, knoflook, bouillonblokjes en laurierblaadjes in de soeppan. Breng rustig aan de kook, schep schuim af en laat op laag vuur met schuine deksel 1,5 tot 2 uur trekken."
+          },
+          {
+            "stap": 2,
+            "titel": "Zeven en kip plukken",
+            "tekst": "Schep de kippenpoten op een schaal om af te koelen en giet de bouillon door de fijne zeef in een schone kom. Pluk het malse kippenvlees met twee vorken van de botten en gooi botten, vel en zeefresten weg."
+          },
+          {
+            "stap": 3,
+            "titel": "Groenten aanzweten en roux bakken",
+            "tekst": "Smelt de roomboter in de schone soeppan op middelhoog vuur en fruit de gesnipperde ui, winterpeen, bleekselderij en prei zacht zonder te bruinen. Roer de bloem erdoor en gaar de roux al roerend 2 tot 3 minuten."
+          },
+          {
+            "stap": 4,
+            "titel": "Soep glad binden",
+            "tekst": "Schenk de warme gezeefde bouillon scheut voor scheut bij de roux terwijl je stevig klopt met de garde zodat er geen klontjes ontstaan. Laat op laag vuur 10 tot 15 minuten zachtjes pruttelen tot de groenten beetgaar zijn en de soep fluwelig dikt."
+          },
+          {
+            "stap": 5,
+            "titel": "Afmaken met kip en room",
+            "tekst": "Roer het geplukte kippenvlees en de slagroom door de soep en warm rustig door (niet meer hard laten koken). Proef op peper en zout en garneer met verse peterselie."
+          }
+        ]
+      },
+      {
+        "id": "gebonden-champignons",
+        "label": "Champignons & Tijm",
+        "titel": "Gebonden Kippensoep — Champignons & Tijm",
+        "omschrijving": "Bourgondisch romig gebonden met goudbruin gebakken kastanjechampignons, verse tijm, prei, room en een fris scheutje citroensap.",
+        "effort": "Gemiddeld",
+        "bereidingstijd": "ca. 2,5 uur (2 uur trekken)",
+        "extraKostenSchatting": 20.5,
+        "boodschappen": [
+          {
+            "afdeling": "Vleeswaren & Gevogelte",
+            "items": [
+              {
+                "amount": 1200,
+                "unit": "gram",
+                "name": "kippenpoten",
+                "note": "hele poten, evt. aangevuld met kippenbotten/karkassen",
+                "scalable": true,
+                "inVoorraad": false
+              }
+            ]
+          },
+          {
+            "afdeling": "Vers (Groente & Fruit)",
+            "items": [
+              {
+                "amount": 2,
+                "unit": null,
+                "name": "uien",
+                "note": "helft grof voor bouillon, helft fijn gesnipperd",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 4,
+                "unit": null,
+                "name": "teentjes knoflook",
+                "note": "helft gekneusd voor bouillon, helft fijngehakt",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 500,
+                "unit": "gram",
+                "name": "kastanjechampignons",
+                "note": "in plakjes",
+                "scalable": true,
+                "inVoorraad": false
+              },
+              {
+                "amount": 2,
+                "unit": "stuks",
+                "name": "prei",
+                "note": "in halve ringen, goed gewassen",
+                "scalable": true,
+                "inVoorraad": false
+              },
+              {
+                "amount": 3,
+                "unit": null,
+                "name": "stengels bleekselderij",
+                "note": "in fijne boogjes",
+                "scalable": true,
+                "inVoorraad": false
+              },
+              {
+                "amount": 10,
+                "unit": "gram",
+                "name": "verse tijm",
+                "note": "helft voor bouillon, rest gerist",
+                "scalable": true,
+                "inVoorraad": false
+              },
+              {
+                "amount": 1,
+                "unit": null,
+                "name": "citroen",
+                "note": "alleen het sap, naar smaak",
+                "scalable": true,
+                "inVoorraad": false
+              }
+            ]
+          },
+          {
+            "afdeling": "Zuivel & Koeling",
+            "items": [
+              {
+                "amount": 100,
+                "unit": "gram",
+                "name": "roomboter",
+                "note": "voor champignons en roux",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 250,
+                "unit": "ml",
+                "name": "slagroom",
+                "note": "ongeklopt of kookroom",
+                "scalable": true,
+                "inVoorraad": false
+              }
+            ]
+          },
+          {
+            "afdeling": "Kruidenierswaren",
+            "items": [
+              {
+                "amount": 3000,
+                "unit": "ml",
+                "name": "koud kraanwater",
+                "note": "voor de bouillon",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 4,
+                "unit": "stuks",
+                "name": "kippenbouillonblokjes",
+                "note": "minder bij gebruik van extra kippenbotten",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 100,
+                "unit": "gram",
+                "name": "bloem",
+                "note": "voor de roux",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 2,
+                "unit": "stuks",
+                "name": "laurierblaadjes",
+                "note": null,
+                "scalable": true,
+                "inVoorraad": false
+              },
+              {
+                "amount": null,
+                "unit": null,
+                "name": "Zout en versgemalen zwarte peper",
+                "note": null,
+                "scalable": false,
+                "inVoorraad": true
+              }
+            ]
+          }
+        ],
+        "keukengerei": [
+          "Grote soeppan (minimaal 5 liter)",
+          "Koekenpan voor de champignons",
+          "Fijne zeef, ruime kom en garde",
+          "Snijplank, koksmes en twee vorken"
+        ],
+        "miseEnPlace": [
+          "Snijd de helft van de uien grof en kneus de helft van de knoflook voor de bouillon; snipper de rest fijn.",
+          "Borstel de kastanjechampignons schoon en snijd in plakjes; snijd de prei en bleekselderij fijn.",
+          "Ris de helft van de tijmblaadjes van de takjes en pers de citroen uit.",
+          "Weeg de roomboter en bloem af en zet een fijne zeef met schone kom klaar."
+        ],
+        "bereidingswijze": [
+          {
+            "stap": 1,
+            "titel": "Aromatische bouillon trekken",
+            "tekst": "Doe de kippenpoten (en eventuele kippenbotten/karkassen) met het koude water, de grove ui, gekneusde knoflook, bouillonblokjes, laurierblaadjes en de helft van de tijmtakjes in de soeppan. Breng rustig aan de kook, schep schuim af en laat op laag vuur 1,5 tot 2 uur trekken."
+          },
+          {
+            "stap": 2,
+            "titel": "Zeven en kip plukken",
+            "tekst": "Schep de kippenpoten op een schaal om af te koelen en giet de bouillon door de fijne zeef in een schone kom. Pluk het kippenvlees met twee vorken in stukjes van de botten en gooi botten en zeefresten weg."
+          },
+          {
+            "stap": 3,
+            "titel": "Champignons goudbruin bakken",
+            "tekst": "Bak de kastanjechampignons in een koekenpan met een deel van de roomboter op hoog vuur diep goudbruin tot al het vocht verdampt is. Bak de fijngehakte knoflook en geriste tijm kort mee en zet even opzij."
+          },
+          {
+            "stap": 4,
+            "titel": "Roux en groenten glad binden",
+            "tekst": "Smelt de rest van de roomboter in de schone soeppan en fruit de gesnipperde ui, prei en bleekselderij zacht. Roer de bloem erdoor, gaar de roux kort en klop de warme gezeefde bouillon er scheut voor scheut glad doorheen."
+          },
+          {
+            "stap": 5,
+            "titel": "Bourgondisch afmaken",
+            "tekst": "Laat de soep 10 minuten zachtjes pruttelen, roer de gebakken champignons, geplukte kip en slagroom erdoor en warm rustig door. Breng op smaak met peper, zout en een fris scheutje citroensap."
+          }
+        ]
+      },
+      {
+        "id": "gebonden-kerrie",
+        "label": "Prei & Kerrie",
+        "titel": "Gebonden Kippensoep — Prei & Kerrie",
+        "omschrijving": "Zachte, romig gebonden kippensoep met extra veel zoete prei, winterpeen en een subtiele warme kerrietoets meegebakken in de roux.",
+        "effort": "Gemiddeld",
+        "bereidingstijd": "ca. 2,5 uur (2 uur trekken)",
+        "extraKostenSchatting": 18.75,
+        "boodschappen": [
+          {
+            "afdeling": "Vleeswaren & Gevogelte",
+            "items": [
+              {
+                "amount": 1200,
+                "unit": "gram",
+                "name": "kippenpoten",
+                "note": "hele poten, evt. aangevuld met kippenbotten/karkassen",
+                "scalable": true,
+                "inVoorraad": false
+              }
+            ]
+          },
+          {
+            "afdeling": "Vers (Groente & Fruit)",
+            "items": [
+              {
+                "amount": 2,
+                "unit": null,
+                "name": "uien",
+                "note": "helft grof voor bouillon, helft fijn gesnipperd",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 3,
+                "unit": null,
+                "name": "teentjes knoflook",
+                "note": "gekneusd voor de bouillon",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 3,
+                "unit": "stuks",
+                "name": "prei",
+                "note": "in dunne halve ringen, goed gewassen",
+                "scalable": true,
+                "inVoorraad": false
+              },
+              {
+                "amount": 250,
+                "unit": "gram",
+                "name": "winterpeen",
+                "note": "in kleine blokjes",
+                "scalable": true,
+                "inVoorraad": false
+              },
+              {
+                "amount": 15,
+                "unit": "gram",
+                "name": "verse peterselie",
+                "note": "fijngehakt, voor erover",
+                "scalable": true,
+                "inVoorraad": false
+              }
+            ]
+          },
+          {
+            "afdeling": "Zuivel & Koeling",
+            "items": [
+              {
+                "amount": 100,
+                "unit": "gram",
+                "name": "roomboter",
+                "note": "voor de kerrie-roux",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 250,
+                "unit": "ml",
+                "name": "slagroom",
+                "note": "ongeklopt of kookroom",
+                "scalable": true,
+                "inVoorraad": false
+              }
+            ]
+          },
+          {
+            "afdeling": "Kruidenierswaren",
+            "items": [
+              {
+                "amount": 3000,
+                "unit": "ml",
+                "name": "koud kraanwater",
+                "note": "voor de bouillon",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 4,
+                "unit": "stuks",
+                "name": "kippenbouillonblokjes",
+                "note": "minder bij gebruik van extra kippenbotten",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 100,
+                "unit": "gram",
+                "name": "bloem",
+                "note": "voor de roux",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 1.5,
+                "unit": "el",
+                "name": "kerriepoeder",
+                "note": "mild",
+                "scalable": true,
+                "inVoorraad": false
+              },
+              {
+                "amount": 2,
+                "unit": "stuks",
+                "name": "laurierblaadjes",
+                "note": null,
+                "scalable": true,
+                "inVoorraad": false
+              },
+              {
+                "amount": null,
+                "unit": null,
+                "name": "Zout en versgemalen zwarte peper",
+                "note": null,
+                "scalable": false,
+                "inVoorraad": true
+              }
+            ]
+          }
+        ],
+        "keukengerei": [
+          "Grote soeppan (minimaal 5 liter)",
+          "Fijne zeef en ruime kom of tweede pan",
+          "Garde en schuimspaan",
+          "Snijplank, koksmes en twee vorken"
+        ],
+        "miseEnPlace": [
+          "Snijd de helft van de uien grof en kneus de knoflook voor de bouillon; snipper de overige ui fijn.",
+          "Snijd de prei in dunne halve ringen, was grondig in koud water en snijd de winterpeen in kleine blokjes.",
+          "Weeg de roomboter en bloem af, zet het kerriepoeder klaar en hak de verse peterselie fijn.",
+          "Zet een fijne zeef op een grote kom of schone pan klaar om de bouillon straks helder te zeven."
+        ],
+        "bereidingswijze": [
+          {
+            "stap": 1,
+            "titel": "Kippenbouillon rijk laten trekken",
+            "tekst": "Doe de kippenpoten (en eventuele kippenbotten/karkassen) met het koude water, de grove ui, knoflook, bouillonblokjes en laurierblaadjes in de soeppan. Breng rustig aan de kook, schep schuim af en laat op laag vuur met schuine deksel 1,5 tot 2 uur trekken."
+          },
+          {
+            "stap": 2,
+            "titel": "Bouillon zeven en kip plukken",
+            "tekst": "Schep de kippenpoten op een schaal om af te koelen en giet de bouillon door de fijne zeef in een schone kom. Pluk het malse kippenvlees met twee vorken van de botten en gooi botten, vel en zeefresten weg."
+          },
+          {
+            "stap": 3,
+            "titel": "Prei aanzweten en kerrie-roux bakken",
+            "tekst": "Smelt de roomboter in de schone soeppan op middelhoog vuur en fruit de gesnipperde ui, winterpeen en prei rustig zacht zonder te bruinen. Voeg het kerriepoeder en de bloem toe en bak al roerend 2 minuten mee zodat de kerrie lekker geurt."
+          },
+          {
+            "stap": 4,
+            "titel": "Glad binden met de bouillon",
+            "tekst": "Schenk de warme gezeefde bouillon in delen bij de kerrie-roux terwijl je stevig met de garde klopt tot een gladde, fluwelige soep. Laat 10 tot 15 minuten zachtjes pruttelen tot de wortel en prei volledig zacht zijn."
+          },
+          {
+            "stap": 5,
+            "titel": "Room en kip erdoor",
+            "tekst": "Voeg het geplukte kippenvlees en de slagroom toe en warm nog kort zachtjes door zonder te laten koken. Breng op smaak met versgemalen zwarte peper en zout en strooi de verse peterselie erover."
+          }
+        ]
+      },
+      {
+        "id": "gebonden-liaison",
+        "label": "Liaison & Doperwten",
+        "titel": "Gebonden Kippensoep — Liaison & Doperwten",
+        "omschrijving": "Klassieke Franse velouté-techniek: zonder bloem zijdezacht en romig gebonden van het vuur af met eidooiers en slagroom, plus zoete doperwten.",
+        "effort": "Hoog",
+        "bereidingstijd": "ca. 2,5 uur (2 uur trekken)",
+        "extraKostenSchatting": 19.75,
+        "boodschappen": [
+          {
+            "afdeling": "Vleeswaren & Gevogelte",
+            "items": [
+              {
+                "amount": 1200,
+                "unit": "gram",
+                "name": "kippenpoten",
+                "note": "hele poten, evt. aangevuld met kippenbotten/karkassen",
+                "scalable": true,
+                "inVoorraad": false
+              }
+            ]
+          },
+          {
+            "afdeling": "Vers (Groente & Fruit)",
+            "items": [
+              {
+                "amount": 2,
+                "unit": null,
+                "name": "uien",
+                "note": "helft grof voor bouillon, helft fijn gesnipperd",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 3,
+                "unit": null,
+                "name": "teentjes knoflook",
+                "note": "gekneusd voor de bouillon",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 2,
+                "unit": "stuks",
+                "name": "prei",
+                "note": "in dunne halve ringen, goed gewassen",
+                "scalable": true,
+                "inVoorraad": false
+              },
+              {
+                "amount": 250,
+                "unit": "gram",
+                "name": "winterpeen",
+                "note": "in kleine blokjes",
+                "scalable": true,
+                "inVoorraad": false
+              },
+              {
+                "amount": 3,
+                "unit": null,
+                "name": "stengels bleekselderij",
+                "note": "in fijne boogjes",
+                "scalable": true,
+                "inVoorraad": false
+              },
+              {
+                "amount": 15,
+                "unit": "gram",
+                "name": "verse peterselie",
+                "note": "fijngehakt, voor erover",
+                "scalable": true,
+                "inVoorraad": false
+              }
+            ]
+          },
+          {
+            "afdeling": "Zuivel & Koeling",
+            "items": [
+              {
+                "amount": 30,
+                "unit": "gram",
+                "name": "roomboter",
+                "note": "om de groenten zacht te fruiten",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 250,
+                "unit": "ml",
+                "name": "slagroom",
+                "note": "ongeklopt, voor de liaison — geen kookroom",
+                "scalable": true,
+                "inVoorraad": false
+              },
+              {
+                "amount": 4,
+                "unit": "stuks",
+                "name": "eieren",
+                "note": "alleen de eidooiers gebruiken",
+                "scalable": true,
+                "inVoorraad": true
+              }
+            ]
+          },
+          {
+            "afdeling": "Diepvries",
+            "items": [
+              {
+                "amount": 250,
+                "unit": "gram",
+                "name": "diepvries doperwten",
+                "note": null,
+                "scalable": true,
+                "inVoorraad": false
+              }
+            ]
+          },
+          {
+            "afdeling": "Kruidenierswaren",
+            "items": [
+              {
+                "amount": 3000,
+                "unit": "ml",
+                "name": "koud kraanwater",
+                "note": "voor de bouillon",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 4,
+                "unit": "stuks",
+                "name": "kippenbouillonblokjes",
+                "note": "minder bij gebruik van extra kippenbotten",
+                "scalable": true,
+                "inVoorraad": true
+              },
+              {
+                "amount": 2,
+                "unit": "stuks",
+                "name": "laurierblaadjes",
+                "note": null,
+                "scalable": true,
+                "inVoorraad": false
+              },
+              {
+                "amount": null,
+                "unit": null,
+                "name": "Zout en versgemalen zwarte peper",
+                "note": null,
+                "scalable": false,
+                "inVoorraad": true
+              }
+            ]
+          }
+        ],
+        "keukengerei": [
+          "Grote soeppan (minimaal 5 liter)",
+          "Fijne zeef en ruime kom of tweede pan",
+          "Mengkom, garde en soeplepel voor de liaison",
+          "Snijplank, koksmes en twee vorken"
+        ],
+        "miseEnPlace": [
+          "Snijd de helft van de uien grof en kneus de knoflook voor de bouillon; snipper de rest fijn.",
+          "Snijd de winterpeen in blokjes, bleekselderij in boogjes, prei in halve ringen en hak de peterselie fijn.",
+          "Splits de eieren en klop de eidooiers met de slagroom los in een ruime mengkom (de liaison).",
+          "Zet een fijne zeef met schone kom en een soeplepel klaar voor het tempereren."
+        ],
+        "bereidingswijze": [
+          {
+            "stap": 1,
+            "titel": "Bouillon rijk trekken",
+            "tekst": "Doe de kippenpoten (en eventuele kippenbotten/karkassen) met het koude water, de grove ui, knoflook, bouillonblokjes en laurierblaadjes in de soeppan. Breng rustig aan de kook, schep schuim af en laat op laag vuur met schuine deksel 1,5 tot 2 uur trekken."
+          },
+          {
+            "stap": 2,
+            "titel": "Zeven en kip plukken",
+            "tekst": "Schep de kippenpoten op een schaal om af te koelen en giet de bouillon door de fijne zeef in een schone kom. Pluk het malse kippenvlees met twee vorken van de botten en gooi botten en zeefresten weg."
+          },
+          {
+            "stap": 3,
+            "titel": "Groenten zacht garen",
+            "tekst": "Smelt de roomboter in de schone soeppan en fruit de gesnipperde ui, winterpeen, bleekselderij en prei zacht aan. Schenk de gezeefde bouillon erbij en laat 10 tot 15 minuten zachtjes pruttelen tot de groenten beetgaar zijn."
+          },
+          {
+            "stap": 4,
+            "titel": "Kip en doperwten verwarmen",
+            "tekst": "Voeg het geplukte kippenvlees en de diepvries doperwten toe en verwarm kort mee. Haal de pan daarna van het vuur zodat de soep stopt met borrelen."
+          },
+          {
+            "stap": 5,
+            "titel": "Liaison tempereren en binden",
+            "tekst": "Klop een paar soeplepels hete soep langzaam door het eidooier-roommengsel om te tempereren. Giet dit al roerend terug in de pan (van het vuur af, beslist niet meer laten koken!) tot een zijdezachte, glanzende soep. Proef af met peper, zout en peterselie."
+          }
+        ]
+      }
+    ]
+  }
 }

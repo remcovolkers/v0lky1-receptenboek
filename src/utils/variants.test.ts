@@ -3,6 +3,7 @@ import { getAllRecipes, getRecipeById } from '../data/recipes';
 import { composeMeal, makeScopedKey } from './compose';
 import {
   buildPantryCatalogIndex,
+  calculateDynamicMealCost,
   computeActivePantryIds,
   getDefaultPantryStorageState,
 } from './pantry';
@@ -165,5 +166,75 @@ describe('recept-varianten (variants.ts) & Sloppy Joes', () => {
     expect(mealSmoky.stepSections[0].steps[0].key).toBe(
       makeScopedKey('sloppy-joes@smoky-bbq', 1)
     );
+  });
+
+  it('ondersteunt Helder en 4 Gebonden kippensoep-varianten met live kippenpoten-voorraad en kerrie deep-link', () => {
+    const soup = getRecipeById('klassieke-hollandse-kippensoep')!;
+    const variants = getRecipeVariants(soup);
+
+    expect(variants.map((v) => v.id)).toEqual([
+      BASIS_VARIANT_ID,
+      'gebonden-klassiek',
+      'gebonden-champignons',
+      'gebonden-kerrie',
+      'gebonden-liaison',
+    ]);
+    expect(variants.map((v) => v.label)).toEqual([
+      'Helder',
+      'Klassiek Gebonden',
+      'Champignons & Tijm',
+      'Prei & Kerrie',
+      'Liaison & Doperwten',
+    ]);
+
+    const defaultMetrics = getRecipeOverviewMetrics(soup, catalog, defaultActiveIds);
+    expect(defaultMetrics.variantCount).toBe(5);
+    expect(defaultMetrics.minEffort).toBe('Gemiddeld');
+    expect(defaultMetrics.maxEffort).toBe('Hoog');
+    expect(defaultMetrics.timeDisplay).toBe('ca. 2,5 uur (2 uur trekken)');
+    expect(defaultMetrics.minCost).toBe(12.5);
+    expect(defaultMetrics.maxCost).toBe(20.5);
+    expect(formatOverviewCostDisplay(defaultMetrics)).toBe('~€ 12,50 – € 20,50 extra');
+
+    // Kippenpoten in voorraad -> alle varianten zakken realistisch in kosten
+    const withChickenLegs = new Set(defaultActiveIds);
+    withChickenLegs.add('kippenpoten');
+    const adjustedMetrics = getRecipeOverviewMetrics(soup, catalog, withChickenLegs);
+    expect(adjustedMetrics.minCost).toBeLessThan(12.5);
+    expect(adjustedMetrics.maxCost).toBeLessThan(20.5);
+
+    // Zoeken op kerrie / champignons / liaison deep-linkt naar de juiste gebonden uitvoering
+    expect(matchRecipeSearchWithVariant(soup, 'kerrie', []).matchedVariant?.id).toBe(
+      'gebonden-kerrie'
+    );
+    expect(matchRecipeSearchWithVariant(soup, 'champignons', []).matchedVariant?.id).toBe(
+      'gebonden-champignons'
+    );
+    expect(matchRecipeSearchWithVariant(soup, 'liaison', []).matchedVariant?.id).toBe(
+      'gebonden-liaison'
+    );
+    expect(matchRecipeSearchWithVariant(soup, 'romig', []).matchedVariant?.id).toBe(
+      'gebonden-klassiek'
+    );
+  });
+
+  it('behoudt bij standaard 22 voorraadproducten exact de extraKostenSchatting op alle recept-varianten', () => {
+    for (const recipe of allRecipes) {
+      for (const variant of getRecipeVariants(recipe)) {
+        const summary = calculateDynamicMealCost(
+          [variant.recipe],
+          catalog,
+          defaultActiveIds
+        );
+        expect(
+          summary.estimatedCost,
+          `Kosten-drift op ${recipe.id}@${variant.id}`
+        ).toBe(variant.recipe.extraKostenSchatting);
+        expect(
+          summary.isAdjusted,
+          `Onverwachte kosten-aanpassing op ${recipe.id}@${variant.id}`
+        ).toBe(false);
+      }
+    }
   });
 });

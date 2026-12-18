@@ -34,6 +34,7 @@ const CORE_ROUTES: Array<{ url: string; readySelector: string }> = [
   { url: '/recept/sticky-korean-beef-noodles', readySelector: 'h1' },
   { url: '/recept/sloppy-joes', readySelector: 'h1' },
   { url: '/recept/sloppy-joes?variant=smoky-bbq', readySelector: 'h1' },
+  { url: '/recept/klassieke-hollandse-kippensoep?variant=gebonden-kerrie', readySelector: 'h1' },
 ];
 
 async function assertNoBlockingAxeViolations(page: Page, contextLabel: string): Promise<void> {
@@ -292,7 +293,7 @@ test('A4-printkaart past op 1 enkele A4-pagina onder @media print (alle recepten
   }
 });
 
-test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op alle 39 recepten, sync-header en dialogs', async ({
+test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op alle recepten, varianten, sync-header en dialogs', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile', 'Alleen van toepassing op mobile project');
@@ -302,7 +303,9 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op al
     path.resolve(process.cwd(), 'data', 'recepten', 'index.json'),
     'utf8'
   );
-  const indexJson = JSON.parse(indexRaw) as { recepten: Array<{ id: string }> };
+  const indexJson = JSON.parse(indexRaw) as {
+    recepten: Array<{ id: string; bestand: string }>;
+  };
 
   const assertZeroMobileOverflow = async (contextLabel: string) => {
     const issues = await page.evaluate(() => {
@@ -480,19 +483,27 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op al
     await page.keyboard.press('Escape');
   }
 
-  // Controleer ALLE individuele recepten + Sloppy Joes varianten op 360×800
+  // Controleer ALLE individuele recepten + alle recept-varianten op 360×800
   await page.setViewportSize({ width: 360, height: 800 });
   for (const r of indexJson.recepten) {
     await page.goto(`/recept/${r.id}`, { waitUntil: 'domcontentloaded' });
     await page.locator('h1').first().waitFor({ state: 'visible' });
     await assertZeroMobileOverflow(`360px /recept/${r.id}`);
-  }
-  for (const variantId of ['classic', 'smoky-bbq', 'deluxe-coleslaw']) {
-    await page.goto(`/recept/sloppy-joes?variant=${variantId}`, {
-      waitUntil: 'domcontentloaded',
-    });
-    await page.locator('h1').first().waitFor({ state: 'visible' });
-    await assertZeroMobileOverflow(`360px /recept/sloppy-joes?variant=${variantId}`);
+
+    const raw = fs.readFileSync(
+      path.resolve(process.cwd(), 'data', 'recepten', r.bestand),
+      'utf8'
+    );
+    const parsed = JSON.parse(raw) as {
+      varianten?: { opties?: Array<{ id: string }> };
+    };
+    for (const opt of parsed.varianten?.opties ?? []) {
+      await page.goto(`/recept/${r.id}?variant=${opt.id}`, {
+        waitUntil: 'domcontentloaded',
+      });
+      await page.locator('h1').first().waitFor({ state: 'visible' });
+      await assertZeroMobileOverflow(`360px /recept/${r.id}?variant=${opt.id}`);
+    }
   }
 
   await page.unroute('https://api.github.com/gists**');

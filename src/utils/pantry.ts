@@ -223,7 +223,7 @@ export const BASE_PANTRY_CATALOG: PantryCatalogItem[] = [
     label: 'Prei',
     afdeling: 'Vers (Groente & Fruit)',
     defaultInPantry: false,
-    aliases: ['prei'],
+    aliases: ['prei', 'preien'],
     estimatedPackPrice: 1.1,
   },
   {
@@ -613,6 +613,8 @@ export const BASE_PANTRY_CATALOG: PantryCatalogItem[] = [
     aliases: [
       'ei',
       'eieren',
+      'eidooier',
+      'eidooiers',
       'eieren (cheesecake)',
       'eieren (chocoladecake)',
       'scharreleieren',
@@ -648,7 +650,7 @@ export const BASE_PANTRY_CATALOG: PantryCatalogItem[] = [
     label: 'Slagroom / kookroom',
     afdeling: 'Zuivel & Koeling',
     defaultInPantry: false,
-    aliases: ['slagroom', 'kookroom', 'ongeklopte slagroom'],
+    aliases: ['slagroom', 'kookroom', 'ongeklopte slagroom', 'slagroom of kookroom'],
     estimatedPackPrice: 1.6,
   },
   {
@@ -1108,6 +1110,14 @@ export const BASE_PANTRY_CATALOG: PantryCatalogItem[] = [
     afdeling: 'Kruidenierswaren',
     defaultInPantry: false,
     aliases: ['gemberpoeder'],
+    estimatedPackPrice: 1.75,
+  },
+  {
+    id: 'kerriepoeder',
+    label: 'Kerriepoeder (mild)',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['kerriepoeder', 'kerrie', 'milde kerriepoeder', 'kerrie masala'],
     estimatedPackPrice: 1.75,
   },
   {

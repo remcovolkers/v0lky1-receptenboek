@@ -282,4 +282,27 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
     await page.emulateMedia({ media: 'screen' });
     await page.setViewportSize({ width: 1440, height: 900 });
   }
+
+  // 19, 20, 21. Kippensoep 5 uitvoeringen (Helder + 4 Gebonden): chips & Prei & Kerrie + A4 print
+  await page.goto('/recept/klassieke-hollandse-kippensoep?variant=gebonden-kerrie', {
+    waitUntil: 'domcontentloaded',
+  });
+  await page.locator('h1').first().waitFor({ state: 'visible' });
+  await settleAndCapture(page, path.join(outDir, '19-kippensoep-kerrie-light.png'));
+
+  if (testInfo.project.name === 'desktop') {
+    await page.setViewportSize({ width: 794, height: 1123 });
+    await page.emulateMedia({ media: 'print' });
+    await settleAndCapture(page, path.join(outDir, '20-print-a4-kippensoep-kerrie.png'));
+
+    await page.emulateMedia({ media: 'screen' });
+    await page.goto('/recept/klassieke-hollandse-kippensoep?variant=gebonden-liaison', {
+      waitUntil: 'domcontentloaded',
+    });
+    await page.locator('h1').first().waitFor({ state: 'visible' });
+    await page.emulateMedia({ media: 'print' });
+    await settleAndCapture(page, path.join(outDir, '21-print-a4-kippensoep-liaison.png'));
+    await page.emulateMedia({ media: 'screen' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
 });
