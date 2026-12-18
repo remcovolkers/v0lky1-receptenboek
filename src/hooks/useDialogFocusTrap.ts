@@ -9,6 +9,64 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
+interface SavedScrollLockStyles {
+  htmlOverflow: string;
+  htmlScrollbarGutter: string;
+  bodyOverflow: string;
+  bodyPaddingRight: string;
+}
+
+let activeScrollLocks = 0;
+let savedScrollLockStyles: SavedScrollLockStyles | null = null;
+
+function acquireScrollLock(): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+  if (activeScrollLocks === 0) {
+    const html = document.documentElement;
+    const body = document.body;
+    const beforeBodyWidth = body.clientWidth;
+    const existingBodyPaddingRight =
+      Number.parseFloat(window.getComputedStyle(body).paddingRight) || 0;
+
+    savedScrollLockStyles = {
+      htmlOverflow: html.style.overflow,
+      htmlScrollbarGutter: html.style.scrollbarGutter,
+      bodyOverflow: body.style.overflow,
+      bodyPaddingRight: body.style.paddingRight,
+    };
+
+    // Laat scrollbar-gutter tijdelijk los tijdens een geopende modal/drawer zodat
+    // position:fixed overlays en drawers 100% naadloos tot de rechter vensterrand lopen,
+    // en compenseer het werkelijke breedteverschil op body (border-box) voor 0px verspringing.
+    html.style.scrollbarGutter = 'auto';
+    html.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+
+    const widthDelta = body.clientWidth - beforeBodyWidth;
+    if (widthDelta > 0) {
+      body.style.paddingRight = `${existingBodyPaddingRight + widthDelta}px`;
+    }
+  }
+
+  activeScrollLocks += 1;
+}
+
+function releaseScrollLock(): void {
+  if (typeof document === 'undefined' || activeScrollLocks === 0) return;
+
+  activeScrollLocks -= 1;
+  if (activeScrollLocks === 0 && savedScrollLockStyles) {
+    const html = document.documentElement;
+    const body = document.body;
+    html.style.overflow = savedScrollLockStyles.htmlOverflow;
+    html.style.scrollbarGutter = savedScrollLockStyles.htmlScrollbarGutter;
+    body.style.overflow = savedScrollLockStyles.bodyOverflow;
+    body.style.paddingRight = savedScrollLockStyles.bodyPaddingRight;
+    savedScrollLockStyles = null;
+  }
+}
+
 interface UseDialogFocusTrapOptions {
   isOpen: boolean;
   onClose: () => void;
@@ -47,8 +105,10 @@ export function useDialogFocusTrap({
       );
     };
 
+    acquireScrollLock();
+
     const focusTarget = initialFocusRef?.current ?? getFocusableElements()[0] ?? dialogEl;
-    focusTarget?.focus();
+    focusTarget?.focus({ preventScroll: true });
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -62,7 +122,7 @@ export function useDialogFocusTrap({
       const focusables = getFocusableElements();
       if (focusables.length === 0) {
         event.preventDefault();
-        dialogEl?.focus();
+        dialogEl?.focus({ preventScroll: true });
         return;
       }
 
@@ -81,15 +141,13 @@ export function useDialogFocusTrap({
       }
     };
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     document.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', handleKeyDown);
+      releaseScrollLock();
       const restoreEl = returnFocusRef?.current ?? previouslyFocused;
-      restoreEl?.focus();
+      restoreEl?.focus({ preventScroll: true });
     };
   }, [isOpen, dialogRef, initialFocusRef, returnFocusRef]);
 }

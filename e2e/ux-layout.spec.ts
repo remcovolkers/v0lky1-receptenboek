@@ -615,3 +615,157 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op al
 
   await page.unroute('https://api.github.com/gists**');
 });
+
+test('Desktop: nul horizontaal of verticaal verspringen bij Voorraad openen, Boodschappen en filters', async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== 'desktop',
+    'Desktop scrollbar-stabiliteit test'
+  );
+
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.locator('.recipe-card').first().waitFor({ state: 'visible' });
+
+  const measureGeometry = () =>
+    page.evaluate(() => {
+      const headerInner = document
+        .querySelector('.site-header-inner')
+        ?.getBoundingClientRect();
+      const mainContent = document
+        .querySelector('.main-content')
+        ?.getBoundingClientRect();
+      const pantryBtn = document
+        .querySelector('.header-pantry-btn')
+        ?.getBoundingClientRect();
+      return {
+        headerLeft: headerInner ? Math.round(headerInner.left * 10) / 10 : -1,
+        headerWidth: headerInner ? Math.round(headerInner.width * 10) / 10 : -1,
+        mainLeft: mainContent ? Math.round(mainContent.left * 10) / 10 : -1,
+        pantryLeft: pantryBtn ? Math.round(pantryBtn.left * 10) / 10 : -1,
+        scrollY: Math.round(window.scrollY),
+      };
+    });
+
+  const baseline = await measureGeometry();
+  expect(baseline.headerLeft).toBeGreaterThan(0);
+
+  // Scroll naar beneden op het lange overzicht en open Voorraad
+  await page.evaluate(() => window.scrollTo(0, 360));
+  await page.waitForTimeout(50);
+  const scrolledBeforeDrawer = await measureGeometry();
+  expect(scrolledBeforeDrawer.scrollY).toBeGreaterThanOrEqual(300);
+
+  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
+  await page.getByRole('dialog', { name: /mijn voorraadkast/i }).waitFor({
+    state: 'visible',
+  });
+  await page.waitForTimeout(50);
+
+  const duringPantryDrawer = await measureGeometry();
+  expect(Math.abs(duringPantryDrawer.headerLeft - baseline.headerLeft)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(duringPantryDrawer.headerWidth - baseline.headerWidth)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(duringPantryDrawer.mainLeft - baseline.mainLeft)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(duringPantryDrawer.pantryLeft - baseline.pantryLeft)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(duringPantryDrawer.scrollY - scrolledBeforeDrawer.scrollY)).toBeLessThanOrEqual(2);
+
+  // Backdrop en drawer moeten 100% rand-tot-rand aansluiten (geen ~15px scrollbar-kier)
+  const drawerEdge = await page.evaluate(() => ({
+    vw: window.innerWidth,
+    backdropRight: Math.round(
+      document.querySelector('.modal-backdrop')?.getBoundingClientRect().right ?? 0
+    ),
+    drawerRight: Math.round(
+      document.querySelector('.drawer-panel')?.getBoundingClientRect().right ?? 0
+    ),
+  }));
+  expect(drawerEdge.backdropRight).toBe(drawerEdge.vw);
+  expect(drawerEdge.drawerRight).toBe(drawerEdge.vw);
+
+  // Sluit Voorraad met Escape: geen verspringing en zelfde scrollpositie
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await page.waitForTimeout(50);
+
+  const afterPantryClose = await measureGeometry();
+  expect(Math.abs(afterPantryClose.headerLeft - baseline.headerLeft)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(afterPantryClose.mainLeft - baseline.mainLeft)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(afterPantryClose.scrollY - scrolledBeforeDrawer.scrollY)).toBeLessThanOrEqual(2);
+
+  // Switch naar korte lege Boodschappen-pagina (geen verticale scrollbar nodig)
+  await page.getByRole('link', { name: /^boodschappen/i }).click();
+  await page.getByRole('heading', { name: 'Boodschappenlijst' }).waitFor({
+    state: 'visible',
+  });
+  await page.waitForTimeout(50);
+
+  const onEmptyShopping = await measureGeometry();
+  expect(Math.abs(onEmptyShopping.headerLeft - baseline.headerLeft)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(onEmptyShopping.headerWidth - baseline.headerWidth)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(onEmptyShopping.mainLeft - baseline.mainLeft)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(onEmptyShopping.pantryLeft - baseline.pantryLeft)).toBeLessThanOrEqual(0.5);
+
+  // Open & sluit Voorraad vanaf korte Boodschappen-pagina
+  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
+  await page.getByRole('dialog', { name: /mijn voorraadkast/i }).waitFor({
+    state: 'visible',
+  });
+  const pantryOnShopping = await measureGeometry();
+  expect(Math.abs(pantryOnShopping.headerLeft - baseline.headerLeft)).toBeLessThanOrEqual(0.5);
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+
+  // Open & sluit Gerecht-kiezer op Boodschappen
+  await page.getByRole('button', { name: /gerecht toevoegen/i }).click();
+  await page.getByRole('dialog', { name: /gerecht op boodschappenlijst/i }).waitFor({
+    state: 'visible',
+  });
+  const pickerOnShopping = await measureGeometry();
+  expect(Math.abs(pickerOnShopping.headerLeft - baseline.headerLeft)).toBeLessThanOrEqual(0.5);
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+
+  // Terug naar Home en zoek op 0 resultaten (korte pagina) -> nog steeds 0px shift
+  await page.getByRole('link', { name: /receptenboek/i }).click();
+  await page.locator('.recipe-card').first().waitFor({ state: 'visible' });
+  await page.getByRole('searchbox').fill('zzzzzzonbestaand');
+  await page.getByRole('heading', { name: /geen recepten voor deze selectie/i }).waitFor({
+    state: 'visible',
+  });
+
+  const onEmptySearch = await measureGeometry();
+  expect(Math.abs(onEmptySearch.headerLeft - baseline.headerLeft)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(onEmptySearch.mainLeft - baseline.mainLeft)).toBeLessThanOrEqual(0.5);
+
+  // Ook een gecentreerde modal (A4-voorbeeld) moet 100% rand-tot-rand dimmen zonder 0px shift te verliezen
+  await page.goto('/recept/hutspot', { waitUntil: 'networkidle' });
+  await page.locator('h1').first().waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: /voorbeeld/i }).click();
+  await page.getByRole('dialog', { name: /a4-voorbeeld/i }).waitFor({ state: 'visible' });
+  const modalCheck = await page.evaluate(() => ({
+    vw: window.innerWidth,
+    backdropRight: Math.round(
+      document.querySelector('.modal-backdrop')?.getBoundingClientRect().right ?? 0
+    ),
+    headerLeft: Math.round(
+      (document.querySelector('.site-header-inner')?.getBoundingClientRect().left ?? -1) * 10
+    ) / 10,
+  }));
+  expect(modalCheck.backdropRight).toBe(modalCheck.vw);
+  expect(Math.abs(modalCheck.headerLeft - baseline.headerLeft)).toBeLessThanOrEqual(0.5);
+  await page.keyboard.press('Escape');
+
+  // PWA manifest scope-hygiëne
+  const manifestRes = await page.request.get('/manifest.webmanifest');
+  expect(manifestRes.ok()).toBe(true);
+  const manifest = (await manifestRes.json()) as {
+    id?: string;
+    start_url?: string;
+    scope?: string;
+    display?: string;
+  };
+  expect(manifest.id).toBe('./');
+  expect(manifest.start_url).toBe('./');
+  expect(manifest.scope).toBe('./');
+  expect(manifest.display).toBe('standalone');
+});

@@ -9,6 +9,7 @@ import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RecipeDetailPage } from './pages/RecipeDetailPage';
 import { ShoppingListPage } from './pages/ShoppingListPage';
+import { getRouterBasename } from './utils/basePath';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -85,7 +86,7 @@ function AppShell() {
 }
 
 export function App() {
-  const routerBase = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
+  const routerBase = getRouterBasename(import.meta.env.BASE_URL);
 
   return (
     <BrowserRouter basename={routerBase}>
