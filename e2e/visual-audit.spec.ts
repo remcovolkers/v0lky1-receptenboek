@@ -305,4 +305,19 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
     await page.emulateMedia({ media: 'screen' });
     await page.setViewportSize({ width: 1440, height: 900 });
   }
+
+  // 22 & 23. Tarta de Santiago (detail + A4 print)
+  await page.goto('/recept/tarta-de-santiago', {
+    waitUntil: 'domcontentloaded',
+  });
+  await page.locator('h1').first().waitFor({ state: 'visible' });
+  await settleAndCapture(page, path.join(outDir, '22-tarta-de-santiago.png'));
+
+  if (testInfo.project.name === 'desktop') {
+    await page.setViewportSize({ width: 794, height: 1123 });
+    await page.emulateMedia({ media: 'print' });
+    await settleAndCapture(page, path.join(outDir, '23-print-a4-tarta-de-santiago.png'));
+    await page.emulateMedia({ media: 'screen' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
 });

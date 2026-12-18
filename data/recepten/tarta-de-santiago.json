@@ -1,0 +1,122 @@
+{
+  "id": "tarta-de-santiago",
+  "titel": "Tarta de Santiago (Glutenvrije Amandelcake)",
+  "categorie": "Ontbijt, Lunch & Bakken",
+  "effort": "Gemiddeld",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 8,
+  "bereidingstijd": "ca. 50 minuten",
+  "extraKostenSchatting": 8.5,
+  "boodschappen": [
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 1,
+          "unit": null,
+          "name": "biologische citroen",
+          "note": "alleen de geraspte schil",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 4,
+          "unit": "stuks",
+          "name": "eieren",
+          "note": "middelgroot",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Roomboter om in te vetten",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 250,
+          "unit": "gram",
+          "name": "amandelmeel",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 250,
+          "unit": "gram",
+          "name": "fijne kristalsuiker",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 0.5,
+          "unit": "tl",
+          "name": "gemalen kaneel",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Poedersuiker om te bestuiven",
+          "note": null,
+          "scalable": false,
+          "inVoorraad": false
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Ronde taart- of springvorm (20 cm bij basisrecept) en bakpapier",
+    "Elektrische handmixer of staande mixer",
+    "Ruime mengkom, fijne rasp en spatel",
+    "Taartrooster en zeefje voor de poedersuiker"
+  ],
+  "miseEnPlace": [
+    "Verwarm de oven voor op 160 °C (hetelucht) of 180 °C (elektrisch).",
+    "Vet de ronde taartvorm in met roomboter, bekleed hem met bakpapier en zet opzij.",
+    "Was de biologische citroen, rasp alleen het gele deel van de schil en weeg de fijne kristalsuiker en het amandelmeel af.",
+    "Optioneel voor de authentieke Galicische afwerking: knip alvast een papieren sjabloon van het kruis van Sint-Jacob uit."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Eieren en suiker luchtig kloppen",
+      "tekst": "Klop de eieren en fijne kristalsuiker met de elektrische handmixer of staande mixer in ongeveer 5 minuten tot een licht, bleek en luchtig geheel. Er gaat geen rijsmiddel in deze taart, dus zo veel mogelijk lucht in het beslag kloppen is essentieel."
+    },
+    {
+      "stap": 2,
+      "titel": "Amandelmeel en smaakmakers spatelen",
+      "tekst": "Spatel het amandelmeel heel luchtig met een paar eetlepels tegelijk door het eimengsel, samen met de citroenrasp en de gemalen kaneel. Werk rustig van onder naar boven zodat de geklopte lucht behouden blijft."
+    },
+    {
+      "stap": 3,
+      "titel": "Goudbruin en stevig bakken",
+      "tekst": "Schep het beslag in de beklede taartvorm en strijk de bovenkant voorzichtig glad. Bak de taart 40 minuten in het midden van de oven tot hij goudbruin en stevig is."
+    },
+    {
+      "stap": 4,
+      "titel": "Afkoelen op een rooster",
+      "tekst": "Laat de taart volledig in de vorm afkoelen zodat hij goed opstijft. Verwijder daarna de taartvorm en het bakpapier en zet de taart op een rooster."
+    },
+    {
+      "stap": 5,
+      "titel": "Bestuiven en serveren",
+      "tekst": "Leg desgewenst het patroon van het kruis van Sint-Jacob op de taart, bestuif royaal door een zeefje met poedersuiker en verwijder het patroon voorzichtig (of bestuif de taart zonder kruis). Serveer warm of op kamertemperatuur; in een trommel blijft hij 2 tot 3 dagen lekker."
+    }
+  ]
+}

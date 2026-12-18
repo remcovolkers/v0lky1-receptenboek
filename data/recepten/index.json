@@ -439,6 +439,17 @@
       "basisPersonen": 4,
       "bereidingstijd": "ca. 20 minuten",
       "extraKostenSchatting": 8.85
+    },
+    {
+      "id": "tarta-de-santiago",
+      "bestand": "tarta-de-santiago.json",
+      "titel": "Tarta de Santiago (Glutenvrije Amandelcake)",
+      "categorie": "Ontbijt, Lunch & Bakken",
+      "effort": "Gemiddeld",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 8,
+      "bereidingstijd": "ca. 50 minuten",
+      "extraKostenSchatting": 8.5
     }
   ]
 }
