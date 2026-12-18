@@ -320,4 +320,80 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
     await page.emulateMedia({ media: 'screen' });
     await page.setViewportSize({ width: 1440, height: 900 });
   }
+
+  // 24, 25, 26, 27. Meer-gerechten Boodschappenlijst (light, voorraadcheck open, dark & receptkiezer)
+  await page.goto('/boodschappen', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    window.localStorage.clear();
+    document.documentElement.dataset.theme = 'light';
+    window.localStorage.setItem(
+      'receptenboek:v1:shopping-list',
+      JSON.stringify({
+        version: 1,
+        entries: [
+          {
+            id: 'hutspot',
+            recipeId: 'hutspot',
+            addonIds: ['omas-gehaktballen'],
+            personen: 4,
+            addedAt: '2026-12-18T12:00:00.000Z',
+          },
+          {
+            id: 'sloppy-joes',
+            recipeId: 'sloppy-joes',
+            variantId: 'smoky-bbq',
+            addonIds: [],
+            personen: 4,
+            addedAt: '2026-12-18T12:01:00.000Z',
+          },
+          {
+            id: 'klassieke-hollandse-kippensoep',
+            recipeId: 'klassieke-hollandse-kippensoep',
+            variantId: 'gebonden-kerrie',
+            addonIds: [],
+            personen: 8,
+            addedAt: '2026-12-18T12:02:00.000Z',
+          },
+        ],
+        customItems: [
+          {
+            id: 'shop-custom:wc-papier',
+            label: 'WC-papier',
+            afdeling: 'Overig',
+            addedAt: '2026-12-18T12:03:00.000Z',
+          },
+        ],
+        checkedItems: {},
+        forceBuyKeys: [],
+      })
+    );
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('h1').first().waitFor({ state: 'visible' });
+  await settleAndCapture(page, path.join(outDir, '24-shopping-list-light.png'));
+
+  const pantryCheckBtn = page.getByRole('button', {
+    name: /al op voorraad — even checken/i,
+  });
+  await pantryCheckBtn.scrollIntoViewIfNeeded();
+  await pantryCheckBtn.click();
+  await settleAndCapture(
+    page,
+    path.join(outDir, '25-shopping-list-pantry-expanded.png')
+  );
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByRole('button', { name: /schakel naar donkere modus/i }).click();
+  await settleAndCapture(page, path.join(outDir, '26-shopping-list-dark.png'));
+  await page.getByRole('button', { name: /schakel naar lichte modus/i }).click();
+
+  await page.getByRole('button', { name: /^gerecht toevoegen$/i }).click();
+  await page
+    .getByRole('dialog', { name: /gerecht op boodschappenlijst/i })
+    .waitFor({ state: 'visible' });
+  await settleAndCapture(
+    page,
+    path.join(outDir, '27-shopping-picker-drawer.png')
+  );
+  await page.keyboard.press('Escape');
 });

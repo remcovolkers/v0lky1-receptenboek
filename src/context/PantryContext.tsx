@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react';
 import { getAllRecipes } from '../data/recipes';
-import { SupermarketSection } from '../types/recipe';
+import { Recipe, SupermarketSection } from '../types/recipe';
 import {
   clearSyncConfig,
   clearSyncPairingHashFromUrl,
@@ -47,6 +47,28 @@ import {
   savePinnedRecipesState,
   togglePinnedRecipeState,
 } from '../utils/pins';
+import {
+  addCustomShoppingItemState,
+  buildShoppingList,
+  BuiltShoppingList,
+  clearCheckedShoppingItemsState,
+  clearEntireShoppingListState,
+  loadShoppingListState,
+  mergeShoppingListStates,
+  removeCustomShoppingItemState,
+  removeShoppingEntryState,
+  restoreShoppingListSnapshotState,
+  saveShoppingListState,
+  ShoppingListEntry,
+  ShoppingListSection,
+  ShoppingListStorageState,
+  toggleCheckedShoppingItemState,
+  toggleForceBuyShoppingItemState,
+  updateShoppingEntryPersonenState,
+  updateShoppingEntryVariantState,
+  upsertShoppingEntryState,
+  UpsertShoppingEntryInput,
+} from '../utils/shoppingList';
 
 export type PantryDrawerFilter = 'all' | 'in' | 'out' | 'recipe';
 export type PantryDrawerView = 'list' | 'sync';
@@ -54,6 +76,8 @@ export type PantryDrawerView = 'list' | 'sync';
 export interface ActiveRecipePantryContext {
   title: string;
   pantryIds: string[];
+  chipLabel?: string;
+  introHint?: string;
 }
 
 export interface OpenPantryDrawerOptions {
@@ -86,6 +110,36 @@ export interface PantryContextValue {
   pinnedIdSet: ReadonlySet<string>;
   isRecipePinned: (recipeId: string) => boolean;
   togglePinRecipe: (recipeId: string) => void;
+  // Meer-gerechten boodschappenlijst (lokaal + automatisch meegesynct via GitHub Gist)
+  shoppingListState: ShoppingListStorageState;
+  shoppingList: BuiltShoppingList;
+  shoppingListEntryCount: number;
+  shoppingListBadgeCount: number;
+  isRecipeOnShoppingList: (recipeId: string) => boolean;
+  getShoppingListEntry: (recipeId: string) => ShoppingListEntry | undefined;
+  upsertShoppingEntry: (input: UpsertShoppingEntryInput) => void;
+  removeShoppingEntry: (entryId: string) => void;
+  toggleRecipeOnShoppingList: (
+    recipe: Recipe,
+    variantId?: string | null
+  ) => boolean;
+  updateShoppingEntryPersonen: (entryId: string, personen: number) => void;
+  updateShoppingEntryVariant: (
+    entryId: string,
+    variantId: string | null | undefined
+  ) => void;
+  addPinnedRecipesToShoppingList: () => number;
+  addCustomShoppingItem: (
+    label: string,
+    afdeling: ShoppingListSection
+  ) => { itemId: string } | null;
+  removeCustomShoppingItem: (itemId: string) => void;
+  toggleCheckedShoppingItem: (itemKey: string, quantitySignature: string) => void;
+  toggleForceBuyShoppingItem: (itemKey: string) => void;
+  clearCheckedShoppingItems: () => void;
+  clearEntireShoppingList: () => void;
+  canUndoClearShoppingList: boolean;
+  undoClearShoppingList: () => void;
   // Drawer control + context van huidige receptpagina
   isDrawerOpen: boolean;
   drawerView: PantryDrawerView;
@@ -151,6 +205,10 @@ export function PantryProvider({ children }: { children: ReactNode }) {
   const [pinnedState, setPinnedState] = useState<PinnedRecipesState>(() =>
     loadPinnedRecipesState()
   );
+  const [shoppingListState, setShoppingListState] =
+    useState<ShoppingListStorageState>(() => loadShoppingListState());
+  const [clearedShoppingSnapshot, setClearedShoppingSnapshot] =
+    useState<ShoppingListStorageState | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [drawerView, setDrawerView] = useState<PantryDrawerView>('list');
   const [drawerFilter, setDrawerFilter] = useState<PantryDrawerFilter>('all');
@@ -189,6 +247,9 @@ export function PantryProvider({ children }: { children: ReactNode }) {
   const pinnedStateRef = useRef(pinnedState);
   pinnedStateRef.current = pinnedState;
 
+  const shoppingListStateRef = useRef(shoppingListState);
+  shoppingListStateRef.current = shoppingListState;
+
   const syncConfigRef = useRef(syncConfig);
   syncConfigRef.current = syncConfig;
 
@@ -204,6 +265,10 @@ export function PantryProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     savePinnedRecipesState(pinnedState);
   }, [pinnedState]);
+
+  useEffect(() => {
+    saveShoppingListState(shoppingListState);
+  }, [shoppingListState]);
 
   const persistSyncConfig = useCallback((next: GistSyncConfig | null) => {
     syncConfigRef.current = next;
@@ -259,6 +324,225 @@ export function PantryProvider({ children }: { children: ReactNode }) {
     },
     [validRecipeIds, markLocalMutation]
   );
+
+  // --- Meer-gerechten boodschappenlijst ---
+  const shoppingList = useMemo(
+    () =>
+      buildShoppingList(
+        shoppingListState,
+        allRecipes,
+        catalog,
+        activePantryIds
+      ),
+    [shoppingListState, allRecipes, catalog, activePantryIds]
+  );
+
+  const shoppingEntryMap = useMemo(
+    () =>
+      new Map<string, ShoppingListEntry>(
+        shoppingList.resolvedEntries.map((r) => [r.entry.recipeId, r.entry])
+      ),
+    [shoppingList.resolvedEntries]
+  );
+
+  const shoppingListEntryCount = shoppingList.resolvedEntries.length;
+  const shoppingListBadgeCount =
+    shoppingListEntryCount > 0
+      ? shoppingListEntryCount
+      : shoppingListState.customItems.length;
+
+  const isRecipeOnShoppingList = useCallback(
+    (recipeId: string) => shoppingEntryMap.has(recipeId),
+    [shoppingEntryMap]
+  );
+
+  const getShoppingListEntry = useCallback(
+    (recipeId: string) => shoppingEntryMap.get(recipeId),
+    [shoppingEntryMap]
+  );
+
+  const upsertShoppingEntry = useCallback(
+    (input: UpsertShoppingEntryInput) => {
+      if (!validRecipeIds.has(input.recipeId)) return;
+      const now = new Date().toISOString();
+      setClearedShoppingSnapshot(null);
+      setShoppingListState((prev) => upsertShoppingEntryState(prev, input, now));
+      markLocalMutation();
+    },
+    [validRecipeIds, markLocalMutation]
+  );
+
+  const removeShoppingEntry = useCallback(
+    (entryId: string) => {
+      const now = new Date().toISOString();
+      setShoppingListState((prev) => removeShoppingEntryState(prev, entryId, now));
+      markLocalMutation();
+    },
+    [markLocalMutation]
+  );
+
+  const toggleRecipeOnShoppingList = useCallback(
+    (recipe: Recipe, variantId?: string | null): boolean => {
+      const now = new Date().toISOString();
+      const exists = shoppingListStateRef.current.entries.some(
+        (e) => e.id === recipe.id
+      );
+      if (exists) {
+        setShoppingListState((prev) =>
+          removeShoppingEntryState(prev, recipe.id, now)
+        );
+        markLocalMutation();
+        return false;
+      }
+      setClearedShoppingSnapshot(null);
+      setShoppingListState((prev) =>
+        upsertShoppingEntryState(
+          prev,
+          {
+            recipeId: recipe.id,
+            variantId: variantId ?? undefined,
+            addonIds: [],
+            personen: recipe.basisPersonen,
+          },
+          now
+        )
+      );
+      markLocalMutation();
+      return true;
+    },
+    [markLocalMutation]
+  );
+
+  const updateShoppingEntryPersonen = useCallback(
+    (entryId: string, personen: number) => {
+      const now = new Date().toISOString();
+      setShoppingListState((prev) =>
+        updateShoppingEntryPersonenState(prev, entryId, personen, now)
+      );
+      markLocalMutation();
+    },
+    [markLocalMutation]
+  );
+
+  const updateShoppingEntryVariant = useCallback(
+    (entryId: string, variantId: string | null | undefined) => {
+      const now = new Date().toISOString();
+      setShoppingListState((prev) =>
+        updateShoppingEntryVariantState(prev, entryId, variantId, now)
+      );
+      markLocalMutation();
+    },
+    [markLocalMutation]
+  );
+
+  const addPinnedRecipesToShoppingList = useCallback((): number => {
+    const recipeById = new Map(allRecipes.map((r) => [r.id, r]));
+    const existingIds = new Set(
+      shoppingListStateRef.current.entries.map((e) => e.recipeId)
+    );
+    const toAdd = pinnedIds
+      .filter((id) => !existingIds.has(id))
+      .map((id) => recipeById.get(id))
+      .filter((r): r is Recipe => Boolean(r));
+    if (toAdd.length === 0) return 0;
+
+    const now = new Date().toISOString();
+    setClearedShoppingSnapshot(null);
+    setShoppingListState((prev) => {
+      let next = prev;
+      for (const recipe of toAdd) {
+        next = upsertShoppingEntryState(
+          next,
+          {
+            recipeId: recipe.id,
+            addonIds: [],
+            personen: recipe.basisPersonen,
+          },
+          now
+        );
+      }
+      return next;
+    });
+    markLocalMutation();
+    return toAdd.length;
+  }, [allRecipes, pinnedIds, markLocalMutation]);
+
+  const addCustomShoppingItem = useCallback(
+    (label: string, afdeling: ShoppingListSection) => {
+      const now = new Date().toISOString();
+      const result = addCustomShoppingItemState(
+        shoppingListStateRef.current,
+        label,
+        afdeling,
+        now
+      );
+      if (!result) return null;
+      setClearedShoppingSnapshot(null);
+      setShoppingListState(result.state);
+      markLocalMutation();
+      return { itemId: result.itemId };
+    },
+    [markLocalMutation]
+  );
+
+  const removeCustomShoppingItem = useCallback(
+    (itemId: string) => {
+      const now = new Date().toISOString();
+      setShoppingListState((prev) =>
+        removeCustomShoppingItemState(prev, itemId, now)
+      );
+      markLocalMutation();
+    },
+    [markLocalMutation]
+  );
+
+  const toggleCheckedShoppingItem = useCallback(
+    (itemKey: string, quantitySignature: string) => {
+      const now = new Date().toISOString();
+      setShoppingListState((prev) =>
+        toggleCheckedShoppingItemState(prev, itemKey, quantitySignature, now)
+      );
+      markLocalMutation();
+    },
+    [markLocalMutation]
+  );
+
+  const toggleForceBuyShoppingItem = useCallback(
+    (itemKey: string) => {
+      const now = new Date().toISOString();
+      setShoppingListState((prev) =>
+        toggleForceBuyShoppingItemState(prev, itemKey, now)
+      );
+      markLocalMutation();
+    },
+    [markLocalMutation]
+  );
+
+  const clearCheckedShoppingItems = useCallback(() => {
+    const now = new Date().toISOString();
+    setShoppingListState((prev) => clearCheckedShoppingItemsState(prev, now));
+    markLocalMutation();
+  }, [markLocalMutation]);
+
+  const clearEntireShoppingList = useCallback(() => {
+    const current = shoppingListStateRef.current;
+    if (current.entries.length === 0 && current.customItems.length === 0) return;
+    setClearedShoppingSnapshot(current);
+    const now = new Date().toISOString();
+    setShoppingListState((prev) => clearEntireShoppingListState(prev, now));
+    markLocalMutation();
+  }, [markLocalMutation]);
+
+  const undoClearShoppingList = useCallback(() => {
+    if (!clearedShoppingSnapshot) return;
+    const snapshot = clearedShoppingSnapshot;
+    const now = new Date().toISOString();
+    setClearedShoppingSnapshot(null);
+    setShoppingListState((prev) =>
+      restoreShoppingListSnapshotState(prev, snapshot, now)
+    );
+    markLocalMutation();
+  }, [clearedShoppingSnapshot, markLocalMutation]);
 
   const togglePantryItem = useCallback(
     (itemId: string) => {
@@ -437,6 +721,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
         let nextEtag = fetched.etag;
         const latestLocalPantry = storageRef.current;
         const latestLocalPins = pinnedStateRef.current;
+        const latestLocalShopping = shoppingListStateRef.current;
 
         if (fetched.notModified) {
           if (activeConfig.pendingPush) {
@@ -444,7 +729,8 @@ export function PantryProvider({ children }: { children: ReactNode }) {
               activeConfig,
               latestLocalPantry,
               fetch,
-              latestLocalPins
+              latestLocalPins,
+              latestLocalShopping
             );
             nextEtag = pushed.etag ?? nextEtag;
           }
@@ -470,9 +756,30 @@ export function PantryProvider({ children }: { children: ReactNode }) {
             pinsNeedPush = true;
           }
 
+          let nextShopping = latestLocalShopping;
+          let shoppingNeedsPush = false;
+          if (fetched.shoppingList) {
+            const shoppingMerge = mergeShoppingListStates(
+              latestLocalShopping,
+              fetched.shoppingList
+            );
+            nextShopping = shoppingMerge.merged;
+            shoppingNeedsPush = shoppingMerge.needsRemotePush;
+            if (shoppingMerge.changedLocally) {
+              shoppingListStateRef.current = shoppingMerge.merged;
+              setShoppingListState(shoppingMerge.merged);
+            }
+          } else if (
+            latestLocalShopping.entries.length > 0 ||
+            latestLocalShopping.customItems.length > 0
+          ) {
+            shoppingNeedsPush = true;
+          }
+
           if (
             pantryMerge.needsRemotePush ||
             pinsNeedPush ||
+            shoppingNeedsPush ||
             activeConfig.pendingPush
           ) {
             const pantryToPush =
@@ -483,11 +790,19 @@ export function PantryProvider({ children }: { children: ReactNode }) {
               fetched.pins && pinnedStateRef.current !== nextPins
                 ? mergePinnedStates(pinnedStateRef.current, fetched.pins).merged
                 : nextPins;
+            const shoppingToPush =
+              fetched.shoppingList && shoppingListStateRef.current !== nextShopping
+                ? mergeShoppingListStates(
+                    shoppingListStateRef.current,
+                    fetched.shoppingList
+                  ).merged
+                : nextShopping;
             const pushed = await updatePantryGist(
               activeConfig,
               pantryToPush,
               fetch,
-              pinsToPush
+              pinsToPush,
+              shoppingToPush
             );
             nextEtag = pushed.etag ?? nextEtag;
           }
@@ -543,11 +858,16 @@ export function PantryProvider({ children }: { children: ReactNode }) {
           ...pinnedStateRef.current,
           updatedAt: pinnedStateRef.current.updatedAt ?? now,
         };
+        const shoppingSnapshot: ShoppingListStorageState = {
+          ...shoppingListStateRef.current,
+          updatedAt: shoppingListStateRef.current.updatedAt ?? now,
+        };
         const created = await createPantryGist(
           cleanToken,
           pantrySnapshot,
           fetch,
-          pinsSnapshot
+          pinsSnapshot,
+          shoppingSnapshot
         );
         const nextConfig: GistSyncConfig = {
           version: 1,
@@ -625,12 +945,37 @@ export function PantryProvider({ children }: { children: ReactNode }) {
             pinsNeedPush = true;
           }
 
-          if (pantryMerge.needsRemotePush || pinsNeedPush) {
+          let mergedShopping = shoppingListStateRef.current;
+          let shoppingNeedsPush = false;
+          if (fetched.shoppingList) {
+            const shoppingMerge = mergeShoppingListStates(
+              shoppingListStateRef.current,
+              fetched.shoppingList
+            );
+            mergedShopping = shoppingMerge.merged;
+            shoppingNeedsPush = shoppingMerge.needsRemotePush;
+            if (shoppingMerge.changedLocally) {
+              shoppingListStateRef.current = shoppingMerge.merged;
+              setShoppingListState(shoppingMerge.merged);
+            }
+          } else if (
+            shoppingListStateRef.current.entries.length > 0 ||
+            shoppingListStateRef.current.customItems.length > 0
+          ) {
+            shoppingNeedsPush = true;
+          }
+
+          if (
+            pantryMerge.needsRemotePush ||
+            pinsNeedPush ||
+            shoppingNeedsPush
+          ) {
             const pushed = await updatePantryGist(
               { gistId: cleanGistId, token: cleanToken },
               pantryMerge.merged,
               fetch,
-              mergedPins
+              mergedPins,
+              mergedShopping
             );
             nextEtag = pushed.etag ?? nextEtag;
           }
@@ -817,6 +1162,26 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       pinnedIdSet,
       isRecipePinned,
       togglePinRecipe,
+      shoppingListState,
+      shoppingList,
+      shoppingListEntryCount,
+      shoppingListBadgeCount,
+      isRecipeOnShoppingList,
+      getShoppingListEntry,
+      upsertShoppingEntry,
+      removeShoppingEntry,
+      toggleRecipeOnShoppingList,
+      updateShoppingEntryPersonen,
+      updateShoppingEntryVariant,
+      addPinnedRecipesToShoppingList,
+      addCustomShoppingItem,
+      removeCustomShoppingItem,
+      toggleCheckedShoppingItem,
+      toggleForceBuyShoppingItem,
+      clearCheckedShoppingItems,
+      clearEntireShoppingList,
+      canUndoClearShoppingList: Boolean(clearedShoppingSnapshot),
+      undoClearShoppingList,
       isDrawerOpen,
       drawerView,
       setDrawerView,
@@ -852,6 +1217,26 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       pinnedIdSet,
       isRecipePinned,
       togglePinRecipe,
+      shoppingListState,
+      shoppingList,
+      shoppingListEntryCount,
+      shoppingListBadgeCount,
+      isRecipeOnShoppingList,
+      getShoppingListEntry,
+      upsertShoppingEntry,
+      removeShoppingEntry,
+      toggleRecipeOnShoppingList,
+      updateShoppingEntryPersonen,
+      updateShoppingEntryVariant,
+      addPinnedRecipesToShoppingList,
+      addCustomShoppingItem,
+      removeCustomShoppingItem,
+      toggleCheckedShoppingItem,
+      toggleForceBuyShoppingItem,
+      clearCheckedShoppingItems,
+      clearEntireShoppingList,
+      clearedShoppingSnapshot,
+      undoClearShoppingList,
       isDrawerOpen,
       drawerView,
       drawerFilter,

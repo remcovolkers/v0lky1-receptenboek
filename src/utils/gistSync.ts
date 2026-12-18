@@ -8,6 +8,10 @@ import {
   parsePinnedRecipesState,
   PinnedRecipesState,
 } from './pins';
+import {
+  parseShoppingListState,
+  ShoppingListStorageState,
+} from './shoppingList';
 
 export const SYNC_CONFIG_STORAGE_KEY = 'receptenboek:v1:sync-config';
 export const GIST_FILENAME = 'receptenboek-voorraad.json';
@@ -67,11 +71,13 @@ export interface GistFilePayload {
   schemaVersion: 1;
   pantry: PantryStorageState;
   pins?: PinnedRecipesState;
+  shoppingList?: ShoppingListStorageState;
 }
 
 export interface ParsedGistSyncData {
   pantry: PantryStorageState;
   pins: PinnedRecipesState | null;
+  shoppingList: ShoppingListStorageState | null;
 }
 
 export interface SyncPairingPayload {
@@ -91,6 +97,7 @@ export type FetchGistResult =
       notModified: false;
       pantry: PantryStorageState;
       pins: PinnedRecipesState | null;
+      shoppingList: ShoppingListStorageState | null;
       etag: string | null;
       remoteUpdatedAt: string | null;
     };
@@ -409,7 +416,8 @@ function mapHttpError(response: Response): GistSyncError {
 
 function serializeGistContent(
   state: PantryStorageState,
-  pins?: PinnedRecipesState
+  pins?: PinnedRecipesState,
+  shoppingList?: ShoppingListStorageState
 ): string {
   const payload: GistFilePayload = {
     app: 'v0lky1-receptenboek',
@@ -418,6 +426,9 @@ function serializeGistContent(
   };
   if (pins) {
     payload.pins = pins;
+  }
+  if (shoppingList) {
+    payload.shoppingList = shoppingList;
   }
   return JSON.stringify(payload, null, 2);
 }
@@ -441,17 +452,22 @@ export function parseGistSyncData(rawContent: string): ParsedGistSyncData {
   }
 
   const record = parsed as Record<string, unknown>;
-  // Ondersteun zowel het ingepakte formaat ({ pantry, pins }) als een kaal PantryStorageState object
+  // Ondersteun zowel het ingepakte formaat ({ pantry, pins, shoppingList }) als een kaal PantryStorageState object
   const candidate =
     record.pantry && typeof record.pantry === 'object' ? record.pantry : record;
   const pins =
     record.pins && typeof record.pins === 'object'
       ? parsePinnedRecipesState(record.pins)
       : null;
+  const shoppingList =
+    record.shoppingList && typeof record.shoppingList === 'object'
+      ? parseShoppingListState(record.shoppingList)
+      : null;
 
   return {
     pantry: parsePantryStorageState(candidate),
     pins,
+    shoppingList,
   };
 }
 
@@ -463,7 +479,8 @@ export async function createPantryGist(
   token: string,
   state: PantryStorageState,
   fetchImpl: typeof fetch = fetch,
-  pins?: PinnedRecipesState
+  pins?: PinnedRecipesState,
+  shoppingList?: ShoppingListStorageState
 ): Promise<{ gistId: string; etag: string | null; remoteUpdatedAt: string | null }> {
   const cleanToken = token.trim();
   if (!cleanToken) {
@@ -478,11 +495,12 @@ export async function createPantryGist(
       method: 'POST',
       headers: buildHeaders(cleanToken, { 'Content-Type': 'application/json' }),
       body: JSON.stringify({
-        description: 'Digitaal Receptenboek — Persoonlijke Voorraad & Vastgezette Recepten',
+        description:
+          'Digitaal Receptenboek — Voorraad, Vastgezette Recepten & Boodschappenlijst',
         public: false,
         files: {
           [GIST_FILENAME]: {
-            content: serializeGistContent(state, pins),
+            content: serializeGistContent(state, pins, shoppingList),
           },
         },
       }),
@@ -573,6 +591,7 @@ export async function fetchPantryGist(
     notModified: false,
     pantry: parsed.pantry,
     pins: parsed.pins,
+    shoppingList: parsed.shoppingList,
     etag: response.headers.get('ETag'),
     remoteUpdatedAt: data.updated_at ?? null,
   };
@@ -582,7 +601,8 @@ export async function updatePantryGist(
   config: Pick<GistSyncConfig, 'gistId' | 'token'>,
   state: PantryStorageState,
   fetchImpl: typeof fetch = fetch,
-  pins?: PinnedRecipesState
+  pins?: PinnedRecipesState,
+  shoppingList?: ShoppingListStorageState
 ): Promise<{ etag: string | null; remoteUpdatedAt: string | null }> {
   let response: Response;
   try {
@@ -594,7 +614,7 @@ export async function updatePantryGist(
         body: JSON.stringify({
           files: {
             [GIST_FILENAME]: {
-              content: serializeGistContent(state, pins),
+              content: serializeGistContent(state, pins, shoppingList),
             },
           },
         }),

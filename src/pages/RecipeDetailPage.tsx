@@ -16,6 +16,7 @@ import {
   Printer,
   RotateCcw,
   ShoppingBag,
+  ShoppingCart,
   SlidersHorizontal,
   Sun,
   Users,
@@ -79,6 +80,9 @@ export function RecipeDetailPage() {
     activePantryIds,
     isRecipePinned,
     togglePinRecipe,
+    getShoppingListEntry,
+    upsertShoppingEntry,
+    removeShoppingEntry,
     openPantryDrawer,
     setActiveRecipeContext,
   } = usePantry();
@@ -459,6 +463,44 @@ export function RecipeDetailPage() {
   };
 
   const primaryShortTitle = getShortRecipeTitle(recipe.titel);
+  const existingShoppingEntry = getShoppingListEntry(recipe.id);
+  const activeVariantParam =
+    variantResolution.hasVariants && !variantResolution.active.isBasis
+      ? variantResolution.active.id
+      : undefined;
+  const isExactOnShoppingList =
+    Boolean(existingShoppingEntry) &&
+    existingShoppingEntry!.personen === state.personen &&
+    (existingShoppingEntry!.variantId ?? undefined) === activeVariantParam &&
+    existingShoppingEntry!.addonIds.length === selectedAddonIds.length &&
+    existingShoppingEntry!.addonIds.every(
+      (addonId, idx) => addonId === selectedAddonIds[idx]
+    );
+  const isOnListDifferentConfig =
+    Boolean(existingShoppingEntry) && !isExactOnShoppingList;
+
+  const handleToggleOnShoppingList = () => {
+    if (isExactOnShoppingList) {
+      removeShoppingEntry(recipe.id);
+      setFeedback(`${meal.titel} van je boodschappenlijst verwijderd.`);
+      return;
+    }
+    upsertShoppingEntry({
+      recipeId: recipe.id,
+      variantId: activeVariantParam,
+      addonIds: selectedAddonIds,
+      personen: state.personen,
+    });
+    setFeedback(
+      isOnListDifferentConfig
+        ? `Boodschappenlijst bijgewerkt naar ${meal.titel} (${state.personen} ${
+            state.personen === 1 ? 'persoon' : 'personen'
+          }).`
+        : `${meal.titel} (${state.personen} ${
+            state.personen === 1 ? 'persoon' : 'personen'
+          }) op je boodschappenlijst gezet.`
+    );
+  };
 
   return (
     <>
@@ -847,6 +889,40 @@ export function RecipeDetailPage() {
                           : ''
                       }`}
                 </span>
+              </div>
+
+              <div className="recipe-shopping-cta-row">
+                <button
+                  type="button"
+                  className={`btn ${
+                    isExactOnShoppingList ? 'btn-secondary' : 'btn-primary'
+                  } recipe-shopping-cta-btn`}
+                  aria-pressed={isExactOnShoppingList}
+                  onClick={handleToggleOnShoppingList}
+                >
+                  {isExactOnShoppingList ? (
+                    <Check size={17} aria-hidden="true" />
+                  ) : (
+                    <ShoppingCart size={17} aria-hidden="true" />
+                  )}
+                  <span>
+                    {isExactOnShoppingList
+                      ? 'Staat op lijst'
+                      : isOnListDifferentConfig
+                      ? 'Bijwerken op lijst'
+                      : 'Zet op boodschappenlijst'}
+                  </span>
+                </button>
+
+                {existingShoppingEntry && (
+                  <Link
+                    to="/boodschappen"
+                    className="btn btn-ghost recipe-shopping-open-link"
+                  >
+                    <span>Bekijk lijst</span>
+                    <ArrowUpRight size={16} aria-hidden="true" />
+                  </Link>
+                )}
               </div>
 
               <div className="pantry-toggle-row">

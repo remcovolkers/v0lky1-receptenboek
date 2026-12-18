@@ -28,6 +28,7 @@ function attachErrorCollectors(page: Page): CollectedErrors {
 
 const CORE_ROUTES: Array<{ url: string; readySelector: string }> = [
   { url: '/', readySelector: 'h1' },
+  { url: '/boodschappen', readySelector: 'h1' },
   { url: '/recept/hutspot', readySelector: 'h1' },
   { url: '/recept/hutspot?erbij=omas-gehaktballen', readySelector: 'h1' },
   { url: '/recept/omas-gehaktballen', readySelector: 'h1' },
@@ -192,8 +193,55 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await page.locator('h1').waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'Dark Mode — Recept-varianten (Sloppy Joes Smoky BBQ)');
 
-  // Terug naar light mode voor eventuele vervolgstappen
+  // Boodschappenlijst (gevuld + receptkiezer + voorraadcheck open) in Dark & Light Mode
+  await page.evaluate(() => {
+    window.localStorage.setItem(
+      'receptenboek:v1:shopping-list',
+      JSON.stringify({
+        version: 1,
+        entries: [
+          {
+            id: 'hutspot',
+            recipeId: 'hutspot',
+            addonIds: ['omas-gehaktballen'],
+            personen: 4,
+            addedAt: '2026-12-18T12:00:00.000Z',
+          },
+          {
+            id: 'klassieke-hollandse-kippensoep',
+            recipeId: 'klassieke-hollandse-kippensoep',
+            variantId: 'gebonden-kerrie',
+            addonIds: [],
+            personen: 8,
+            addedAt: '2026-12-18T12:01:00.000Z',
+          },
+        ],
+        customItems: [
+          {
+            id: 'shop-custom:wc-papier',
+            label: 'WC-papier',
+            afdeling: 'Overig',
+            addedAt: '2026-12-18T12:02:00.000Z',
+          },
+        ],
+        checkedItems: {},
+        forceBuyKeys: [],
+      })
+    );
+  });
+  await page.goto('/boodschappen', { waitUntil: 'domcontentloaded' });
+  await page.locator('h1').first().waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: /al op voorraad — even checken/i }).click();
+  await assertNoBlockingAxeViolations(page, 'Dark Mode — Boodschappenlijst (gevuld + voorraadcheck)');
+
   await page.getByRole('button', { name: /schakel naar lichte modus/i }).click();
+  await page.waitForTimeout(220);
+  await assertNoBlockingAxeViolations(page, 'Light Mode — Boodschappenlijst (gevuld + voorraadcheck)');
+
+  await page.getByRole('button', { name: /^gerecht toevoegen$/i }).click();
+  await page.getByRole('dialog', { name: /gerecht op boodschappenlijst/i }).waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'ShoppingRecipePickerDrawer');
+  await page.keyboard.press('Escape');
 });
 
 test('laptop-viewport (1280×768) toont geen horizontale overflow op kernroutes', async ({
@@ -343,7 +391,11 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op al
         if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
           continue;
         }
-        if (node.classList.contains('sr-only') || node.classList.contains('skip-link')) {
+        if (
+          node.classList.contains('sr-only') ||
+          node.classList.contains('skip-link') ||
+          (style.clip === 'rect(0px, 0px, 0px, 0px)' && style.overflow === 'hidden')
+        ) {
           continue;
         }
         if (insideIntentionalScroller(node)) continue;
@@ -445,11 +497,66 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op al
           pendingPush: false,
         })
       );
+      window.localStorage.setItem(
+        'receptenboek:v1:shopping-list',
+        JSON.stringify({
+          version: 1,
+          entries: [
+            {
+              id: 'hutspot',
+              recipeId: 'hutspot',
+              addonIds: ['omas-gehaktballen'],
+              personen: 4,
+              addedAt: '2026-12-18T12:00:00.000Z',
+            },
+            {
+              id: 'sloppy-joes',
+              recipeId: 'sloppy-joes',
+              variantId: 'smoky-bbq',
+              addonIds: [],
+              personen: 4,
+              addedAt: '2026-12-18T12:01:00.000Z',
+            },
+            {
+              id: 'klassieke-hollandse-kippensoep',
+              recipeId: 'klassieke-hollandse-kippensoep',
+              variantId: 'gebonden-kerrie',
+              addonIds: [],
+              personen: 8,
+              addedAt: '2026-12-18T12:02:00.000Z',
+            },
+          ],
+          customItems: [
+            {
+              id: 'shop-custom:wc-papier',
+              label: 'WC-papier',
+              afdeling: 'Overig',
+              addedAt: '2026-12-18T12:03:00.000Z',
+            },
+          ],
+          checkedItems: {},
+          forceBuyKeys: [],
+        })
+      );
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.locator('h1').first().waitFor({ state: 'visible' });
     await page.locator('.header-sync-indicator').waitFor({ state: 'visible' });
-    await assertZeroMobileOverflow(`${width}px Home met actieve sync-badge`);
+    await assertZeroMobileOverflow(`${width}px Home met actieve sync- & boodschappen-badge`);
+
+    // Boodschappenlijst pagina (ingeklapt én uitgeklapt) + receptkiezer op smal mobiel
+    await page.goto('/boodschappen', { waitUntil: 'domcontentloaded' });
+    await page.locator('h1').first().waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`${width}px /boodschappen (compact mobiel)`);
+    await page.getByRole('button', { name: /^aanpassen$/i }).click();
+    await assertZeroMobileOverflow(`${width}px /boodschappen (gerechten uitgeklapt)`);
+    await page.getByRole('button', { name: /al op voorraad — even checken/i }).click();
+    await assertZeroMobileOverflow(`${width}px /boodschappen (voorraadcheck open)`);
+    await page.getByRole('button', { name: /^gerecht toevoegen$/i }).click();
+    await page.getByRole('dialog', { name: /gerecht op boodschappenlijst/i }).waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`${width}px ShoppingRecipePickerDrawer`);
+    await page.keyboard.press('Escape');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
 
     // PantryDrawer + Sync-paneel + custom-add op smal mobiel
     await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();

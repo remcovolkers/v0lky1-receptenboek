@@ -2,12 +2,15 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
+  Check,
   Clock,
   Layers,
   Pin,
+  Plus,
   RotateCcw,
   Search,
   ShoppingBag,
+  ShoppingCart,
   SlidersHorizontal,
   Users,
   X,
@@ -71,8 +74,18 @@ function parseSortMode(raw: string | null): SortMode {
 
 export function HomePage() {
   const allRecipes = useMemo(() => getAllRecipes(), []);
-  const { catalog, activePantryIds, pinnedIds, pinnedIdSet, togglePinRecipe } =
-    usePantry();
+  const {
+    catalog,
+    activePantryIds,
+    pinnedIds,
+    pinnedIdSet,
+    togglePinRecipe,
+    shoppingList,
+    shoppingListEntryCount,
+    shoppingListBadgeCount,
+    isRecipeOnShoppingList,
+    toggleRecipeOnShoppingList,
+  } = usePantry();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -438,6 +451,35 @@ export function HomePage() {
         </div>
       </section>
 
+      {shoppingListBadgeCount > 0 && (
+        <section
+          className="shopping-quickbar"
+          aria-label="Actieve boodschappenlijst"
+        >
+          <div className="shopping-quickbar-info">
+            <ShoppingCart size={18} className="shopping-quickbar-icon" aria-hidden="true" />
+            <span>
+              <strong>Boodschappenlijst:</strong>{' '}
+              {shoppingListEntryCount > 0
+                ? `${shoppingListEntryCount} ${
+                    shoppingListEntryCount === 1 ? 'gerecht' : 'gerechten'
+                  }`
+                : `${shoppingListBadgeCount} ${
+                    shoppingListBadgeCount === 1 ? 'los item' : 'losse items'
+                  }`}
+              {' · '}
+              {shoppingList.remainingToBuyCount === 0
+                ? 'Alles in huis of afgevinkt'
+                : `Nog ${shoppingList.remainingToBuyCount} te halen`}
+            </span>
+          </div>
+          <Link to="/boodschappen" className="btn btn-primary shopping-quickbar-cta">
+            <span>Bekijk lijst</span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </section>
+      )}
+
       {filteredRecipes.length === 0 ? (
         <section className="empty-state" aria-live="polite">
           <h2>Geen recepten voor deze selectie</h2>
@@ -501,6 +543,7 @@ export function HomePage() {
                 : `/recept/${recipe.id}`;
 
               const isPinned = pinnedIdSet.has(recipe.id);
+              const isOnShoppingList = isRecipeOnShoppingList(recipe.id);
 
               return (
                 <article
@@ -578,8 +621,10 @@ export function HomePage() {
                         <span>Basis: {recipe.basisPersonen} pers.</span>
                       </span>
                     </div>
+                  </Link>
 
-                    <div className="recipe-card-footer">
+                  <div className="recipe-card-footer">
+                    <span className="recipe-card-stock-summary">
                       {metrics.allInStock ? (
                         <span className="card-all-in-stock">
                           Alles in huis · {metrics.minTotalCount} ingr.
@@ -603,12 +648,39 @@ export function HomePage() {
                           {metrics.bestSummary.totalCount} totaal
                         </span>
                       )}
-                      <span className="recipe-card-cta">
-                        <span>Open recept</span>
-                        <ArrowRight size={16} aria-hidden="true" />
-                      </span>
-                    </div>
-                  </Link>
+                    </span>
+
+                    <button
+                      type="button"
+                      className={`btn btn-secondary recipe-card-list-btn${
+                        isOnShoppingList ? ' recipe-card-list-btn--active' : ''
+                      }`}
+                      aria-pressed={isOnShoppingList}
+                      aria-label={
+                        isOnShoppingList
+                          ? `Op lijst — verwijder ${recipe.titel} van boodschappenlijst`
+                          : `Lijst — zet ${recipe.titel} op boodschappenlijst`
+                      }
+                      onClick={() =>
+                        toggleRecipeOnShoppingList(
+                          recipe,
+                          matchedVariant?.id ?? null
+                        )
+                      }
+                    >
+                      {isOnShoppingList ? (
+                        <>
+                          <Check size={16} aria-hidden="true" />
+                          <span>Op lijst</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus size={16} aria-hidden="true" />
+                          <span>Lijst</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </article>
               );
             })}

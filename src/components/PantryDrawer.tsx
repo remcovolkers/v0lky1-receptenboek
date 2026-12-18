@@ -362,7 +362,7 @@ export function PantryDrawer({
                   aria-pressed={filter === 'recipe'}
                   onClick={() => setFilter('recipe')}
                 >
-                  Dit recept ({recipeCount})
+                  {activeRecipeContext?.chipLabel ?? 'Dit recept'} ({recipeCount})
                 </button>
               )}
               <button
@@ -407,8 +407,9 @@ export function PantryDrawer({
         >
           {filter === 'recipe' && activeRecipeContext ? (
             <p className="drawer-intro">
-              Voor <strong>{activeRecipeContext.title}</strong>. Zet aan wat je
-              vast in huis hebt; eenmalig afvinken doe je op het recept.
+              Voor <strong>{activeRecipeContext.title}</strong>.{' '}
+              {activeRecipeContext.introHint ??
+                'Zet aan wat je vast in huis hebt; eenmalig afvinken doe je op het recept.'}
             </p>
           ) : (
             <p className="drawer-intro">

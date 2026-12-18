@@ -6,14 +6,17 @@ import {
   Moon,
   Package,
   RefreshCw,
+  ShoppingCart,
   Sun,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { GistSyncStatus } from '../utils/gistSync';
 
 interface HeaderProps {
   activePantryCount: number;
   isCustomPantry: boolean;
+  shoppingListCount: number;
+  shoppingListEntryCount: number;
   syncStatus: GistSyncStatus;
   isDark: boolean;
   onToggleTheme: () => void;
@@ -24,7 +27,7 @@ interface HeaderProps {
 function getSyncTitle(status: GistSyncStatus): string | undefined {
   switch (status) {
     case 'synced':
-      return 'Voorraad en vastgezette recepten gesynchroniseerd met je privé GitHub Gist';
+      return 'Voorraad, vastgezette recepten en boodschappenlijst gesynchroniseerd met je privé GitHub Gist';
     case 'syncing':
       return 'Bezig met synchroniseren…';
     case 'offline':
@@ -39,13 +42,28 @@ function getSyncTitle(status: GistSyncStatus): string | undefined {
 export function Header({
   activePantryCount,
   isCustomPantry,
+  shoppingListCount,
+  shoppingListEntryCount,
   syncStatus,
   isDark,
   onToggleTheme,
   onOpenPantry,
   pantryTriggerRef,
 }: HeaderProps) {
+  const location = useLocation();
+  const isOnShoppingPage = location.pathname === '/boodschappen';
   const showSyncBadge = syncStatus !== 'unconfigured' && syncStatus !== 'idle';
+
+  const shoppingTitle =
+    shoppingListEntryCount > 0
+      ? `Boodschappenlijst (${shoppingListEntryCount} ${
+          shoppingListEntryCount === 1 ? 'gerecht' : 'gerechten'
+        })`
+      : shoppingListCount > 0
+      ? `Boodschappenlijst (${shoppingListCount} ${
+          shoppingListCount === 1 ? 'item' : 'items'
+        })`
+      : 'Boodschappenlijst';
 
   return (
     <>
@@ -87,6 +105,29 @@ export function Header({
               )}
             </button>
 
+            <Link
+              to="/boodschappen"
+              className={`btn btn-secondary header-shopping-btn${
+                isOnShoppingPage
+                  ? ' header-shopping-btn--active'
+                  : shoppingListCount > 0
+                  ? ' header-shopping-btn--has-items'
+                  : ''
+              }`}
+              aria-current={isOnShoppingPage ? 'page' : undefined}
+              title={shoppingTitle}
+            >
+              <ShoppingCart
+                size={17}
+                className="header-shopping-icon"
+                aria-hidden="true"
+              />
+              <span className="header-responsive-label">Boodschappen</span>
+              {shoppingListCount > 0 && (
+                <span className="header-count-pill">{shoppingListCount}</span>
+              )}
+            </Link>
+
             <button
               ref={pantryTriggerRef}
               type="button"
@@ -95,11 +136,16 @@ export function Header({
               }`}
               onClick={onOpenPantry}
               aria-haspopup="dialog"
-              title={getSyncTitle(syncStatus)}
+              title={getSyncTitle(syncStatus) ?? `Voorraad (${activePantryCount})`}
               data-sync-status={syncStatus}
             >
               <Package size={17} className="header-pantry-icon" aria-hidden="true" />
-              <span>Voorraad ({activePantryCount})</span>
+              <span className="header-responsive-label">
+                Voorraad ({activePantryCount})
+              </span>
+              <span className="header-pantry-mobile-count" aria-hidden="true">
+                {activePantryCount}
+              </span>
               {showSyncBadge && (
                 <span
                   className={`header-sync-indicator header-sync-indicator--${syncStatus}`}

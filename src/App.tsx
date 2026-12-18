@@ -8,6 +8,7 @@ import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RecipeDetailPage } from './pages/RecipeDetailPage';
+import { ShoppingListPage } from './pages/ShoppingListPage';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -29,6 +30,8 @@ function AppShell() {
     activeCount,
     isDefault,
     syncStatus,
+    shoppingListEntryCount,
+    shoppingListBadgeCount,
     isDrawerOpen,
     drawerReturnFocusRef,
     openPantryDrawer,
@@ -40,6 +43,8 @@ function AppShell() {
       <Header
         activePantryCount={activeCount}
         isCustomPantry={!isDefault}
+        shoppingListCount={shoppingListBadgeCount}
+        shoppingListEntryCount={shoppingListEntryCount}
         syncStatus={syncStatus}
         isDark={isDark}
         onToggleTheme={toggleTheme}
@@ -55,6 +60,7 @@ function AppShell() {
       <main id="main-content" className="main-content" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/boodschappen" element={<ShoppingListPage />} />
           <Route path="/recept/:id" element={<RecipeDetailRoute />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

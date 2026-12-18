@@ -231,7 +231,8 @@ export function PantrySyncPanel() {
     return (
       <div className="sync-panel">
         <p className="drawer-intro">
-          Synchroniseer je <strong>voorraadkast en vastgezette recepten</strong>{' '}
+          Synchroniseer je{' '}
+          <strong>voorraadkast, vastgezette recepten en boodschappenlijst</strong>{' '}
           automatisch tussen je laptop en telefoon via een{' '}
           <strong>privé GitHub Gist</strong> — gratis en zonder eigen server.
         </p>

@@ -58,6 +58,7 @@ async function scrollToBottomAndTop(page: Page, routeLabel: string): Promise<voi
 
 const SCROLLABLE_ROUTES: Array<{ url: string; readySelector: string }> = [
   { url: '/', readySelector: 'h1' },
+  { url: '/boodschappen', readySelector: 'h1' },
   { url: '/recept/hutspot', readySelector: 'h1' },
   { url: '/recept/hutspot?erbij=omas-gehaktballen', readySelector: 'h1' },
   { url: '/recept/omas-gehaktballen', readySelector: 'h1' },
@@ -170,6 +171,110 @@ test('mobiele primaire knoppen en velden voldoen aan touch-target >= 44px', asyn
     drawerTooSmall,
     `Te kleine touch-targets (< 44px) in Voorraad-drawer: ${JSON.stringify(drawerTooSmall)}`
   ).toEqual([]);
+  await page.keyboard.press('Escape');
+
+  // Controleer ook gevulde /boodschappen (incl. uitgeklapte gerechten, .shopping-entry-link, voorraadcheck en receptkiezer)
+  await page.evaluate(() => {
+    window.localStorage.setItem(
+      'receptenboek:v1:shopping-list',
+      JSON.stringify({
+        version: 1,
+        entries: [
+          {
+            id: 'hutspot',
+            recipeId: 'hutspot',
+            addonIds: ['omas-gehaktballen'],
+            personen: 4,
+            addedAt: '2026-12-18T12:00:00.000Z',
+          },
+          {
+            id: 'sloppy-joes',
+            recipeId: 'sloppy-joes',
+            variantId: 'smoky-bbq',
+            addonIds: [],
+            personen: 4,
+            addedAt: '2026-12-18T12:01:00.000Z',
+          },
+        ],
+        customItems: [
+          {
+            id: 'shop-custom:wc-papier',
+            label: 'WC-papier',
+            afdeling: 'Overig',
+            addedAt: '2026-12-18T12:02:00.000Z',
+          },
+        ],
+        checkedItems: {},
+        forceBuyKeys: [],
+      })
+    );
+  });
+  await page.goto('/boodschappen', { waitUntil: 'domcontentloaded' });
+  await page.locator('h1').first().waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: /^aanpassen$/i }).click();
+  await page.getByRole('button', { name: /al op voorraad — even checken/i }).click();
+  await page.waitForTimeout(150);
+
+  const shoppingTooSmall = await page.evaluate(() => {
+    const candidates = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        'button, [role="button"], input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, .back-link, .brand-link, .shopping-entry-link, .header-shopping-btn'
+      )
+    );
+    const issues: Array<{ label: string; width: number; height: number }> = [];
+    for (const el of candidates) {
+      const style = window.getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) continue;
+      if (rect.width < 44 || rect.height < 44) {
+        issues.push({
+          label: (el.getAttribute('aria-label') || el.innerText || el.tagName).trim().slice(0, 40),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        });
+      }
+    }
+    return issues;
+  });
+
+  expect(
+    shoppingTooSmall,
+    `Te kleine touch-targets (< 44px) op /boodschappen: ${JSON.stringify(shoppingTooSmall)}`
+  ).toEqual([]);
+
+  await page.getByRole('button', { name: /^gerecht toevoegen$/i }).click();
+  await page.getByRole('dialog', { name: /gerecht op boodschappenlijst/i }).waitFor({ state: 'visible' });
+  const shoppingPickerTooSmall = await page.evaluate(() => {
+    const dialog = document.querySelector('[role="dialog"]');
+    if (!dialog) return [];
+    const candidates = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'button, [role="button"], input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])'
+      )
+    );
+    const issues: Array<{ label: string; width: number; height: number }> = [];
+    for (const el of candidates) {
+      const style = window.getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) continue;
+      if (rect.width < 44 || rect.height < 44) {
+        issues.push({
+          label: (el.getAttribute('aria-label') || el.innerText || el.tagName).trim().slice(0, 40),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        });
+      }
+    }
+    return issues;
+  });
+
+  expect(
+    shoppingPickerTooSmall,
+    `Te kleine touch-targets (< 44px) in ShoppingRecipePickerDrawer: ${JSON.stringify(shoppingPickerTooSmall)}`
+  ).toEqual([]);
+  await page.keyboard.press('Escape');
 });
 
 test('desktop toetsenbordnavigatie: Tab, "/" zoeksneltoets en focus-trap in alle 3 dialogs', async ({
@@ -242,6 +347,44 @@ test('desktop toetsenbordnavigatie: Tab, "/" zoeksneltoets en focus-trap in alle
   await page.keyboard.press('Escape');
   await expect(previewDialog).toBeHidden();
   await expect(previewBtn).toBeFocused();
+
+  // 4. Focus-trap in ShoppingRecipePickerDrawer op /boodschappen + focusbehoud bij eerste losse item & leegmaken
+  await page.goto('/boodschappen', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  const shoppingAddBtn = page.getByRole('button', { name: /^gerecht toevoegen$/i });
+  await shoppingAddBtn.click();
+  const shoppingPicker = page.getByRole('dialog', { name: /gerecht op boodschappenlijst/i });
+  await expect(shoppingPicker).toBeVisible();
+  await expect(shoppingPicker.getByRole('searchbox')).toBeFocused();
+
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab');
+    const insideShoppingPicker = await page.evaluate(() => {
+      const dialog = document.querySelector('[role="dialog"]');
+      return Boolean(dialog && dialog.contains(document.activeElement));
+    });
+    expect(
+      insideShoppingPicker,
+      'Tab-focus moet binnen ShoppingRecipePickerDrawer blijven'
+    ).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(shoppingPicker).toBeHidden();
+  await expect(shoppingAddBtn).toBeFocused();
+
+  // Eerste losse item vanuit lege staat -> focus blijft op het invoerveld (verdwijnt niet naar body)
+  const firstCustomInput = page.getByRole('textbox', { name: /los boodschappenitem/i });
+  await firstCustomInput.fill('Keukenrol');
+  await firstCustomInput.press('Enter');
+  await expect(
+    page.getByRole('textbox', { name: /los boodschappenitem/i })
+  ).toBeFocused();
+
+  // Lijst leegmaken -> focus springt direct naar "Ongedaan maken" knop
+  await page.getByRole('button', { name: /lijst leegmaken/i }).click();
+  await expect(page.getByRole('button', { name: /ongedaan maken/i })).toBeFocused();
 });
 
 test('zoeken op combinatie, rolfilter, lege staat en URL-behoud op overzicht', async ({ page }) => {
@@ -1041,6 +1184,121 @@ test('recept-varianten standaard (Sloppy Joes): tijd-/kostenrange op overzicht, 
   });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sloppy Joes — Budget');
   await expect(page.locator('.status-banner')).toContainText('bestaat niet');
+
+  expect(errors.pageErrors).toEqual([]);
+  expect(errors.consoleErrors).toEqual([]);
+});
+
+test('meer-gerechten boodschappenlijst: toevoegen vanaf Home, RecipeDetail (variant + erbij) en vastgezet, samenvoegen, Toch halen, los Overig item, live voorraad en undo', async ({
+  page,
+}) => {
+  const errors = attachErrorCollectors(page);
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  // 1. Pin Tarta de Santiago en zet hem via 1-tik knop op lege /boodschappen pagina
+  await page
+    .getByRole('button', { name: /zet tarta de santiago.*vast/i })
+    .click();
+  await page.getByRole('link', { name: /^boodschappen/i }).click();
+  await expect(page).toHaveURL(/\/boodschappen$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Boodschappenlijst');
+
+  await page.getByRole('button', { name: /zet 1 vastgezet recept op lijst/i }).click();
+  await expect(page.locator('.shopping-entry-card')).toHaveCount(1);
+  await expect(page.locator('.shopping-entry-card').first()).toContainText(
+    'Tarta de Santiago'
+  );
+
+  // 2. Voeg vanaf RecipeDetailPage een samengesteld gerecht toe (Hutspot + Oma's gehaktballen, 6 pers.)
+  await page.goto('/recept/hutspot?erbij=omas-gehaktballen', {
+    waitUntil: 'domcontentloaded',
+  });
+  await page.getByRole('button', { name: 'Meer personen' }).click();
+  await page.getByRole('button', { name: 'Meer personen' }).click();
+  await page.getByRole('button', { name: /^zet op boodschappenlijst$/i }).click();
+  await expect(page.locator('.status-banner')).toContainText('6 personen');
+  await expect(page.getByRole('button', { name: /^staat op lijst$/i })).toBeVisible();
+
+  // 3. Voeg vanaf RecipeDetailPage een variant-gerecht toe (Gebonden Kippensoep — Prei & Kerrie)
+  await page.goto('/recept/klassieke-hollandse-kippensoep?variant=gebonden-kerrie', {
+    waitUntil: 'domcontentloaded',
+  });
+  await page.getByRole('button', { name: /^zet op boodschappenlijst$/i }).click();
+  await expect(page.locator('.status-banner')).toContainText('Prei & Kerrie');
+
+  // 4. Snelbalk op HomePage toont 3 gerechten en directe knop naar /boodschappen
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const quickbar = page.locator('.shopping-quickbar');
+  await expect(quickbar).toBeVisible();
+  await expect(quickbar).toContainText('3 gerechten');
+  await quickbar.getByRole('link', { name: /bekijk lijst/i }).click();
+  await expect(page).toHaveURL(/\/boodschappen$/);
+  await expect(page.locator('.shopping-entry-card')).toHaveCount(3);
+
+  // 5. Samengevoegde boodschappen bevatten ingrediënten uit alle 3 gerechten met herkomst-tags
+  const toBuySection = page.getByRole('region', {
+    name: /boodschappen om te halen/i,
+  });
+  await expect(toBuySection).toContainText('Amandelmeel');
+  await expect(toBuySection).toContainText('Kerriepoeder');
+  await expect(toBuySection).toContainText('Kippenpoten');
+
+  // 6. Klap "Al op voorraad — even checken" open, controleer samengevoegde Uien en tik "Toch halen"
+  await page
+    .getByRole('button', { name: /al op voorraad — even checken/i })
+    .click();
+  const uienPantryRow = page.locator('.shopping-pantry-check-row', {
+    hasText: 'Uien',
+  });
+  await expect(uienPantryRow).toContainText('Nodig:');
+  await uienPantryRow.getByRole('button', { name: /toch halen/i }).click();
+  await expect(toBuySection).toContainText('Uien');
+
+  // 7. Voeg eigen los non-food item toe ("WC-papier") -> automatisch onder "Overig"
+  const customInput = page.getByLabel(/los boodschappenitem toevoegen/i);
+  await customInput.fill('WC-papier');
+  await expect(page.getByLabel(/afdeling voor los item/i)).toHaveValue('Overig');
+  await page.getByRole('button', { name: /^toevoegen$/i }).click();
+  await expect(toBuySection).toContainText('Overig');
+  await expect(toBuySection).toContainText('WC-papier');
+
+  // 8. Vink Amandelmeel af -> blijft staan na herladen, vaste voorraad blijft 22!
+  const amandelCheckbox = toBuySection
+    .locator('label.check-row', { hasText: 'Amandelmeel' })
+    .locator('input[type="checkbox"]');
+  await amandelCheckbox.check();
+  await expect(amandelCheckbox).toBeChecked();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(
+    page
+      .getByRole('region', { name: /boodschappen om te halen/i })
+      .locator('label.check-row', { hasText: 'Amandelmeel' })
+      .locator('input[type="checkbox"]')
+  ).toBeChecked();
+  await expect(page.getByRole('button', { name: /^voorraad \(22\)$/i })).toBeVisible();
+
+  // 9. Open "Voorraad aanpassen" vanaf /boodschappen -> voorgefilterd op "Deze lijst" -> zet Kippenpoten aan -> verdwijnt live uit Nog te halen
+  await page.getByRole('button', { name: /voorraad aanpassen/i }).click();
+  const pantryDialog = page.getByRole('dialog', { name: /mijn voorraadkast/i });
+  await expect(
+    pantryDialog.getByRole('button', { name: /^deze lijst \(\d+\)$/i })
+  ).toHaveAttribute('aria-pressed', 'true');
+  await pantryDialog
+    .getByRole('switch', { name: /kippenpoten \/ drumsticks/i })
+    .click();
+  await page.keyboard.press('Escape');
+  await expect(
+    page.getByRole('region', { name: /boodschappen om te halen/i })
+  ).not.toContainText('Kippenpoten');
+
+  // 10. Lijst leegmaken + direct Ongedaan maken herstelt alle 3 gerechten + WC-papier
+  await page.getByRole('button', { name: /lijst leegmaken/i }).click();
+  await expect(page.locator('.shopping-entry-card')).toHaveCount(0);
+  await page.getByRole('button', { name: /ongedaan maken/i }).click();
+  await expect(page.locator('.shopping-entry-card')).toHaveCount(3);
 
   expect(errors.pageErrors).toEqual([]);
   expect(errors.consoleErrors).toEqual([]);
