@@ -235,7 +235,7 @@ describe('interactieve voorraadkast (pantry.ts)', () => {
     expect(clipboard).toContain('kruimige aardappelen');
   });
 
-  it('raadt logische afdelingen voor zelf toegevoegde ingrediënten', () => {
+  it('raadt logische afdelingen voor zelf toegevoegde ingrediënten (incl. eigen voorraadcatalogus)', () => {
     expect(guessSupermarketSection('biefstukreepjes')).toBe('Vleeswaren & Gevogelte');
     expect(guessSupermarketSection('zalmfilet')).toBe('Vis & Vega');
     expect(guessSupermarketSection('mascarpone')).toBe('Zuivel & Koeling');
@@ -243,5 +243,49 @@ describe('interactieve voorraadkast (pantry.ts)', () => {
     expect(guessSupermarketSection('diepvries frambozen')).toBe('Diepvries');
     expect(guessSupermarketSection('ciabatta')).toBe('Bakkerij');
     expect(guessSupermarketSection('truffelmayonaise')).toBe('Kruidenierswaren');
+    // Woordgrens-valkuilen voorkomen: bloem in bloemkool, ei in aardbei, kaas in pindakaas
+    expect(guessSupermarketSection('bloemkool')).toBe('Vers (Groente & Fruit)');
+    expect(guessSupermarketSection('aardbei')).toBe('Vers (Groente & Fruit)');
+    expect(guessSupermarketSection('pindakaas')).toBe('Kruidenierswaren');
+    expect(guessSupermarketSection('kippenbouillon')).toBe('Kruidenierswaren');
+    // Eigen catalogus-lookup herkent specifieke receptingrediënten exact
+    expect(guessSupermarketSection('kippendijen', catalog)).toBe('Vleeswaren & Gevogelte');
+    expect(guessSupermarketSection('amandelmeel', catalog)).toBe('Kruidenierswaren');
+    expect(guessSupermarketSection('potje tricolore peper', catalog)).toBe('Kruidenierswaren');
+  });
+
+  it('heeft losse schakelaars voor peper- en zoutsoorten en echte OF-checks voor bakvet/alternatieven', () => {
+    expect(catalog.byId.has('zout')).toBe(true);
+    expect(catalog.byId.has('grof-zeezout')).toBe(true);
+    expect(catalog.byId.has('zwarte-peper')).toBe(true);
+    expect(catalog.byId.has('witte-peper')).toBe(true);
+    expect(catalog.byId.has('tricolore-peper')).toBe(true);
+    expect(catalog.byId.has('cayennepeper')).toBe(true);
+
+    // Onduidelijke losse "peper" mag niet stiekem als zwarte peper tellen
+    expect(catalog.aliasToId.has('peper')).toBe(false);
+
+    // Echte OF-keuze: "Olie of boter om te bakken" telt als op voorraad zodra bakolie OF roomboter aan staat
+    const onlyButter = new Set(defaultActiveIds);
+    onlyButter.delete('neutrale-bakolie');
+    const butterOnlyRes = resolveGroceryItemPantry(
+      { name: 'Olie of boter om te bakken', inVoorraad: true },
+      'Kruidenierswaren',
+      catalog,
+      onlyButter
+    );
+    expect(butterOnlyRes.isInPantry).toBe(true);
+    expect(butterOnlyRes.pantryIds).toEqual(['neutrale-bakolie', 'roomboter']);
+
+    const neitherFat = new Set(onlyButter);
+    neitherFat.delete('roomboter');
+    const noFatRes = resolveGroceryItemPantry(
+      { name: 'Olie of boter om te bakken', inVoorraad: true },
+      'Kruidenierswaren',
+      catalog,
+      neitherFat
+    );
+    expect(noFatRes.isInPantry).toBe(false);
+    expect(noFatRes.estimatedPackPrice).toBeGreaterThan(0);
   });
 });

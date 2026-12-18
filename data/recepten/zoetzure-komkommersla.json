@@ -6,7 +6,7 @@
   "rol": "bijgerecht",
   "basisPersonen": 2,
   "bereidingstijd": "ca. 10 minuten",
-  "extraKostenSchatting": 3.0,
+  "extraKostenSchatting": 3,
   "boodschappen": [
     {
       "afdeling": "Vers (Groente & Fruit)",
@@ -59,8 +59,16 @@
         {
           "amount": null,
           "unit": null,
-          "name": "Zout en versgemalen zwarte peper",
-          "note": null,
+          "name": "Zout",
+          "note": "naar smaak",
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zwarte peper",
+          "note": "versgemalen, naar smaak",
           "scalable": false,
           "inVoorraad": true
         }

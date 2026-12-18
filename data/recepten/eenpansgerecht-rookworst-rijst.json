@@ -120,8 +120,16 @@
         {
           "amount": null,
           "unit": null,
-          "name": "Zout en versgemalen zwarte peper",
-          "note": null,
+          "name": "Zout",
+          "note": "naar smaak",
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zwarte peper",
+          "note": "versgemalen, naar smaak",
           "scalable": false,
           "inVoorraad": true
         }

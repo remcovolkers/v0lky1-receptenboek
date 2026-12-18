@@ -30,6 +30,10 @@ const VALID_SECTIONS = new Set([
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+// Detecteert gecombineerde "peper en zout"-items en onduidelijke losse "peper" zonder soort.
+const COMBINED_SALT_PEPPER_REGEX = /\bpeper\b.*\bzout\b|\bzout\b.*\bpeper\b/i;
+const SPECIFIC_PEPPER_REGEX =
+  /(?:zwarte|witte|tricolore|vierseizoenen|4-seizoenen|gekleurde|gemengde|groene|rode|roze|cayenne|chili|sichuan|jalape|habanero|serrano|rawit|spaanse?|madame|rokerige|gerookte)/i;
 // Detecteert harde ingrediënt-hoeveelheden die dynamisch schalen zouden breken in bereidingsteksten.
 const HARDCODED_QTY_REGEX =
   /\b\d+(?:[.,]\d+)?\s*(?:gram|gr|g|kg|ml|l|cl|dl|el|tl|eetlepel(?:s)?|theelepel(?:s)?|stuks?|teentje(?:s)?|kop(?:je|jes)?|blik(?:je|jes)?|pak(?:je|jes)?|bos(?:je|jes)?)\b|\b\d+\s+(?:ui|uien|ei|eieren|bosui|bosuien|knoflook)\b/gi;
@@ -81,6 +85,19 @@ function validateRecipeBody(scopeLabel, body) {
       for (const item of group.items) {
         if (typeof item?.name !== 'string' || item.name.trim().length === 0) {
           fail(scopeLabel, `Ingrediënt zonder naam in afdeling "${group.afdeling}".`);
+        } else {
+          const itemName = item.name.trim();
+          if (COMBINED_SALT_PEPPER_REGEX.test(itemName)) {
+            fail(
+              scopeLabel,
+              `Gecombineerd item "${itemName}": splits peper en zout in twee losse ingrediënten ("Zout" en bijv. "Zwarte peper") zodat voorraadkast en boodschappenlijst elk product apart volgen.`
+            );
+          } else if (/\bpeper(?:korrels)?\b/i.test(itemName) && !SPECIFIC_PEPPER_REGEX.test(itemName)) {
+            fail(
+              scopeLabel,
+              `Onduidelijke pepersoort in "${itemName}": specificeer altijd welke peper bedoeld wordt (bijv. "Zwarte peper", "Witte peper", "Tricolore peper" of "Cayennepeper").`
+            );
+          }
         }
         if (typeof item?.scalable !== 'boolean') {
           fail(scopeLabel, `Veld "scalable" moet boolean zijn voor "${item?.name}".`);

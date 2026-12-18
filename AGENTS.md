@@ -65,8 +65,9 @@ Zodra ik aangeef dat ik tevreden ben (bijv. *"Deze wordt het"*, *"Opslaan"*, *"M
 #### Cruciale regels voor dynamisch schalen in de app
 1. **Splits getal, eenheid en naam:** Sla elke hoeveelheid numeriek op (`amount: 500`, `unit: "gram"`, `name: "rundergehakt"`) zodat de app kan vermenigvuldigen op basis van `gekozenPersonen / basisPersonen`.
 2. **Geen vaste hoeveelheden in de bereidingstekst:** Noem NOOIT harde getallen of maten in `miseEnPlace` of `bereidingswijze` (dus schrijf *"voeg de baking soda toe"* en *"giet de runderbouillon in de pan"*, NIET *"voeg 1 theelepel baking soda toe"* of *"giet 500 ml runderbouillon in de pan"*). Zo blijft de tekst bij elk aantal personen 100% kloppend.
-3. **Niet-schaalbare items:** Geef ingrediënten zonder vaste maat (zoals *"Olie of boter om te bakken"* of *"Peper en zout naar smaak"*) `amount: null`, `unit: null` en `scalable: false`.
-4. **Past op 1 A4-pagina:** Houd zinnen kort, praktisch en scanbaar tijdens het koken. Maximaal 4–5 mise-en-place punten en 4–6 overzichtelijke bereidingsstappen.
+3. **Niet-schaalbare items:** Geef ingrediënten zonder vaste maat (zoals *"Olie of boter om te bakken"* of *"Zout"* / *"Zwarte peper"* met `note: "naar smaak"`) `amount: null`, `unit: null` en `scalable: false`.
+4. **Losse producten & duidelijke pepersoort:** Combineer **nooit** peper en zout op één regel (sla altijd los `Zout` en de specifieke peper op) en schrijf nooit vaag *"peper"* — benoem altijd welke soort (`Zwarte peper`, `Witte peper`, `Tricolore peper`, `Cayennepeper`, enz.). Zo kloppen voorraadkast en boodschappenlijst per product.
+5. **Past op 1 A4-pagina:** Houd zinnen kort, praktisch en scanbaar tijdens het koken. Maximaal 4–5 mise-en-place punten en 4–6 overzichtelijke bereidingsstappen.
 
 #### Vaste Supermarktafdelingen (voor groepering in `boodschappen`)
 Gebruik uitsluitend deze afdelingsnamen (laat lege afdelingen weg):

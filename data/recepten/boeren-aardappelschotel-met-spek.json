@@ -10,7 +10,10 @@
   "aanbevolenErbij": {
     "label": "Iets erbij serveren?",
     "selectie": "meerdere",
-    "receptIds": ["honing-mosterd-glaze", "zoetzure-komkommersla"]
+    "receptIds": [
+      "honing-mosterd-glaze",
+      "zoetzure-komkommersla"
+    ]
   },
   "boodschappen": [
     {
@@ -85,8 +88,16 @@
         {
           "amount": null,
           "unit": null,
-          "name": "Zwarte peper (en evt. zout naar smaak)",
-          "note": null,
+          "name": "Zwarte peper",
+          "note": "versgemalen, naar smaak",
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zout",
+          "note": "optioneel, naar smaak (spek is al zout)",
           "scalable": false,
           "inVoorraad": true
         }

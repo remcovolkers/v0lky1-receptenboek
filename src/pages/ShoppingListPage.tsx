@@ -35,6 +35,7 @@ import { getRecipeVariants } from '../utils/variants';
 
 export function ShoppingListPage() {
   const {
+    catalog,
     shoppingList,
     shoppingListState,
     shoppingListEntryCount,
@@ -111,9 +112,9 @@ export function ShoppingListPage() {
       return;
     }
     if (!sectionManuallyChosen && trimmed.length >= 2) {
-      setCustomSection(guessShoppingListSection(trimmed));
+      setCustomSection(guessShoppingListSection(trimmed, catalog));
     }
-  }, [customLabel, sectionManuallyChosen]);
+  }, [customLabel, sectionManuallyChosen, catalog]);
 
   const hasEntries = shoppingListEntryCount > 0;
   const hasCustomItems = shoppingListState.customItems.length > 0;

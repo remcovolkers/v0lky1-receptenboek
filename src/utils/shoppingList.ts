@@ -7,6 +7,7 @@ import { getShortRecipeTitle, MAX_ADDONS } from './compose';
 import {
   calculateDynamicMealCost,
   guessSupermarketSection,
+  isLegacySaltAndPepperName,
   normalizeIngredientName,
   PantryCatalogIndex,
   resolveGroceryItemPantry,
@@ -339,16 +340,19 @@ export function saveShoppingListState(state: ShoppingListStorageState): void {
 /**
  * Herkent supermarktafdeling voor losse zelf-toegevoegde boodschappen, incl. "Overig" voor non-food.
  */
-export function guessShoppingListSection(label: string): ShoppingListSection {
+export function guessShoppingListSection(
+  label: string,
+  catalog?: PantryCatalogIndex
+): ShoppingListSection {
   const norm = normalizeIngredientName(label);
   if (
-    /(wc-papier|toiletpapier|keukenrol|vaatwas|wasmiddel|afwasmiddel|zeep|shampoo|douchegel|tandpasta|tandenborstel|deo|deodorant|vuilniszak|aluminiumfolie|bakpapier|vershoudfolie|batterij|schoonmaak|allesreiniger|bleek|spons|zakdoek|tissues|luiers|kattenbak|hondenvoer|kattenvoer|bloemen|kaars|paracetamol)/.test(
+    /(wc-papier|toiletpapier|keukenrol|vaatwas|wasmiddel|afwasmiddel|zeep|shampoo|douchegel|tandpasta|tandenborstel|\bdeo\b|deodorant|vuilniszak|aluminiumfolie|bakpapier|vershoudfolie|batterij|schoonmaak|allesreiniger|bleek|spons|zakdoek|tissues|luiers|kattenbak|hondenvoer|kattenvoer|bloemen|kaars|paracetamol)/.test(
       norm
     )
   ) {
     return 'Overig';
   }
-  return guessSupermarketSection(label);
+  return guessSupermarketSection(label, catalog);
 }
 
 // --- Pure state-mutaties (met item-level timestamps + tombstones voor Gist-sync) ---
@@ -1147,13 +1151,23 @@ const CANONICAL_SYNONYMS: Array<{
       'arachideolie',
       'bakolie',
       'olie',
-      'olie of boter',
-      'bak- of olijfolie',
     ],
     product: { key: 'bakolie', displayName: 'Neutrale bakolie' },
   },
   {
-    matches: ['olijfolie', 'extra vierge olijfolie', 'olijfolie of boter'],
+    matches: ['olie of boter'],
+    product: { key: 'olie-of-boter', displayName: 'Olie of boter' },
+  },
+  {
+    matches: ['olijfolie of boter'],
+    product: { key: 'olijfolie-of-boter', displayName: 'Olijfolie of boter' },
+  },
+  {
+    matches: ['bak- of olijfolie', 'olie of olijfolie'],
+    product: { key: 'bak-of-olijfolie', displayName: 'Bak- of olijfolie' },
+  },
+  {
+    matches: ['olijfolie', 'extra vierge olijfolie'],
     product: { key: 'olijfolie', displayName: 'Olijfolie' },
   },
   {
@@ -1169,12 +1183,35 @@ const CANONICAL_SYNONYMS: Array<{
     product: { key: 'paprikapoeder', displayName: 'Paprikapoeder' },
   },
   {
-    matches: ['zwarte peper', 'versgemalen zwarte peper', 'snufje versgemalen zwarte peper', 'peper'],
+    matches: [
+      'zwarte peper',
+      'versgemalen zwarte peper',
+      'snufje versgemalen zwarte peper',
+      'zwarte peperkorrels',
+    ],
     product: { key: 'zwarte-peper', displayName: 'Zwarte peper' },
+  },
+  {
+    matches: ['witte peper', 'gemalen witte peper'],
+    product: { key: 'witte-peper', displayName: 'Witte peper' },
+  },
+  {
+    matches: [
+      'tricolore peper',
+      'vierseizoenenpeper',
+      '4-seizoenenpeper',
+      'gekleurde peper',
+      'gemengde peperkorrels',
+    ],
+    product: { key: 'tricolore-peper', displayName: 'Tricolore / 4-seizoenenpeper' },
   },
   {
     matches: ['zout', 'snufje zout', 'zeezout', 'keukenzout'],
     product: { key: 'zout', displayName: 'Zout' },
+  },
+  {
+    matches: ['grof zeezout', 'zeezoutvlokken', 'zoutvlokken', 'vlokken zeezout'],
+    product: { key: 'grof-zeezout', displayName: 'Grof zeezout / vlokken' },
   },
   {
     matches: ['melk', 'volle melk', 'halfvolle melk'],
@@ -1412,57 +1449,67 @@ export function buildShoppingList(
         comp.basisPersonen > 0 ? entry.personen / comp.basisPersonen : 1;
 
       for (const group of comp.boodschappen) {
-        for (const item of group.items) {
-          const pantryRes = resolveGroceryItemPantry(
-            item,
-            group.afdeling,
-            catalog,
-            activePantryIds
-          );
+        for (const rawItem of group.items) {
+          // Defensief vangnet: splits een eventueel legacy "Peper en zout"-item altijd in los Zout + Zwarte peper
+          const expandedItems = isLegacySaltAndPepperName(rawItem.name)
+            ? [
+                { ...rawItem, name: 'Zout', scalable: false, amount: null, unit: null },
+                { ...rawItem, name: 'Zwarte peper', scalable: false, amount: null, unit: null },
+              ]
+            : [rawItem];
 
-          for (const pid of pantryRes.pantryIds) {
-            allPantryIdsForDrawer.add(pid);
-          }
+          for (const item of expandedItems) {
+            const pantryRes = resolveGroceryItemPantry(
+              item,
+              group.afdeling,
+              catalog,
+              activePantryIds
+            );
 
-          // Kraanwater hoort niet op een supermarkt-boodschappenlijst
-          if (pantryRes.alwaysAvailable) {
-            continue;
-          }
+            for (const pid of pantryRes.pantryIds) {
+              allPantryIdsForDrawer.add(pid);
+            }
 
-          const { bucketKey, product } = canonicalizeShoppingProduct(
-            item.name,
-            group.afdeling
-          );
+            // Kraanwater hoort niet op een supermarkt-boodschappenlijst
+            if (pantryRes.alwaysAvailable) {
+              continue;
+            }
 
-          let bucket = rawBuckets.get(bucketKey);
-          if (!bucket) {
-            bucket = {
-              key: bucketKey,
-              afdeling: group.afdeling,
-              product,
-              unitSums: new Map<string, number>(),
-              hasNonScalable: false,
-              sourceTitles: new Set<string>(),
-              isInPantry: pantryRes.isInPantry,
-              pantryIds: new Set<string>(),
-              estimatedPackPrice: pantryRes.estimatedPackPrice,
-            };
-            rawBuckets.set(bucketKey, bucket);
-          } else {
-            bucket.isInPantry = bucket.isInPantry && pantryRes.isInPantry;
-          }
+            const { bucketKey, product } = canonicalizeShoppingProduct(
+              item.name,
+              group.afdeling
+            );
 
-          for (const pid of pantryRes.pantryIds) {
-            bucket.pantryIds.add(pid);
-          }
-          bucket.sourceTitles.add(sourceLabel);
+            let bucket = rawBuckets.get(bucketKey);
+            if (!bucket) {
+              bucket = {
+                key: bucketKey,
+                afdeling: group.afdeling,
+                product,
+                unitSums: new Map<string, number>(),
+                hasNonScalable: false,
+                sourceTitles: new Set<string>(),
+                isInPantry: pantryRes.isInPantry,
+                pantryIds: new Set<string>(),
+                estimatedPackPrice: pantryRes.estimatedPackPrice,
+              };
+              rawBuckets.set(bucketKey, bucket);
+            } else {
+              bucket.isInPantry = bucket.isInPantry && pantryRes.isInPantry;
+            }
 
-          if (item.scalable && item.amount !== null) {
-            const unitKey = normalizeUnitBucket(item.unit);
-            const scaled = item.amount * scaleFactor;
-            bucket.unitSums.set(unitKey, (bucket.unitSums.get(unitKey) ?? 0) + scaled);
-          } else {
-            bucket.hasNonScalable = true;
+            for (const pid of pantryRes.pantryIds) {
+              bucket.pantryIds.add(pid);
+            }
+            bucket.sourceTitles.add(sourceLabel);
+
+            if (item.scalable && item.amount !== null) {
+              const unitKey = normalizeUnitBucket(item.unit);
+              const scaled = item.amount * scaleFactor;
+              bucket.unitSums.set(unitKey, (bucket.unitSums.get(unitKey) ?? 0) + scaled);
+            } else {
+              bucket.hasNonScalable = true;
+            }
           }
         }
       }

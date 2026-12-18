@@ -6,7 +6,7 @@
   "rol": "hoofdgerecht",
   "basisPersonen": 4,
   "bereidingstijd": "ca. 25 minuten",
-  "extraKostenSchatting": 17.0,
+  "extraKostenSchatting": 17,
   "boodschappen": [
     {
       "afdeling": "Vleeswaren & Gevogelte",
@@ -154,8 +154,16 @@
         {
           "amount": null,
           "unit": null,
-          "name": "Peper en zout naar smaak",
-          "note": null,
+          "name": "Zout",
+          "note": "naar smaak",
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zwarte peper",
+          "note": "versgemalen, naar smaak",
           "scalable": false,
           "inVoorraad": true
         }

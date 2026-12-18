@@ -56,14 +56,18 @@ describe('composeMeal & receptkoppelingen', () => {
     expect(onionRows[0].sourceLabel).toBe('Klassieke smeuïge Hutspot');
     expect(onionRows[1].sourceLabel).toBe("Oma's sappige Gehaktballen");
 
-    // Niet-schaalbaar duplicaat ("Peper en zout naar smaak") slechts 1x aanwezig
+    // Niet-schaalbare duplicaten ("Zout" en "Zwarte peper") elk slechts 1x aanwezig
     const kruideniers = meal.allGroceryGroups.find(
       (g) => g.afdeling === 'Kruidenierswaren'
     )!;
-    const saltPepperRows = kruideniers.items.filter((i) =>
-      i.nameText.toLowerCase().includes('peper en zout')
+    const saltRows = kruideniers.items.filter(
+      (i) => i.nameText.toLowerCase() === 'zout'
     );
-    expect(saltPepperRows).toHaveLength(1);
+    const pepperRows = kruideniers.items.filter(
+      (i) => i.nameText.toLowerCase() === 'zwarte peper'
+    );
+    expect(saltRows).toHaveLength(1);
+    expect(pepperRows).toHaveLength(1);
   });
 
   it('telt gelijke fracties vóór afronding op (½ ui + ½ ui = 1 ui) en ondersteunt verschillende basisPersonen', () => {

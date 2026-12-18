@@ -86,9 +86,9 @@ export function PantryDrawer({
 
   useEffect(() => {
     if (trimmedQuery.length >= 2) {
-      setCustomSection(guessSupermarketSection(trimmedQuery));
+      setCustomSection(guessSupermarketSection(trimmedQuery, catalog));
     }
-  }, [trimmedQuery]);
+  }, [trimmedQuery, catalog]);
 
   useDialogFocusTrap({
     isOpen,

@@ -93,6 +93,27 @@ const SALT_AND_PEPPER_NAMES = new Set([
 ]);
 
 /**
+ * Echte OF-keuzes uit recepten: op voorraad zodra je minstens één van de alternatieven in huis hebt.
+ */
+const ANY_OF_PANTRY_RULES: Record<string, string[]> = {
+  'olie of boter om te bakken': ['neutrale-bakolie', 'roomboter'],
+  'olie of boter': ['neutrale-bakolie', 'roomboter'],
+  'olijfolie of boter om te bakken': ['olijfolie', 'roomboter'],
+  'olijfolie of boter': ['olijfolie', 'roomboter'],
+  'bak- of olijfolie': ['neutrale-bakolie', 'olijfolie'],
+  'olie of olijfolie': ['neutrale-bakolie', 'olijfolie'],
+  'bloem of maïzena': ['bloem', 'maizena'],
+  'bloem of maizena': ['bloem', 'maizena'],
+  'suiker of honing': ['suiker', 'honing'],
+  'knoflookpoeder of rozemarijn (optioneel)': ['knoflookpoeder', 'gedroogde-kruiden'],
+  'knoflookpoeder of rozemarijn': ['knoflookpoeder', 'gedroogde-kruiden'],
+};
+
+export function isLegacySaltAndPepperName(name: string): boolean {
+  return SALT_AND_PEPPER_NAMES.has(normalizeIngredientName(name));
+}
+
+/**
  * Gecureerde Nederlandse keuken-, koelkast-, vriezer- & vleesvoorraadcatalogus.
  * Exact de 22 basisproducten uit AGENTS.md hebben `defaultInPantry: true`.
  */
@@ -763,8 +784,6 @@ export const BASE_PANTRY_CATALOG: PantryCatalogItem[] = [
       'zonnebloemolie om te bakken',
       'zonnebloemolie om te bakken en roosteren',
       'olie om te bakken',
-      'olie of boter om te bakken',
-      'bak- of olijfolie',
     ],
     estimatedPackPrice: 2.5,
   },
@@ -776,7 +795,6 @@ export const BASE_PANTRY_CATALOG: PantryCatalogItem[] = [
     aliases: [
       'olijfolie',
       'olijfolie om te bakken',
-      'olijfolie of boter om te bakken',
       'extra vierge olijfolie',
     ],
     estimatedPackPrice: 5.5,
@@ -786,7 +804,7 @@ export const BASE_PANTRY_CATALOG: PantryCatalogItem[] = [
     label: 'Zout',
     afdeling: 'Kruidenierswaren',
     defaultInPantry: true,
-    aliases: ['zout', 'snufje zout', 'zeezout', 'keukenzout'],
+    aliases: ['zout', 'snufje zout', 'zeezout', 'keukenzout', 'zout naar smaak'],
     estimatedPackPrice: 1.0,
   },
   {
@@ -798,7 +816,7 @@ export const BASE_PANTRY_CATALOG: PantryCatalogItem[] = [
       'zwarte peper',
       'versgemalen zwarte peper',
       'snufje versgemalen zwarte peper',
-      'peper',
+      'zwarte peperkorrels',
     ],
     estimatedPackPrice: 2.0,
   },
@@ -807,7 +825,7 @@ export const BASE_PANTRY_CATALOG: PantryCatalogItem[] = [
     label: 'Knoflookpoeder',
     afdeling: 'Kruidenierswaren',
     defaultInPantry: true,
-    aliases: ['knoflookpoeder', 'knoflookpoeder of rozemarijn (optioneel)'],
+    aliases: ['knoflookpoeder'],
     estimatedPackPrice: 1.75,
   },
   {
@@ -846,6 +864,7 @@ export const BASE_PANTRY_CATALOG: PantryCatalogItem[] = [
       'gedroogde oregano',
       'gedroogde basilicum',
       'gedroogde rozemarijn',
+      'gehaktkruiden',
       'gehaktkruiden (of peper, zout en snuf nootmuskaat)',
     ],
     estimatedPackPrice: 1.75,
@@ -898,7 +917,6 @@ export const BASE_PANTRY_CATALOG: PantryCatalogItem[] = [
       'bloem',
       'tarwebloem',
       'bloem om te paneren',
-      'bloem of maïzena',
       'patentbloem',
     ],
     estimatedPackPrice: 1.25,
@@ -1150,8 +1168,45 @@ export const BASE_PANTRY_CATALOG: PantryCatalogItem[] = [
     label: 'Witte peper',
     afdeling: 'Kruidenierswaren',
     defaultInPantry: false,
-    aliases: ['witte peper'],
+    aliases: ['witte peper', 'gemalen witte peper'],
     estimatedPackPrice: 2.0,
+  },
+  {
+    id: 'tricolore-peper',
+    label: 'Tricolore / 4-seizoenenpeper',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: [
+      'tricolore peper',
+      'vierseizoenenpeper',
+      '4-seizoenenpeper',
+      'gekleurde peper',
+      'gemengde peperkorrels',
+    ],
+    estimatedPackPrice: 2.5,
+  },
+  {
+    id: 'grof-zeezout',
+    label: 'Grof zeezout / vlokken',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: [
+      'grof zeezout',
+      'zeezoutvlokken',
+      'zoutvlokken',
+      'vlokken zeezout',
+      'maldon zout',
+      'fleur de sel',
+    ],
+    estimatedPackPrice: 2.5,
+  },
+  {
+    id: 'maizena',
+    label: 'Maïzena',
+    afdeling: 'Kruidenierswaren',
+    defaultInPantry: false,
+    aliases: ['maïzena', 'maizena', 'aardappelzetmeel'],
+    estimatedPackPrice: 1.75,
   },
   {
     id: 'mosterdpoeder',
@@ -1418,29 +1473,84 @@ function capitalizeFirst(value: string): string {
  * Raadt een logische supermarktafdeling op basis van veelvoorkomende Nederlandse trefwoorden
  * wanneer de gebruiker zelf een los ingrediënt toevoegt.
  */
-export function guessSupermarketSection(label: string): SupermarketSection {
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function matchCatalogSection(
+  norm: string,
+  catalog?: PantryCatalogIndex
+): SupermarketSection | null {
+  if (!catalog || !norm) return null;
+
+  const exactId = catalog.aliasToId.get(norm);
+  if (exactId) {
+    return catalog.byId.get(exactId)?.afdeling ?? null;
+  }
+
+  // Woordgrens-match tegen bekende producten in de eigen voorraad-/receptencatalogus
+  // (langste match wint, zodat bijv. "kippenbouillon" niet wint op "kip").
+  let bestSection: SupermarketSection | null = null;
+  let bestLength = 0;
+
+  for (const [alias, id] of catalog.aliasToId.entries()) {
+    if (alias.length < 3 || alias.length <= bestLength) continue;
+    const regex = new RegExp(`(?:^|[\\s,./(+-])${escapeRegex(alias)}(?:$|[\\s,./)+-])`, 'i');
+    if (regex.test(norm)) {
+      const entry = catalog.byId.get(id);
+      if (entry) {
+        bestSection = entry.afdeling;
+        bestLength = alias.length;
+      }
+    }
+  }
+
+  return bestSection;
+}
+
+export function guessSupermarketSection(
+  label: string,
+  catalog?: PantryCatalogIndex
+): SupermarketSection {
   const norm = normalizeIngredientName(label);
+
+  const catalogHit = matchCatalogSection(norm, catalog);
+  if (catalogHit) {
+    return catalogHit;
+  }
+
+  if (/(diepvries|bevroren|\bijs\b|ijsje|roomijs|kroketten|bitterballen|friet)/.test(norm)) {
+    return 'Diepvries';
+  }
   if (
-    /(kip|gehakt|worst|spek|ham|bief|varken|rund|kalf|lam|bacon|shoarma|chorizo|kalkoen|eend|salami|lever|slavink|hamburger)/.test(
+    /(bouillon|pindakaas|ketjap|sojasaus|kruiden|specerij|pasta|rijst|noedels|olie|azijn|saus|ketchup|mayonaise|mosterd|\bhoning\b|\bsuiker\b|\bbloem\b|meel|koffie|\bthee\b|cola|limonade|\bbier\b|\bwijn\b|appelsap|sinaasappelsap|\bsap\b|chips|nootjes|chocola)/.test(
+      norm
+    )
+  ) {
+    return 'Kruidenierswaren';
+  }
+  if (
+    /(kip|gehakt|worst|spek|\bham\b|beenham|achterham|bief|varken|rund|kalf|\blam\b|lamsvlees|bacon|shoarma|chorizo|kalkoen|eend|salami|lever|slavink|hamburger|rosbief|kipfilet|filet americain)/.test(
       norm
     )
   ) {
     return 'Vleeswaren & Gevogelte';
   }
-  if (/(zalm|vis|tonijn|garnaal|garnalen|kabeljauw|makreel|haring|mossel|tofu|tempeh|vega)/.test(norm)) {
+  if (/(zalm|\bvis\b|visstick|tonijn|garnaal|garnalen|kabeljauw|makreel|haring|mossel|tofu|tempeh|vega|falafel|hummus)/.test(norm)) {
     return 'Vis & Vega';
   }
-  if (/(diepvries|bevroren|ijs)/.test(norm)) {
-    return 'Diepvries';
-  }
-  if (/(kaas|room|melk|yoghurt|kwark|boter|ei|eieren|deeg|crème|creme|mascarpone|ricotta|feta|mozzarella|cheddar)/.test(norm)) {
+  if (
+    /(kaas|room|melk|yoghurt|kwark|boter|\b(ei|eieren)\b|deeg|crème|creme|mascarpone|ricotta|feta|mozzarella|cheddar|parmezaan|\bvla\b|kefir|zuivel|skyr|margarine)/.test(
+      norm
+    )
+  ) {
     return 'Zuivel & Koeling';
   }
-  if (/(brood|bollen|pistolet|baguette|ciabatta|wrap|tortilla|naan|pita)/.test(norm)) {
+  if (/(brood|bollen|bolletje|pistolet|baguette|ciabatta|wrap|tortilla|naan|pita|croissant|afbak|beschuit|cracker|krentenbol|eierkoek)/.test(norm)) {
     return 'Bakkerij';
   }
   if (
-    /(ui|knoflook|paprika|tomaat|tomaten|komkommer|sla|spinazie|broccoli|bloemkool|wortel|peen|prei|aardappel|champignon|courgette|aubergine|avocado|citroen|limoen|appel|banaan|gember|peterselie|koriander|basilicum|munt|selderij|boontjes|sperzie)/.test(
+    /(\b(ui|uien)\b|sjalot|knoflook|paprika|tomaat|tomaten|komkommer|\bsla\b|kropsla|ijsbergsla|rucola|veldsla|spinazie|broccoli|bloemkool|wortel|peen|prei|aardappel|krieltjes|champignon|paddenstoel|courgette|aubergine|avocado|citroen|limoen|sinaasappel|mandarijn|appel|peer|banaan|bananen|aardbei|druiven|framboos|bosbes|blauwe bes|mango|kiwi|meloen|fruit|gember|peterselie|koriander|basilicum|munt|dille|bieslook|selderij|boontjes|sperzie|spruitjes|witlof|andijvie|boerenkool|pompoen|pastinaak|radijs|spitskool|rode kool|witte kool)/.test(
       norm
     )
   ) {
@@ -1609,7 +1719,12 @@ export function buildPantryCatalogIndex(
       for (const group of groups) {
         for (const item of group.items) {
           const norm = normalizeIngredientName(item.name);
-          if (!norm || TAP_WATER_NAMES.has(norm) || SALT_AND_PEPPER_NAMES.has(norm)) {
+          if (
+            !norm ||
+            TAP_WATER_NAMES.has(norm) ||
+            SALT_AND_PEPPER_NAMES.has(norm) ||
+            Boolean(ANY_OF_PANTRY_RULES[norm])
+          ) {
             continue;
           }
           if (aliasToId.has(norm)) continue;
@@ -1714,6 +1829,20 @@ export function resolveGroceryItemPantry(
         (!hasSalt ? catalog.byId.get('zout')?.estimatedPackPrice ?? 1.0 : 0) +
         (!hasPepper ? catalog.byId.get('zwarte-peper')?.estimatedPackPrice ?? 2.0 : 0) ||
         1.5,
+    };
+  }
+
+  const anyOfIds = ANY_OF_PANTRY_RULES[norm];
+  if (anyOfIds && anyOfIds.length > 0) {
+    const isInPantry = anyOfIds.some((id) => activePantryIds.has(id));
+    const prices = anyOfIds.map(
+      (id) => catalog.byId.get(id)?.estimatedPackPrice ?? SECTION_DEFAULT_PRICES[afdeling] ?? 2.0
+    );
+    return {
+      isInPantry,
+      pantryIds: anyOfIds,
+      alwaysAvailable: false,
+      estimatedPackPrice: Math.min(...prices),
     };
   }
 

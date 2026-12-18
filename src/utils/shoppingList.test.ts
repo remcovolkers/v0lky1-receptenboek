@@ -207,11 +207,14 @@ describe('meer-gerechten boodschappenlijst (shoppingList.ts)', () => {
   });
 
   it('herkent Overig voor non-food, ondersteunt eigen losse items, leegmaken + undo en schone klembord-export', () => {
-    expect(guessShoppingListSection('WC-papier')).toBe('Overig');
-    expect(guessShoppingListSection('keukenrol')).toBe('Overig');
-    expect(guessShoppingListSection('afwasmiddel')).toBe('Overig');
-    expect(guessShoppingListSection('appels')).toBe('Vers (Groente & Fruit)');
-    expect(guessShoppingListSection('zalmfilet')).toBe('Vis & Vega');
+    expect(guessShoppingListSection('WC-papier', catalog)).toBe('Overig');
+    expect(guessShoppingListSection('keukenrol', catalog)).toBe('Overig');
+    expect(guessShoppingListSection('afwasmiddel', catalog)).toBe('Overig');
+    expect(guessShoppingListSection('vuilniszakken', catalog)).toBe('Overig');
+    expect(guessShoppingListSection('appels', catalog)).toBe('Vers (Groente & Fruit)');
+    expect(guessShoppingListSection('zalmfilet', catalog)).toBe('Vis & Vega');
+    expect(guessShoppingListSection('kippendijen', catalog)).toBe('Vleeswaren & Gevogelte');
+    expect(guessShoppingListSection('tricolore peper', catalog)).toBe('Kruidenierswaren');
 
     let state = getDefaultShoppingListState();
     state = upsertShoppingEntryState(state, {
@@ -322,5 +325,51 @@ describe('meer-gerechten boodschappenlijst (shoppingList.ts)', () => {
       'tarta-de-santiago',
     ]);
     expect(parsed.shoppingList?.customItems[0].label).toBe('WC-papier');
+  });
+
+  it('voegt Zout en Zwarte peper apart en eenmalig samen over meerdere gerechten en laat Zout los uit/aan schakelen', () => {
+    let state = getDefaultShoppingListState();
+    state = upsertShoppingEntryState(state, {
+      recipeId: 'klassieke-hollandse-kippensoep',
+      addonIds: [],
+      personen: 8,
+    });
+    state = upsertShoppingEntryState(state, {
+      recipeId: 'honing-mosterd-glaze',
+      addonIds: [],
+      personen: 4,
+    });
+    state = upsertShoppingEntryState(state, {
+      recipeId: 'boeren-aardappelschotel-met-spek',
+      addonIds: [],
+      personen: 2,
+    });
+
+    const builtDefault = buildShoppingList(state, allRecipes, catalog, defaultActiveIds);
+    const allPantryNames = builtDefault.pantryCheckItems.map((i) => i.displayName);
+
+    // Nooit meer losse combi-regels of dubbele zwarte peper
+    expect(allPantryNames.filter((n) => /peper en zout/i.test(n))).toHaveLength(0);
+    expect(allPantryNames.filter((n) => n === 'Zwarte peper')).toHaveLength(1);
+    expect(allPantryNames.filter((n) => n === 'Zout')).toHaveLength(1);
+
+    const blackPepper = builtDefault.pantryCheckItems.find(
+      (i) => i.displayName === 'Zwarte peper'
+    )!;
+    expect(blackPepper.sourceTitles).toHaveLength(3);
+
+    // Zout uitzetten in voorraadkast -> alléén Zout verhuist naar Nog te halen; Zwarte peper blijft op voorraad
+    const withoutSalt = new Set(defaultActiveIds);
+    withoutSalt.delete('zout');
+    const builtNoSalt = buildShoppingList(state, allRecipes, catalog, withoutSalt);
+
+    const toBuyNames = builtNoSalt.toBuyGroups.flatMap((g) =>
+      g.items.map((i) => i.displayName)
+    );
+    expect(toBuyNames).toContain('Zout');
+    expect(toBuyNames).not.toContain('Zwarte peper');
+    expect(
+      builtNoSalt.pantryCheckItems.some((i) => i.displayName === 'Zwarte peper')
+    ).toBe(true);
   });
 });

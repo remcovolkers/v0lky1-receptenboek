@@ -56,8 +56,8 @@
         {
           "amount": null,
           "unit": null,
-          "name": "Gehaktkruiden (of peper, zout en snuf nootmuskaat)",
-          "note": null,
+          "name": "Gehaktkruiden",
+          "note": "of zwarte peper, zout en snuf nootmuskaat",
           "scalable": false,
           "inVoorraad": true
         }

@@ -7,7 +7,10 @@
   "aanbevolenErbij": {
     "label": "Maak je bord compleet",
     "selectie": "meerdere",
-    "receptIds": ["snelle-aardappel-roast", "zoetzure-komkommersla"]
+    "receptIds": [
+      "snelle-aardappel-roast",
+      "zoetzure-komkommersla"
+    ]
   },
   "basisPersonen": 2,
   "bereidingstijd": "ca. 25 minuten",
@@ -53,8 +56,16 @@
         {
           "amount": null,
           "unit": null,
-          "name": "Zout en versgemalen zwarte peper",
-          "note": null,
+          "name": "Zout",
+          "note": "naar smaak",
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zwarte peper",
+          "note": "versgemalen, naar smaak",
           "scalable": false,
           "inVoorraad": true
         }

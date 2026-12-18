@@ -9,7 +9,10 @@
   "extraKostenSchatting": 3.5,
   "aanbevolenErbij": {
     "label": "Welk vlees doe je bij de hutspot?",
-    "receptIds": ["omas-gehaktballen", "rookworst-met-stamppotjus"]
+    "receptIds": [
+      "omas-gehaktballen",
+      "rookworst-met-stamppotjus"
+    ]
   },
   "boodschappen": [
     {
@@ -68,8 +71,16 @@
         {
           "amount": null,
           "unit": null,
-          "name": "Peper en zout naar smaak",
-          "note": null,
+          "name": "Zout",
+          "note": "naar smaak",
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zwarte peper",
+          "note": "versgemalen, naar smaak",
           "scalable": false,
           "inVoorraad": true
         }
