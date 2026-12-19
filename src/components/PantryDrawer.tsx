@@ -53,6 +53,7 @@ export function PantryDrawer({
 
   const [query, setQuery] = useState('');
   const [customSection, setCustomSection] = useState<SupermarketSection>('Kruidenierswaren');
+  const [sectionManuallyChosen, setSectionManuallyChosen] = useState(false);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -68,6 +69,7 @@ export function PantryDrawer({
   useEffect(() => {
     if (!isOpen) {
       setQuery('');
+      setSectionManuallyChosen(false);
       setStatusNotice(null);
     }
   }, [isOpen]);
@@ -85,10 +87,14 @@ export function PantryDrawer({
   const trimmedQuery = query.trim();
 
   useEffect(() => {
-    if (trimmedQuery.length >= 2) {
+    if (!trimmedQuery) {
+      setSectionManuallyChosen(false);
+      return;
+    }
+    if (!sectionManuallyChosen && trimmedQuery.length >= 2) {
       setCustomSection(guessSupermarketSection(trimmedQuery, catalog));
     }
-  }, [trimmedQuery, catalog]);
+  }, [trimmedQuery, sectionManuallyChosen, catalog]);
 
   useDialogFocusTrap({
     isOpen,
@@ -177,6 +183,7 @@ export function PantryDrawer({
     const result = addCustomPantryItem(trimmedQuery, customSection);
     if (!result) return;
     setQuery('');
+    setSectionManuallyChosen(false);
     if (filter === 'out' || filter === 'recipe') {
       setFilter('in');
     }
@@ -441,9 +448,10 @@ export function PantryDrawer({
                       id="pantry-custom-section"
                       className="pantry-section-select"
                       value={customSection}
-                      onChange={(event) =>
-                        setCustomSection(event.target.value as SupermarketSection)
-                      }
+                      onChange={(event) => {
+                        setSectionManuallyChosen(true);
+                        setCustomSection(event.target.value as SupermarketSection);
+                      }}
                     >
                       {SUPERMARKET_SECTIONS.map((sec) => (
                         <option key={sec} value={sec}>
@@ -577,9 +585,10 @@ export function PantryDrawer({
                       id="pantry-custom-section-inline"
                       className="pantry-section-select"
                       value={customSection}
-                      onChange={(event) =>
-                        setCustomSection(event.target.value as SupermarketSection)
-                      }
+                      onChange={(event) => {
+                        setSectionManuallyChosen(true);
+                        setCustomSection(event.target.value as SupermarketSection);
+                      }}
                     >
                       {SUPERMARKET_SECTIONS.map((sec) => (
                         <option key={sec} value={sec}>

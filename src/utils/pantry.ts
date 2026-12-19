@@ -4,6 +4,11 @@ import {
   SUPERMARKET_SECTIONS,
   SupermarketSection,
 } from '../types/recipe';
+import {
+  formatAmount,
+  formatUnitForAmount,
+  roundCulinaryAmount,
+} from './scaling';
 
 export const PANTRY_STORAGE_KEY = 'receptenboek:v1:pantry';
 
@@ -428,7 +433,7 @@ export const BASE_PANTRY_CATALOG: PantryCatalogItem[] = [
     label: 'Kipdijfilet',
     afdeling: 'Vleeswaren & Gevogelte',
     defaultInPantry: false,
-    aliases: ['kipdijfilet', 'kippendijfilet', 'kipdijfilet blokjes'],
+    aliases: ['kipdijfilet', 'kippendijfilet', 'kipdijfilet blokjes', 'kippendijen', 'kipdijen'],
     estimatedPackPrice: 5.5,
   },
   {
@@ -2016,5 +2021,420 @@ export function calculateDynamicMealCost(
     baseCost,
     estimatedCost,
     isAdjusted: Math.abs(estimatedCost - baseCost) >= 0.01,
+  };
+}
+
+// --- Batch-mutaties, Gist-sync-veilige undo en post-cook checklist ---
+
+export interface PantryBatchUpdateInput {
+  turnOnIds?: string[];
+  turnOffIds?: string[];
+  newCustomItems?: Array<{ label: string; afdeling: SupermarketSection }>;
+}
+
+export interface PantryBatchUpdateResult {
+  state: PantryStorageState;
+  changedOnIds: string[];
+  changedOffIds: string[];
+  addedCustomIds: string[];
+  affectedIds: string[];
+}
+
+/**
+ * Past meerdere aan/uit-wijzigingen en eventuele nieuwe eigen voorraaditems atomisch toe
+ * met één gedeelde timestamp in `itemUpdatedAt` voor conflictloze GitHub Gist-sync.
+ */
+export function applyPantryBatchUpdateState(
+  prev: PantryStorageState,
+  catalog: PantryCatalogIndex,
+  input: PantryBatchUpdateInput,
+  nowIso: string = new Date().toISOString()
+): PantryBatchUpdateResult {
+  const addedSet = new Set(prev.addedIds);
+  const removedSet = new Set(prev.removedDefaultIds);
+  const nextCustomItems = [...prev.customItems];
+  const existingCustomById = new Map(prev.customItems.map((c) => [c.id, c]));
+  const nextItemUpdatedAt: Record<string, string> = { ...(prev.itemUpdatedAt ?? {}) };
+  const nextDeletedCustomIds: Record<string, string> = {
+    ...(prev.deletedCustomIds ?? {}),
+  };
+
+  const turnOnQueue = new Set<string>(input.turnOnIds ?? []);
+  const turnOffSet = new Set<string>(input.turnOffIds ?? []);
+  const changedOnIds: string[] = [];
+  const changedOffIds: string[] = [];
+  const addedCustomIds: string[] = [];
+  const affectedSet = new Set<string>();
+
+  // 1. Nieuwe eigen items verwerken (als ze al in catalogus zitten, zet dat bestaande item aan)
+  for (const rawCustom of input.newCustomItems ?? []) {
+    const trimmed = rawCustom.label.trim();
+    if (!trimmed) continue;
+    const norm = normalizeIngredientName(trimmed);
+    const existingCatalogId = catalog.aliasToId.get(norm);
+    if (existingCatalogId) {
+      turnOffSet.delete(existingCatalogId);
+      turnOnQueue.add(existingCatalogId);
+      continue;
+    }
+
+    const customId = `custom:${slugifyPantryLabel(trimmed)}`;
+    if (!existingCustomById.has(customId)) {
+      const formattedLabel = capitalizeFirst(trimmed);
+      const created: CustomPantryItem = {
+        id: customId,
+        label: formattedLabel,
+        afdeling: rawCustom.afdeling,
+      };
+      nextCustomItems.push(created);
+      existingCustomById.set(customId, created);
+      addedCustomIds.push(customId);
+    }
+
+    if (!addedSet.has(customId)) {
+      addedSet.add(customId);
+      if (!changedOnIds.includes(customId)) {
+        changedOnIds.push(customId);
+      }
+    }
+    delete nextDeletedCustomIds[customId];
+    nextItemUpdatedAt[customId] = nowIso;
+    affectedSet.add(customId);
+  }
+
+  // 2. Bestaande items AAN zetten
+  for (const itemId of turnOnQueue) {
+    if (turnOffSet.has(itemId)) continue;
+    const entry = catalog.byId.get(itemId);
+    if (!entry) continue;
+
+    if (entry.defaultInPantry) {
+      if (removedSet.has(itemId)) {
+        removedSet.delete(itemId);
+        changedOnIds.push(itemId);
+        nextItemUpdatedAt[itemId] = nowIso;
+        affectedSet.add(itemId);
+      }
+    } else if (!addedSet.has(itemId)) {
+      addedSet.add(itemId);
+      changedOnIds.push(itemId);
+      nextItemUpdatedAt[itemId] = nowIso;
+      affectedSet.add(itemId);
+    }
+  }
+
+  // 3. Bestaande items UIT zetten
+  for (const itemId of turnOffSet) {
+    const entry = catalog.byId.get(itemId);
+    if (!entry) continue;
+
+    if (entry.defaultInPantry) {
+      if (!removedSet.has(itemId)) {
+        removedSet.add(itemId);
+        changedOffIds.push(itemId);
+        nextItemUpdatedAt[itemId] = nowIso;
+        affectedSet.add(itemId);
+      }
+    } else if (addedSet.has(itemId)) {
+      addedSet.delete(itemId);
+      changedOffIds.push(itemId);
+      nextItemUpdatedAt[itemId] = nowIso;
+      affectedSet.add(itemId);
+    }
+  }
+
+  const affectedIds = Array.from(affectedSet);
+  if (affectedIds.length === 0) {
+    return {
+      state: prev,
+      changedOnIds: [],
+      changedOffIds: [],
+      addedCustomIds: [],
+      affectedIds: [],
+    };
+  }
+
+  const nextState: PantryStorageState = {
+    version: 1,
+    addedIds: Array.from(addedSet),
+    removedDefaultIds: Array.from(removedSet),
+    customItems: nextCustomItems,
+    updatedAt: nowIso,
+    itemUpdatedAt: nextItemUpdatedAt,
+    ...(Object.keys(nextDeletedCustomIds).length > 0
+      ? { deletedCustomIds: nextDeletedCustomIds }
+      : {}),
+  };
+
+  return {
+    state: nextState,
+    changedOnIds,
+    changedOffIds,
+    addedCustomIds,
+    affectedIds,
+  };
+}
+
+/**
+ * Herstelt de geraakte voorraad-ID's uit een eerdere snapshot met een verse timestamp
+ * (incl. tombstones voor nieuw aangemaakte custom items) zodat GitHub Gist-sync de undo nooit overschrijft.
+ */
+export function restorePantrySnapshotState(
+  current: PantryStorageState,
+  snapshot: PantryStorageState,
+  affectedIds: readonly string[],
+  nowIso: string = new Date().toISOString()
+): PantryStorageState {
+  if (affectedIds.length === 0) return current;
+
+  const snapshotAdded = new Set(snapshot.addedIds);
+  const snapshotRemoved = new Set(snapshot.removedDefaultIds);
+  const snapshotCustomById = new Map(snapshot.customItems.map((c) => [c.id, c]));
+
+  const nextAdded = new Set(current.addedIds);
+  const nextRemoved = new Set(current.removedDefaultIds);
+  const nextCustomById = new Map(current.customItems.map((c) => [c.id, c]));
+  const nextItemUpdatedAt: Record<string, string> = {
+    ...(current.itemUpdatedAt ?? {}),
+  };
+  const nextDeletedCustomIds: Record<string, string> = {
+    ...(current.deletedCustomIds ?? {}),
+  };
+
+  for (const id of affectedIds) {
+    if (snapshotAdded.has(id)) {
+      nextAdded.add(id);
+    } else {
+      nextAdded.delete(id);
+    }
+
+    if (snapshotRemoved.has(id)) {
+      nextRemoved.add(id);
+    } else {
+      nextRemoved.delete(id);
+    }
+
+    const hadCustom = snapshotCustomById.get(id);
+    if (hadCustom) {
+      nextCustomById.set(id, hadCustom);
+      delete nextDeletedCustomIds[id];
+    } else if (nextCustomById.has(id)) {
+      nextCustomById.delete(id);
+      nextDeletedCustomIds[id] = nowIso;
+    }
+
+    nextItemUpdatedAt[id] = nowIso;
+  }
+
+  return {
+    version: 1,
+    addedIds: Array.from(nextAdded),
+    removedDefaultIds: Array.from(nextRemoved),
+    customItems: Array.from(nextCustomById.values()),
+    updatedAt: nowIso,
+    itemUpdatedAt: nextItemUpdatedAt,
+    ...(Object.keys(nextDeletedCustomIds).length > 0
+      ? { deletedCustomIds: nextDeletedCustomIds }
+      : {}),
+  };
+}
+
+/**
+ * Verse/gekoelde basisproducten uit de 22 standaarditems die sneller op gaan bij het koken
+ * dan houdbare kruiden, olie of bloem.
+ */
+const PERISHABLE_DEFAULT_PANTRY_IDS = new Set([
+  'uien',
+  'knoflook',
+  'eieren',
+  'melk',
+  'roomboter',
+]);
+
+const POST_COOK_SECTION_PRIORITY: Record<SupermarketSection, number> = {
+  'Vleeswaren & Gevogelte': 1,
+  'Vis & Vega': 2,
+  'Vers (Groente & Fruit)': 3,
+  'Zuivel & Koeling': 4,
+  Bakkerij: 5,
+  Diepvries: 6,
+  Kruidenierswaren: 7,
+};
+
+const POST_COOK_UNIT_ORDER: Record<string, number> = {
+  gram: 1,
+  ml: 2,
+  stuks: 3,
+  el: 4,
+  tl: 5,
+};
+
+function normalizePostCookUnit(unit: string | null): string {
+  const clean = (unit ?? '').trim().toLowerCase();
+  if (!clean || clean === 'stuk' || clean === 'stuks') return 'stuks';
+  if (clean === 'gr' || clean === 'g' || clean === 'gram') return 'gram';
+  return clean;
+}
+
+function formatPostCookQuantity(unitSums: Map<string, number>): string | null {
+  if (unitSums.size === 0) return null;
+  const ordered = Array.from(unitSums.entries()).sort((a, b) => {
+    const rankA = POST_COOK_UNIT_ORDER[a[0]] ?? 50;
+    const rankB = POST_COOK_UNIT_ORDER[b[0]] ?? 50;
+    if (rankA !== rankB) return rankA - rankB;
+    return a[0].localeCompare(b[0]);
+  });
+
+  const parts: string[] = [];
+  for (const [unitKey, rawSum] of ordered) {
+    if (rawSum <= 0) continue;
+    const rounded = roundCulinaryAmount(rawSum, unitKey);
+    const numText = formatAmount(rounded);
+    const unitLabel = formatUnitForAmount(unitKey, rounded);
+    parts.push(unitLabel ? `${numText} ${unitLabel}` : numText);
+  }
+  return parts.length > 0 ? parts.join(' + ') : null;
+}
+
+export interface PostCookPantryItem {
+  pantryId: string;
+  label: string;
+  afdeling: SupermarketSection;
+  isDefaultPantry: boolean;
+  isPerishablePriority: boolean;
+  /** Geschaalde verbruikte hoeveelheid als geheugensteun (bijv. "2 stuks", "500 gram"), of null */
+  usedQuantityText: string | null;
+  /** True wanneer het product uit een OF-keuze komt (bijv. "Olie of boter") */
+  isChoiceOption: boolean;
+  isCurrentlyInPantry: boolean;
+}
+
+export interface PostCookPantryChecklist {
+  /** Vers, vlees, zuivel & niet-basisproducten die nu op voorraad staan (snelst op) */
+  perishableOrNonDefault: PostCookPantryItem[];
+  /** Overige houdbare basisproducten (kruiden, olie, bloem, sauzen) die nu op voorraad staan */
+  pantryStaples: PostCookPantryItem[];
+  /** Alle gebruikte producten die nu in je voorraadkast staan */
+  inPantryItems: PostCookPantryItem[];
+  /** Gebruikte producten die nu NIET op voorraad staan ("iets van overgehouden?") */
+  notInPantryItems: PostCookPantryItem[];
+}
+
+/**
+ * Bouwt de post-cook checklist voor één recept of een samengestelde maaltijd (incl. variant & erbij).
+ * Ontdubbelt per uniek voorraad-ID, schaalt gebruikte hoeveelheden op basis van `personen`,
+ * sluit kraanwater uit en splitst OF-keuzes uit naar echte individuele voorraadproducten.
+ */
+export function buildPostCookPantryChecklist(
+  recipes: Recipe[],
+  personen: number,
+  catalog: PantryCatalogIndex,
+  activePantryIds: ReadonlySet<string>
+): PostCookPantryChecklist {
+  interface RawPostCookBucket {
+    pantryId: string;
+    unitSums: Map<string, number>;
+    onlyChoice: boolean;
+  }
+
+  const buckets = new Map<string, RawPostCookBucket>();
+
+  for (const recipe of recipes) {
+    const scaleFactor =
+      recipe.basisPersonen > 0 ? personen / recipe.basisPersonen : 1;
+
+    for (const group of recipe.boodschappen) {
+      for (const item of group.items) {
+        const res = resolveGroceryItemPantry(
+          item,
+          group.afdeling,
+          catalog,
+          activePantryIds
+        );
+        if (res.alwaysAvailable || res.pantryIds.length === 0) continue;
+
+        const norm = normalizeIngredientName(item.name);
+        const isChoiceOption =
+          res.pantryIds.length > 1 && !SALT_AND_PEPPER_NAMES.has(norm);
+
+        for (const pid of res.pantryIds) {
+          let bucket = buckets.get(pid);
+          if (!bucket) {
+            bucket = {
+              pantryId: pid,
+              unitSums: new Map<string, number>(),
+              onlyChoice: isChoiceOption,
+            };
+            buckets.set(pid, bucket);
+          } else if (!isChoiceOption) {
+            bucket.onlyChoice = false;
+          }
+
+          if (!isChoiceOption && item.scalable && item.amount !== null) {
+            const unitKey = normalizePostCookUnit(item.unit);
+            const scaled = item.amount * scaleFactor;
+            bucket.unitSums.set(
+              unitKey,
+              (bucket.unitSums.get(unitKey) ?? 0) + scaled
+            );
+          }
+        }
+      }
+    }
+  }
+
+  const perishableOrNonDefault: PostCookPantryItem[] = [];
+  const pantryStaples: PostCookPantryItem[] = [];
+  const notInPantryItems: PostCookPantryItem[] = [];
+
+  for (const bucket of buckets.values()) {
+    const entry = catalog.byId.get(bucket.pantryId);
+    if (!entry) continue;
+
+    const isCurrentlyInPantry = activePantryIds.has(entry.id);
+    const isPerishablePriority =
+      !entry.defaultInPantry || PERISHABLE_DEFAULT_PANTRY_IDS.has(entry.id);
+
+    const checklistItem: PostCookPantryItem = {
+      pantryId: entry.id,
+      label: entry.label,
+      afdeling: entry.afdeling,
+      isDefaultPantry: entry.defaultInPantry,
+      isPerishablePriority,
+      usedQuantityText: formatPostCookQuantity(bucket.unitSums),
+      isChoiceOption: bucket.onlyChoice,
+      isCurrentlyInPantry,
+    };
+
+    if (!isCurrentlyInPantry) {
+      notInPantryItems.push(checklistItem);
+    } else if (isPerishablePriority) {
+      perishableOrNonDefault.push(checklistItem);
+    } else {
+      pantryStaples.push(checklistItem);
+    }
+  }
+
+  const sortPostCook = (a: PostCookPantryItem, b: PostCookPantryItem) => {
+    // Niet-basis eerst binnen Groep 1, dan vers/vlees/zuivel afdelingsvolgorde, dan alfabetisch
+    if (a.isDefaultPantry !== b.isDefaultPantry) {
+      return a.isDefaultPantry ? 1 : -1;
+    }
+    const secDiff =
+      (POST_COOK_SECTION_PRIORITY[a.afdeling] ?? 99) -
+      (POST_COOK_SECTION_PRIORITY[b.afdeling] ?? 99);
+    if (secDiff !== 0) return secDiff;
+    return a.label.localeCompare(b.label, 'nl');
+  };
+
+  perishableOrNonDefault.sort(sortPostCook);
+  pantryStaples.sort(sortPostCook);
+  notInPantryItems.sort(sortPostCook);
+
+  return {
+    perishableOrNonDefault,
+    pantryStaples,
+    inPantryItems: [...perishableOrNonDefault, ...pantryStaples],
+    notInPantryItems,
   };
 }

@@ -396,4 +396,55 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
     path.join(outDir, '27-shopping-picker-drawer.png')
   );
   await page.keyboard.press('Escape');
+
+  // 28. Klaar met winkelen drawer (met afgevinkte items incl. WC-papier)
+  const toBuyRegion = page.getByRole('region', { name: /boodschappen om te halen/i });
+  const aardappelCb = toBuyRegion
+    .locator('label.check-row', { hasText: 'Kruimige aardappelen' })
+    .locator('input[type="checkbox"]');
+  const wcCb = toBuyRegion
+    .locator('label.check-row', { hasText: 'WC-papier' })
+    .locator('input[type="checkbox"]');
+  await aardappelCb.check();
+  await wcCb.check();
+  await page.getByRole('button', { name: /klaar met winkelen \(2\)/i }).click();
+  await page
+    .getByRole('dialog', { name: /klaar met winkelen/i })
+    .waitFor({ state: 'visible' });
+  await settleAndCapture(
+    page,
+    path.join(outDir, '28-finish-shopping-drawer.png')
+  );
+  await page.keyboard.press('Escape');
+
+  // 29 & 30. Gekookt! Wat is nu op? drawer (light & dark)
+  const expandDishesBtn = page.getByRole('button', { name: /^aanpassen$/i });
+  if (await expandDishesBtn.isVisible()) {
+    await expandDishesBtn.click();
+  }
+  await page
+    .getByRole('button', { name: /gekookt — werk voorraad bij/i })
+    .first()
+    .click();
+  const cookedDialog = page.getByRole('dialog', { name: /gekookt! wat is nu op/i });
+  await cookedDialog.waitFor({ state: 'visible' });
+  await cookedDialog.getByRole('button', { name: /uien/i }).click();
+  await settleAndCapture(
+    page,
+    path.join(outDir, '29-cooked-pantry-drawer-light.png')
+  );
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: /schakel naar donkere modus/i }).click();
+  await page
+    .getByRole('button', { name: /gekookt — werk voorraad bij/i })
+    .first()
+    .click();
+  await cookedDialog.waitFor({ state: 'visible' });
+  await cookedDialog.getByRole('button', { name: /uien/i }).click();
+  await settleAndCapture(
+    page,
+    path.join(outDir, '30-cooked-pantry-drawer-dark.png')
+  );
+  await page.keyboard.press('Escape');
 });

@@ -11,6 +11,7 @@ import {
   FileText,
   Layers,
   Minus,
+  PackagePlus,
   Pin,
   Plus,
   Printer,
@@ -19,11 +20,21 @@ import {
   ShoppingCart,
   SlidersHorizontal,
   Sun,
+  Undo2,
   Users,
+  Utensils,
   X,
 } from 'lucide-react';
 import { AddOnPickerDrawer } from '../components/AddOnPickerDrawer';
+import {
+  CookedPantryConfirmSelection,
+  CookedPantryDrawer,
+} from '../components/CookedPantryDrawer';
 import { EffortBadge } from '../components/EffortBadge';
+import {
+  FinishShoppingConfirmSelection,
+  FinishShoppingDrawer,
+} from '../components/FinishShoppingDrawer';
 import { PrintCard } from '../components/PrintCard';
 import { PrintPreviewModal } from '../components/PrintPreviewModal';
 import { usePantry } from '../context/PantryContext';
@@ -41,8 +52,13 @@ import {
   makeGroceryBucketKey,
   MAX_ADDONS,
 } from '../utils/compose';
-import { calculateDynamicMealCost, getRecipePantryIds } from '../utils/pantry';
+import {
+  buildPostCookPantryChecklist,
+  calculateDynamicMealCost,
+  getRecipePantryIds,
+} from '../utils/pantry';
 import { formatEuro, MAX_PERSONEN, MIN_PERSONEN } from '../utils/scaling';
+import { buildRecipeFinishShoppingPlan } from '../utils/shoppingList';
 import {
   getDefaultRecipeState,
   loadRecipeState,
@@ -70,10 +86,24 @@ export function RecipeDetailPage() {
   const [copiedJustNow, setCopiedJustNow] = useState(false);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
   const [showAddonPicker, setShowAddonPicker] = useState(false);
+  const [showCookedDrawer, setShowCookedDrawer] = useState(false);
+  const [showRecipeToPantryDrawer, setShowRecipeToPantryDrawer] = useState(false);
+  const [localCycleBanner, setLocalCycleBanner] = useState<{
+    area: 'post-cook' | 'recipe-to-pantry';
+    message: string;
+    undoId: number;
+    savedChecks?: Pick<
+      RecipeLocalState,
+      'checkedGroceries' | 'checkedMiseEnPlace' | 'checkedSteps'
+    >;
+  } | null>(null);
 
   const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
   const pickerTriggerRef = useRef<HTMLButtonElement | null>(null);
   const adjustPantryTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const cookedTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const recipeToPantryTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const cycleUndoBtnRef = useRef<HTMLButtonElement | null>(null);
   const wakeLock = useWakeLock();
   const {
     catalog,
@@ -83,12 +113,21 @@ export function RecipeDetailPage() {
     getShoppingListEntry,
     upsertShoppingEntry,
     removeShoppingEntry,
+    applyPostCookPantryUpdate,
+    addRecipeCheckedToPantry,
+    lastPantryCycleUndo,
+    undoLastPantryCycleAction,
     openPantryDrawer,
     setActiveRecipeContext,
   } = usePantry();
 
   const closePrintPreview = useCallback(() => setShowPrintPreview(false), []);
   const closeAddonPicker = useCallback(() => setShowAddonPicker(false), []);
+  const closeCookedDrawer = useCallback(() => setShowCookedDrawer(false), []);
+  const closeRecipeToPantryDrawer = useCallback(
+    () => setShowRecipeToPantryDrawer(false),
+    []
+  );
 
   // Parse en valideer ?erbij=slug1,slug2 uit de URL
   const { selectedAddons, invalidAddonIds } = useMemo(() => {
@@ -186,6 +225,9 @@ export function RecipeDetailPage() {
     if (!recipe) return;
     setState(loadRecipeState(recipe.id, recipe.basisPersonen));
     setFeedback(null);
+    setLocalCycleBanner(null);
+    setShowCookedDrawer(false);
+    setShowRecipeToPantryDrawer(false);
   }, [recipe]);
 
   useEffect(() => {
@@ -371,6 +413,7 @@ export function RecipeDetailPage() {
   };
 
   const toggleGrocery = (key: string) => {
+    setLocalCycleBanner(null);
     setState((prev) => {
       const exists = prev.checkedGroceries.includes(key);
       return {
@@ -383,6 +426,7 @@ export function RecipeDetailPage() {
   };
 
   const toggleMise = (key: string) => {
+    setLocalCycleBanner(null);
     setState((prev) => {
       const exists = prev.checkedMiseEnPlace.includes(key);
       return {
@@ -395,6 +439,7 @@ export function RecipeDetailPage() {
   };
 
   const toggleStep = (key: string) => {
+    setLocalCycleBanner(null);
     setState((prev) => {
       const exists = prev.checkedSteps.includes(key);
       return {
@@ -407,11 +452,13 @@ export function RecipeDetailPage() {
   };
 
   const resetGroceries = () => {
+    setLocalCycleBanner(null);
     setState((prev) => ({ ...prev, checkedGroceries: [] }));
     setFeedback('Boodschappenvinkjes zijn gereset.');
   };
 
   const resetAllChecks = () => {
+    setLocalCycleBanner(null);
     setState((prev) => ({
       ...prev,
       checkedGroceries: [],
@@ -478,6 +525,136 @@ export function RecipeDetailPage() {
     );
   const isOnListDifferentConfig =
     Boolean(existingShoppingEntry) && !isExactOnShoppingList;
+
+  const postCookChecklist = buildPostCookPantryChecklist(
+    [activeRecipe, ...selectedAddons],
+    state.personen,
+    catalog,
+    activePantryIds
+  );
+
+  const recipeFinishPlan = buildRecipeFinishShoppingPlan(
+    meal,
+    checkedGroceriesSet,
+    catalog,
+    activePantryIds
+  );
+
+  const allStepsDone =
+    allStepKeys.length > 0 && checkedStepsCount === allStepKeys.length;
+
+  const canUndoLocalCycle =
+    localCycleBanner !== null &&
+    (localCycleBanner.savedChecks !== undefined ||
+      lastPantryCycleUndo?.id === localCycleBanner.undoId);
+
+  const handleConfirmCooked = (selection: CookedPantryConfirmSelection) => {
+    const savedChecks = selection.resetRecipeChecks
+      ? {
+          checkedGroceries: [...state.checkedGroceries],
+          checkedMiseEnPlace: [...state.checkedMiseEnPlace],
+          checkedSteps: [...state.checkedSteps],
+        }
+      : undefined;
+
+    const result = applyPostCookPantryUpdate({
+      turnOffIds: selection.turnOffIds,
+      turnOnIds: selection.turnOnIds,
+      removeShoppingEntryId: selection.removeFromShoppingList
+        ? recipe.id
+        : undefined,
+    });
+
+    if (selection.resetRecipeChecks) {
+      setState((prev) => ({
+        ...prev,
+        checkedGroceries: [],
+        checkedMiseEnPlace: [],
+        checkedSteps: [],
+      }));
+    }
+
+    setShowCookedDrawer(false);
+    setLocalCycleBanner({
+      area: 'post-cook',
+      message: result.summary,
+      undoId: result.undoId,
+      savedChecks,
+    });
+    window.requestAnimationFrame(() => {
+      cycleUndoBtnRef.current?.focus();
+    });
+  };
+
+  const handleConfirmRecipeToPantry = (
+    selection: FinishShoppingConfirmSelection
+  ) => {
+    if (selection.turnOnIds.length === 0) {
+      setShowRecipeToPantryDrawer(false);
+      return;
+    }
+
+    const savedChecks = {
+      checkedGroceries: [...state.checkedGroceries],
+      checkedMiseEnPlace: [...state.checkedMiseEnPlace],
+      checkedSteps: [...state.checkedSteps],
+    };
+
+    const result = addRecipeCheckedToPantry(selection.turnOnIds);
+    const selectedSet = new Set(selection.turnOnIds);
+    const removeKeys = new Set<string>();
+    for (const item of recipeFinishPlan.toAddToPantry) {
+      if (selectedSet.has(item.pantryId)) {
+        for (const key of item.sourceCheckedKeys) removeKeys.add(key);
+      }
+    }
+    for (const choice of recipeFinishPlan.choiceItems) {
+      if (choice.options.some((opt) => selectedSet.has(opt.pantryId))) {
+        for (const key of choice.sourceCheckedKeys) removeKeys.add(key);
+      }
+    }
+
+    setState((prev) => ({
+      ...prev,
+      checkedGroceries: prev.checkedGroceries.filter((k) => !removeKeys.has(k)),
+    }));
+
+    setShowRecipeToPantryDrawer(false);
+    setLocalCycleBanner({
+      area: 'recipe-to-pantry',
+      message: result.summary,
+      undoId: result.undoId,
+      savedChecks,
+    });
+    window.requestAnimationFrame(() => {
+      cycleUndoBtnRef.current?.focus();
+    });
+  };
+
+  const handleUndoLocalCycle = () => {
+    if (!localCycleBanner) return;
+    if (lastPantryCycleUndo?.id === localCycleBanner.undoId) {
+      undoLastPantryCycleAction();
+    }
+    if (localCycleBanner.savedChecks) {
+      const restored = localCycleBanner.savedChecks;
+      setState((prev) => ({
+        ...prev,
+        checkedGroceries: restored.checkedGroceries,
+        checkedMiseEnPlace: restored.checkedMiseEnPlace,
+        checkedSteps: restored.checkedSteps,
+      }));
+    }
+    const targetRef =
+      localCycleBanner.area === 'post-cook'
+        ? cookedTriggerRef
+        : recipeToPantryTriggerRef;
+    setLocalCycleBanner(null);
+    setFeedback('Wijziging ongedaan gemaakt.');
+    window.requestAnimationFrame(() => {
+      targetRef.current?.focus();
+    });
+  };
 
   const handleToggleOnShoppingList = () => {
     if (isExactOnShoppingList) {
@@ -978,6 +1155,25 @@ export function RecipeDetailPage() {
                   <span>Voorraad aanpassen</span>
                 </button>
 
+                {recipeFinishPlan.totalCheckedCount > 0 && (
+                  <button
+                    ref={recipeToPantryTriggerRef}
+                    type="button"
+                    className={`btn ${
+                      liveCostSummary.toBuyCount === 0
+                        ? 'btn-primary'
+                        : 'btn-secondary'
+                    } recipe-to-pantry-btn`}
+                    aria-haspopup="dialog"
+                    onClick={() => setShowRecipeToPantryDrawer(true)}
+                  >
+                    <PackagePlus size={16} aria-hidden="true" />
+                    <span>
+                      Zet {recipeFinishPlan.totalCheckedCount} op voorraad
+                    </span>
+                  </button>
+                )}
+
                 {checkedVisibleCount > 0 && (
                   <button
                     type="button"
@@ -990,8 +1186,29 @@ export function RecipeDetailPage() {
                 )}
               </div>
 
+              {localCycleBanner?.area === 'recipe-to-pantry' && (
+                <div
+                  className="status-banner shopping-status-banner recipe-inline-cycle-banner"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <span>{localCycleBanner.message}</span>
+                  {canUndoLocalCycle && (
+                    <button
+                      ref={cycleUndoBtnRef}
+                      type="button"
+                      className="btn btn-secondary shopping-undo-btn"
+                      onClick={handleUndoLocalCycle}
+                    >
+                      <Undo2 size={16} aria-hidden="true" />
+                      <span>Ongedaan maken</span>
+                    </button>
+                  )}
+                </div>
+              )}
+
               <p className="grocery-helper-note">
-                Vink af wat je al hebt — blijft staan en raakt je vaste voorraad niet.
+                Vink af wat je al hebt — of zet afgevinkte aankopen daarna direct op voorraad.
               </p>
 
               {meal.groceryGroups.length === 0 ? (
@@ -1192,6 +1409,60 @@ export function RecipeDetailPage() {
                 </div>
               ))}
 
+              <div
+                className={`post-cook-card${
+                  allStepsDone ? ' post-cook-card--ready' : ''
+                }`}
+              >
+                <div className="post-cook-copy">
+                  <strong className="post-cook-title">
+                    {allStepsDone ? 'Alle stappen klaar!' : 'Klaar met koken?'}
+                  </strong>
+                  <p className="post-cook-text">
+                    {allStepsDone
+                      ? 'Tik kort aan welke ingrediënten nu op zijn — zo blijven je voorraad en receptprijzen direct kloppen.'
+                      : 'Ook handig als je vanaf de A4-printkaart kookt: werk in 10 seconden bij wat nu op is.'}
+                  </p>
+                </div>
+                <button
+                  ref={cookedTriggerRef}
+                  type="button"
+                  className={`btn ${
+                    allStepsDone ? 'btn-primary' : 'btn-secondary'
+                  } post-cook-btn`}
+                  aria-haspopup="dialog"
+                  onClick={() => setShowCookedDrawer(true)}
+                >
+                  <Utensils size={17} aria-hidden="true" />
+                  <span>
+                    {allStepsDone
+                      ? 'Gekookt! Voorraad bijwerken'
+                      : 'Gekookt — voorraad bijwerken'}
+                  </span>
+                </button>
+              </div>
+
+              {localCycleBanner?.area === 'post-cook' && (
+                <div
+                  className="status-banner shopping-status-banner recipe-inline-cycle-banner"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <span>{localCycleBanner.message}</span>
+                  {canUndoLocalCycle && (
+                    <button
+                      ref={cycleUndoBtnRef}
+                      type="button"
+                      className="btn btn-secondary shopping-undo-btn"
+                      onClick={handleUndoLocalCycle}
+                    >
+                      <Undo2 size={16} aria-hidden="true" />
+                      <span>Ongedaan maken</span>
+                    </button>
+                  )}
+                </div>
+              )}
+
               {totalProgressChecks > 0 && (
                 <div className="reset-footer-row">
                   <button
@@ -1241,6 +1512,27 @@ export function RecipeDetailPage() {
         selectedAddonIds={selectedAddonIds}
         onToggleAddon={toggleAnyAddon}
         returnFocusRef={pickerTriggerRef}
+      />
+
+      <CookedPantryDrawer
+        isOpen={showCookedDrawer}
+        onClose={closeCookedDrawer}
+        title={meal.titel}
+        personen={state.personen}
+        checklist={postCookChecklist}
+        isOnShoppingList={Boolean(existingShoppingEntry)}
+        hasRecipeChecks={totalProgressChecks > 0}
+        onConfirm={handleConfirmCooked}
+        returnFocusRef={cookedTriggerRef}
+      />
+
+      <FinishShoppingDrawer
+        isOpen={showRecipeToPantryDrawer}
+        onClose={closeRecipeToPantryDrawer}
+        plan={recipeFinishPlan}
+        mode="recipe"
+        onConfirm={handleConfirmRecipeToPantry}
+        returnFocusRef={recipeToPantryTriggerRef}
       />
     </>
   );

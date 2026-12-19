@@ -242,6 +242,42 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await page.getByRole('dialog', { name: /gerecht op boodschappenlijst/i }).waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'ShoppingRecipePickerDrawer');
   await page.keyboard.press('Escape');
+
+  // WCAG 2.1 AA voor FinishShoppingDrawer + CookedPantryDrawer (light & dark)
+  const firstShopCheckbox = page
+    .getByRole('region', { name: /boodschappen om te halen/i })
+    .locator('input[type="checkbox"]')
+    .first();
+  await firstShopCheckbox.check();
+  await page.getByRole('button', { name: /klaar met winkelen \(1\)/i }).click();
+  await page.getByRole('dialog', { name: /klaar met winkelen/i }).waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'Light Mode — FinishShoppingDrawer');
+  await page.keyboard.press('Escape');
+
+  // Open Gekookt-drawer vanaf /boodschappen (op mobiel eerst Gekozen gerechten openklappen)
+  const expandDishes = page.getByRole('button', { name: /^aanpassen$/i });
+  if (await expandDishes.isVisible()) {
+    await expandDishes.click();
+  }
+  await page.getByRole('button', { name: /gekookt — werk voorraad bij/i }).first().click();
+  const cookedDlg = page.getByRole('dialog', { name: /gekookt! wat is nu op/i });
+  await cookedDlg.waitFor({ state: 'visible' });
+  await cookedDlg.getByRole('button', { name: /uien/i }).click();
+  await assertNoBlockingAxeViolations(page, 'Light Mode — CookedPantryDrawer');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: /schakel naar donkere modus/i }).click();
+  await page.waitForTimeout(220);
+  await page.getByRole('button', { name: /klaar met winkelen \(1\)/i }).click();
+  await page.getByRole('dialog', { name: /klaar met winkelen/i }).waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'Dark Mode — FinishShoppingDrawer');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: /gekookt — werk voorraad bij/i }).first().click();
+  await cookedDlg.waitFor({ state: 'visible' });
+  await cookedDlg.getByRole('button', { name: /uien/i }).click();
+  await assertNoBlockingAxeViolations(page, 'Dark Mode — CookedPantryDrawer');
+  await page.keyboard.press('Escape');
 });
 
 test('laptop-viewport (1280×768) toont geen horizontale overflow op kernroutes', async ({
@@ -555,6 +591,30 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op al
     await page.getByRole('button', { name: /^gerecht toevoegen$/i }).click();
     await page.getByRole('dialog', { name: /gerecht op boodschappenlijst/i }).waitFor({ state: 'visible' });
     await assertZeroMobileOverflow(`${width}px ShoppingRecipePickerDrawer`);
+    await page.keyboard.press('Escape');
+
+    // FinishShoppingDrawer + .shopping-finish-bar + CookedPantryDrawer (incl. restjes & gecombineerde CTA) op 360px/390px
+    const mobileShopCheck = page
+      .getByRole('region', { name: /boodschappen om te halen/i })
+      .locator('input[type="checkbox"]')
+      .first();
+    await mobileShopCheck.check();
+    await assertZeroMobileOverflow(`${width}px /boodschappen met Klaar-met-winkelen balk`);
+    await page.getByRole('button', { name: /klaar met winkelen \(1\)/i }).click();
+    await page.getByRole('dialog', { name: /klaar met winkelen/i }).waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`${width}px FinishShoppingDrawer`);
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: /gekookt — werk voorraad bij/i }).first().click();
+    const mobileCookedDlg = page.getByRole('dialog', { name: /gekookt! wat is nu op/i });
+    await mobileCookedDlg.waitFor({ state: 'visible' });
+    await mobileCookedDlg.getByRole('button', { name: /uien/i }).click();
+    const leftoverToggle = mobileCookedDlg.getByRole('button', { name: /iets van overgehouden/i });
+    if (await leftoverToggle.isVisible()) {
+      await leftoverToggle.click();
+      await mobileCookedDlg.locator('.cycle-leftover-list button').first().click();
+    }
+    await assertZeroMobileOverflow(`${width}px CookedPantryDrawer (incl. restjes & lange CTA)`);
     await page.keyboard.press('Escape');
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 

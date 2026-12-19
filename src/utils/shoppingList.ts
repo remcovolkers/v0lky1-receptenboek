@@ -3,7 +3,7 @@ import {
   SUPERMARKET_SECTIONS,
   SupermarketSection,
 } from '../types/recipe';
-import { getShortRecipeTitle, MAX_ADDONS } from './compose';
+import { ComposedMeal, getShortRecipeTitle, MAX_ADDONS } from './compose';
 import {
   calculateDynamicMealCost,
   guessSupermarketSection,
@@ -1663,4 +1663,389 @@ export function buildShoppingListClipboardText(built: BuiltShoppingList): string
   }
 
   return `${headerLines.join('\n')}\n\n${sections.join('\n\n')}`;
+}
+
+// --- Winkelen afronden -> Voorraad aanvullen ---
+
+export interface FinishShoppingDirectItem {
+  pantryId: string;
+  label: string;
+  afdeling: SupermarketSection;
+  /** Optionele bron-/hoeveelheidsweergave voor herkenbaarheid in de drawer */
+  detailText: string | null;
+  /** Gekoppelde afgevinkte keys (zodat gedeeltelijk overslaan op /recept/:id alleen overgezette vinkjes wist) */
+  sourceCheckedKeys: string[];
+}
+
+export interface FinishShoppingChoiceItem {
+  key: string;
+  promptLabel: string;
+  sourceCheckedKeys: string[];
+  options: Array<{
+    pantryId: string;
+    label: string;
+    afdeling: SupermarketSection;
+  }>;
+}
+
+export interface FinishShoppingOptionalCustomItem {
+  customItemId: string;
+  label: string;
+  afdeling: SupermarketSection;
+}
+
+export interface FinishShoppingPlan {
+  /** Directe recept- & catalogus-items die nog niet op voorraad staan (standaard aangevinkt) */
+  toAddToPantry: FinishShoppingDirectItem[];
+  /** Afgevinkte OF-keuzes waarbij meerdere alternatieven uit stonden */
+  choiceItems: FinishShoppingChoiceItem[];
+  /** Afgevinkte items die al op voorraad stonden (bijv. via "Toch halen") */
+  alreadyInPantryForced: Array<{ key: string; label: string }>;
+  /** Afgevinkte losse voedingsitems zonder catalogusmatch (standaard uitgevinkt) */
+  optionalCustomFood: FinishShoppingOptionalCustomItem[];
+  /** Afgevinkte Overig (non-food) items -> worden afgerond en nooit in voorraad gezet */
+  nonFoodSkipped: Array<{ customItemId: string; label: string }>;
+  /** Keys/ID's die opgeruimd worden bij bevestigen */
+  checkedItemKeys: string[];
+  checkedForceBuyKeys: string[];
+  checkedCustomItemIds: string[];
+  totalCheckedCount: number;
+  isAllCheckedInCart: boolean;
+}
+
+/**
+ * Classificeert alle afgevinkte items op `/boodschappen` in een overzichtelijk plan
+ * voor de "Klaar met winkelen"-drawer.
+ */
+export function buildFinishShoppingPlan(
+  built: BuiltShoppingList,
+  catalog: PantryCatalogIndex,
+  activePantryIds: ReadonlySet<string>
+): FinishShoppingPlan {
+  const directByPantryId = new Map<string, FinishShoppingDirectItem>();
+  const choiceItems: FinishShoppingChoiceItem[] = [];
+  const seenChoiceKeys = new Set<string>();
+  const alreadyInPantryForced: Array<{ key: string; label: string }> = [];
+  const seenAlreadyKeys = new Set<string>();
+  const optionalCustomFood: FinishShoppingOptionalCustomItem[] = [];
+  const nonFoodSkipped: Array<{ customItemId: string; label: string }> = [];
+  const checkedItemKeys: string[] = [];
+  const checkedForceBuyKeys: string[] = [];
+  const checkedCustomItemIds: string[] = [];
+  let totalCheckedCount = 0;
+
+  const registerDirect = (
+    pantryId: string,
+    detailText: string | null,
+    checkedKey: string
+  ) => {
+    const existing = directByPantryId.get(pantryId);
+    if (existing) {
+      if (!existing.sourceCheckedKeys.includes(checkedKey)) {
+        existing.sourceCheckedKeys.push(checkedKey);
+      }
+      return;
+    }
+    const entry = catalog.byId.get(pantryId);
+    if (!entry) return;
+    directByPantryId.set(pantryId, {
+      pantryId: entry.id,
+      label: entry.label,
+      afdeling: entry.afdeling,
+      detailText,
+      sourceCheckedKeys: [checkedKey],
+    });
+  };
+
+  for (const group of built.toBuyGroups) {
+    for (const item of group.items) {
+      if (!item.isChecked) continue;
+      totalCheckedCount += 1;
+      checkedItemKeys.push(item.key);
+
+      if (item.isForcedToBuy) {
+        checkedForceBuyKeys.push(item.key);
+      }
+
+      // 1. Los zelf-toegevoegd supermarktitem
+      if (item.isCustom && item.customItemId) {
+        checkedCustomItemIds.push(item.customItemId);
+        if (item.afdeling === 'Overig') {
+          nonFoodSkipped.push({
+            customItemId: item.customItemId,
+            label: item.displayName,
+          });
+          continue;
+        }
+
+        const matchedId = catalog.aliasToId.get(
+          normalizeIngredientName(item.displayName)
+        );
+        if (matchedId) {
+          if (activePantryIds.has(matchedId)) {
+            if (!seenAlreadyKeys.has(matchedId)) {
+              seenAlreadyKeys.add(matchedId);
+              alreadyInPantryForced.push({
+                key: item.key,
+                label: catalog.byId.get(matchedId)?.label ?? item.displayName,
+              });
+            }
+          } else {
+            registerDirect(matchedId, 'Los item', item.key);
+          }
+        } else {
+          optionalCustomFood.push({
+            customItemId: item.customItemId,
+            label: item.displayName,
+            afdeling: item.afdeling,
+          });
+        }
+        continue;
+      }
+
+      // 2. Recept-ingrediënt (1 of meerdere voorraad-ID's)
+      if (item.pantryIds.length > 0) {
+        const missingIds = item.pantryIds.filter((id) => !activePantryIds.has(id));
+        if (missingIds.length === 0) {
+          if (!seenAlreadyKeys.has(item.key)) {
+            seenAlreadyKeys.add(item.key);
+            alreadyInPantryForced.push({
+              key: item.key,
+              label: item.displayName,
+            });
+          }
+        } else if (missingIds.length === 1) {
+          registerDirect(missingIds[0], item.quantityText, item.key);
+        } else if (!seenChoiceKeys.has(item.key)) {
+          seenChoiceKeys.add(item.key);
+          const options = missingIds
+            .map((id) => catalog.byId.get(id))
+            .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
+            .map((entry) => ({
+              pantryId: entry.id,
+              label: entry.label,
+              afdeling: entry.afdeling,
+            }));
+          if (options.length === 1) {
+            registerDirect(options[0].pantryId, item.quantityText, item.key);
+          } else if (options.length > 1) {
+            choiceItems.push({
+              key: item.key,
+              promptLabel: item.displayName,
+              sourceCheckedKeys: [item.key],
+              options,
+            });
+          }
+        }
+        continue;
+      }
+
+      // 3. Defensieve fallback (item zonder voorraad-ID)
+      const fallbackId = catalog.aliasToId.get(
+        normalizeIngredientName(item.displayName)
+      );
+      if (fallbackId && !activePantryIds.has(fallbackId)) {
+        registerDirect(fallbackId, item.quantityText, item.key);
+      }
+    }
+  }
+
+  const toAddToPantry = Array.from(directByPantryId.values()).sort((a, b) => {
+    const secDiff =
+      SUPERMARKET_SECTIONS.indexOf(a.afdeling) -
+      SUPERMARKET_SECTIONS.indexOf(b.afdeling);
+    if (secDiff !== 0) return secDiff;
+    return a.label.localeCompare(b.label, 'nl');
+  });
+
+  return {
+    toAddToPantry,
+    choiceItems,
+    alreadyInPantryForced,
+    optionalCustomFood,
+    nonFoodSkipped,
+    checkedItemKeys,
+    checkedForceBuyKeys,
+    checkedCustomItemIds,
+    totalCheckedCount,
+    isAllCheckedInCart:
+      built.totalToBuyCount > 0 && built.remainingToBuyCount === 0,
+  };
+}
+
+/**
+ * Bouwt exact hetzelfde `FinishShoppingPlan` voor eenmalig afgevinkte te-halen items
+ * op een losse receptpagina (`/recept/:id`).
+ */
+export function buildRecipeFinishShoppingPlan(
+  meal: ComposedMeal,
+  checkedGroceryKeys: ReadonlySet<string>,
+  catalog: PantryCatalogIndex,
+  activePantryIds: ReadonlySet<string>
+): FinishShoppingPlan {
+  const directByPantryId = new Map<string, FinishShoppingDirectItem>();
+  const choiceItems: FinishShoppingChoiceItem[] = [];
+  const seenChoiceKeys = new Set<string>();
+  const checkedItemKeys: string[] = [];
+  let totalCheckedCount = 0;
+
+  const registerRecipeDirect = (
+    pantryId: string,
+    detailText: string | null,
+    checkedKey: string
+  ) => {
+    const existing = directByPantryId.get(pantryId);
+    if (existing) {
+      if (!existing.sourceCheckedKeys.includes(checkedKey)) {
+        existing.sourceCheckedKeys.push(checkedKey);
+      }
+      return;
+    }
+    const entry = catalog.byId.get(pantryId);
+    if (!entry) return;
+    directByPantryId.set(pantryId, {
+      pantryId: entry.id,
+      label: entry.label,
+      afdeling: entry.afdeling,
+      detailText,
+      sourceCheckedKeys: [checkedKey],
+    });
+  };
+
+  for (const group of meal.allGroceryGroups) {
+    for (const item of group.items) {
+      if (item.inVoorraad || !checkedGroceryKeys.has(item.key)) continue;
+      const res = resolveGroceryItemPantry(
+        { name: item.nameText, inVoorraad: item.inVoorraad },
+        group.afdeling,
+        catalog,
+        activePantryIds
+      );
+      if (res.alwaysAvailable || res.isInPantry) continue;
+
+      totalCheckedCount += 1;
+      checkedItemKeys.push(item.key);
+
+      const missingIds = res.pantryIds.filter((id) => !activePantryIds.has(id));
+      if (missingIds.length === 1) {
+        registerRecipeDirect(missingIds[0], item.quantityText, item.key);
+      } else if (missingIds.length > 1 && !seenChoiceKeys.has(item.key)) {
+        seenChoiceKeys.add(item.key);
+        const options = missingIds
+          .map((id) => catalog.byId.get(id))
+          .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
+          .map((entry) => ({
+            pantryId: entry.id,
+            label: entry.label,
+            afdeling: entry.afdeling,
+          }));
+        if (options.length === 1) {
+          registerRecipeDirect(options[0].pantryId, item.quantityText, item.key);
+        } else if (options.length > 1) {
+          choiceItems.push({
+            key: item.key,
+            promptLabel: item.nameText,
+            sourceCheckedKeys: [item.key],
+            options,
+          });
+        }
+      }
+    }
+  }
+
+  const toAddToPantry = Array.from(directByPantryId.values()).sort((a, b) => {
+    const secDiff =
+      SUPERMARKET_SECTIONS.indexOf(a.afdeling) -
+      SUPERMARKET_SECTIONS.indexOf(b.afdeling);
+    if (secDiff !== 0) return secDiff;
+    return a.label.localeCompare(b.label, 'nl');
+  });
+
+  return {
+    toAddToPantry,
+    choiceItems,
+    alreadyInPantryForced: [],
+    optionalCustomFood: [],
+    nonFoodSkipped: [],
+    checkedItemKeys,
+    checkedForceBuyKeys: [],
+    checkedCustomItemIds: [],
+    totalCheckedCount,
+    isAllCheckedInCart: false,
+  };
+}
+
+export interface CompleteCheckedShoppingOptions {
+  checkedItemKeys: readonly string[];
+  checkedCustomItemIds: readonly string[];
+  checkedForceBuyKeys: readonly string[];
+  clearAllEntries?: boolean;
+}
+
+/**
+ * Ruimt na "Klaar met winkelen" uitsluitend de afgevinkte winkelvinkjes, `Toch halen`-vlaggen
+ * en gekochte losse items op (met tombstones voor Gist-sync). Niet-afgevinkte items en
+ * gekozen gerechten blijven intact, tenzij `clearAllEntries: true` is gekozen.
+ */
+export function completeCheckedShoppingItemsState(
+  prev: ShoppingListStorageState,
+  options: CompleteCheckedShoppingOptions,
+  nowIso: string = new Date().toISOString()
+): ShoppingListStorageState {
+  const nextChecked = { ...prev.checkedItems };
+  const nextCheckedTs = { ...(prev.checkedUpdatedAt ?? {}) };
+  for (const key of options.checkedItemKeys) {
+    if (key in nextChecked) {
+      delete nextChecked[key];
+      nextCheckedTs[key] = nowIso;
+    }
+  }
+
+  const forceBuyRemoveSet = new Set(options.checkedForceBuyKeys);
+  const nextForceBuyTs = { ...(prev.forceBuyUpdatedAt ?? {}) };
+  const nextForceBuyKeys = prev.forceBuyKeys.filter((k) => {
+    if (forceBuyRemoveSet.has(k)) {
+      nextForceBuyTs[k] = nowIso;
+      return false;
+    }
+    return true;
+  });
+
+  const customRemoveSet = new Set(options.checkedCustomItemIds);
+  const nextCustomTs = { ...(prev.customItemUpdatedAt ?? {}) };
+  const nextDeletedCustom = { ...(prev.deletedCustomItemIds ?? {}) };
+  const nextCustomItems = prev.customItems.filter((item) => {
+    if (customRemoveSet.has(item.id)) {
+      nextCustomTs[item.id] = nowIso;
+      nextDeletedCustom[item.id] = nowIso;
+      return false;
+    }
+    return true;
+  });
+
+  let nextEntries = prev.entries;
+  const nextEntryTs = { ...(prev.entryUpdatedAt ?? {}) };
+  const nextDeletedEntries = { ...(prev.deletedEntryIds ?? {}) };
+  if (options.clearAllEntries && prev.entries.length > 0) {
+    for (const entry of prev.entries) {
+      nextEntryTs[entry.id] = nowIso;
+      nextDeletedEntries[entry.id] = nowIso;
+    }
+    nextEntries = [];
+  }
+
+  return {
+    ...prev,
+    entries: nextEntries,
+    customItems: nextCustomItems,
+    checkedItems: nextChecked,
+    forceBuyKeys: nextForceBuyKeys,
+    updatedAt: nowIso,
+    entryUpdatedAt: nextEntryTs,
+    deletedEntryIds: nextDeletedEntries,
+    customItemUpdatedAt: nextCustomTs,
+    deletedCustomItemIds: nextDeletedCustom,
+    checkedUpdatedAt: nextCheckedTs,
+    forceBuyUpdatedAt: nextForceBuyTs,
+  };
 }

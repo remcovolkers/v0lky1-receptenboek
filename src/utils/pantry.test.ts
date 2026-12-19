@@ -5,8 +5,11 @@ import {
   composeMeal,
   makeGroceryBucketKey,
 } from './compose';
+import { mergePantryStates } from './gistSync';
 import {
+  applyPantryBatchUpdateState,
   buildPantryCatalogIndex,
+  buildPostCookPantryChecklist,
   calculateDynamicMealCost,
   computeActivePantryIds,
   DEFAULT_PANTRY_IDS,
@@ -14,6 +17,7 @@ import {
   getRecipePantryIds,
   guessSupermarketSection,
   resolveGroceryItemPantry,
+  restorePantrySnapshotState,
 } from './pantry';
 
 describe('interactieve voorraadkast (pantry.ts)', () => {
@@ -287,5 +291,106 @@ describe('interactieve voorraadkast (pantry.ts)', () => {
     );
     expect(noFatRes.isInPantry).toBe(false);
     expect(noFatRes.estimatedPackPrice).toBeGreaterThan(0);
+  });
+
+  it('voert batch-updates atomisch uit en herstelt met Gist-sync-veilige undo timestamps', () => {
+    const initial = getDefaultPantryStorageState();
+    const t1 = '2026-12-19T12:00:00.000Z';
+
+    const batch = applyPantryBatchUpdateState(
+      initial,
+      catalog,
+      {
+        turnOnIds: ['rookworst', 'rundergehakt'],
+        turnOffIds: ['uien', 'melk'],
+        newCustomItems: [
+          { label: 'Groene pesto', afdeling: 'Kruidenierswaren' },
+          // Bestaand catalogusitem als "nieuw custom" moet gewoon dat bestaande ID aanzetten
+          { label: 'slagroom', afdeling: 'Zuivel & Koeling' },
+        ],
+      },
+      t1
+    );
+
+    expect(batch.changedOnIds).toEqual(
+      expect.arrayContaining(['rookworst', 'rundergehakt', 'slagroom', 'custom:groene-pesto'])
+    );
+    expect(batch.changedOffIds).toEqual(expect.arrayContaining(['uien', 'melk']));
+    expect(batch.addedCustomIds).toEqual(['custom:groene-pesto']);
+    expect(batch.state.itemUpdatedAt?.['rookworst']).toBe(t1);
+    expect(batch.state.itemUpdatedAt?.['uien']).toBe(t1);
+    expect(batch.state.itemUpdatedAt?.['custom:groene-pesto']).toBe(t1);
+
+    const updatedCatalog = buildPantryCatalogIndex(allRecipes, batch.state.customItems);
+    const activeAfter = computeActivePantryIds(updatedCatalog, batch.state);
+    expect(activeAfter.has('rookworst')).toBe(true);
+    expect(activeAfter.has('slagroom')).toBe(true);
+    expect(activeAfter.has('custom:groene-pesto')).toBe(true);
+    expect(activeAfter.has('uien')).toBe(false);
+    expect(activeAfter.has('melk')).toBe(false);
+
+    // Undo met nieuwere timestamp t2 moet bij Gist-merge winnen van een al gepushte t1-remote
+    const t2 = '2026-12-19T12:00:05.000Z';
+    const undone = restorePantrySnapshotState(
+      batch.state,
+      initial,
+      batch.affectedIds,
+      t2
+    );
+    expect(undone.deletedCustomIds?.['custom:groene-pesto']).toBe(t2);
+    expect(undone.itemUpdatedAt?.['uien']).toBe(t2);
+
+    const mergedWithOldRemote = mergePantryStates(undone, batch.state);
+    const activeRestored = computeActivePantryIds(
+      buildPantryCatalogIndex(allRecipes, mergedWithOldRemote.merged.customItems),
+      mergedWithOldRemote.merged
+    );
+    expect(activeRestored.has('uien')).toBe(true);
+    expect(activeRestored.has('melk')).toBe(true);
+    expect(activeRestored.has('rookworst')).toBe(false);
+    expect(activeRestored.has('custom:groene-pesto')).toBe(false);
+  });
+
+  it('bouwt post-cook checklist met geschaalde hoeveelheden, bederfelijk bovenaan, OF-uitsplitsing en restjes-vangnet', () => {
+    const hutspot = getRecipeById('hutspot')!;
+    const gehaktballen = getRecipeById('omas-gehaktballen')!;
+
+    // Zet gehakt + aardappelen aan alsof we ze net gekocht hebben; winterpeen laten we uit om "overgehouden?" te testen
+    const active = new Set(defaultActiveIds);
+    active.add('kruimige-aardappelen');
+    active.add('half-om-half-gehakt');
+
+    // Koken voor 2 personen (halve hoeveelheden van basis 4 pers.)
+    const checklist = buildPostCookPantryChecklist(
+      [hutspot, gehaktballen],
+      2,
+      catalog,
+      active
+    );
+
+    const perishableIds = checklist.perishableOrNonDefault.map((i) => i.pantryId);
+    expect(perishableIds).toContain('half-om-half-gehakt');
+    expect(perishableIds).toContain('kruimige-aardappelen');
+    expect(perishableIds).toContain('uien');
+    expect(perishableIds).toContain('roomboter');
+
+    // Hutspot 3 uien + Gehaktballen 1 ui = 4 bij 4p -> 2 stuks bij 2p
+    const onionRow = checklist.perishableOrNonDefault.find((i) => i.pantryId === 'uien')!;
+    expect(onionRow.usedQuantityText).toBe('2 stuks');
+
+    // Roomboter: 30g + 50g = 80g bij 4p -> 40 gram bij 2p
+    const butterRow = checklist.perishableOrNonDefault.find((i) => i.pantryId === 'roomboter')!;
+    expect(butterRow.usedQuantityText).toBe('40 gram');
+
+    // Houdbare basiskruiden staan in de tweede groep (pantryStaples)
+    const stapleIds = checklist.pantryStaples.map((i) => i.pantryId);
+    expect(stapleIds).toContain('zout');
+    expect(stapleIds).toContain('zwarte-peper');
+    expect(stapleIds).toContain('mosterd');
+
+    // Niet op voorraad items (wortels/winterpeen, paneermeel) zitten in notInPantryItems voor "iets van overgehouden?"
+    const notInIds = checklist.notInPantryItems.map((i) => i.pantryId);
+    expect(notInIds).toContain('wortels');
+    expect(notInIds).toContain('paneermeel');
   });
 });

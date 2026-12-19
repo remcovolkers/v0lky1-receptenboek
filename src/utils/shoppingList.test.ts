@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getAllRecipes } from '../data/recipes';
+import { composeMeal } from './compose';
 import { GIST_FILENAME, parseGistSyncData, updatePantryGist } from './gistSync';
 import {
   buildPantryCatalogIndex,
@@ -8,10 +9,13 @@ import {
 } from './pantry';
 import {
   addCustomShoppingItemState,
+  buildFinishShoppingPlan,
+  buildRecipeFinishShoppingPlan,
   buildShoppingList,
   buildShoppingListClipboardText,
   clearCheckedShoppingItemsState,
   clearEntireShoppingListState,
+  completeCheckedShoppingItemsState,
   getDefaultShoppingListState,
   guessShoppingListSection,
   mergeShoppingListStates,
@@ -371,5 +375,102 @@ describe('meer-gerechten boodschappenlijst (shoppingList.ts)', () => {
     expect(
       builtNoSalt.pantryCheckItems.some((i) => i.displayName === 'Zwarte peper')
     ).toBe(true);
+  });
+
+  it('classificeert afgevinkte boodschappen (recept, Toch halen, OF-keuze, bekende & onbekende losse voeding, Overig) en ruimt bij deel-boodschappen selectief op', () => {
+    const active = new Set(defaultActiveIds);
+    active.delete('neutrale-bakolie');
+    active.delete('roomboter');
+
+    let state = getDefaultShoppingListState();
+    state = upsertShoppingEntryState(state, {
+      recipeId: 'hutspot',
+      addonIds: [],
+      personen: 4,
+    });
+    state = upsertShoppingEntryState(state, {
+      recipeId: 'sticky-korean-beef-noodles',
+      addonIds: [],
+      personen: 4,
+    });
+
+    const wcRes = addCustomShoppingItemState(state, 'WC-papier', 'Overig')!;
+    state = wcRes.state;
+    const kipRes = addCustomShoppingItemState(state, 'Kippendijen', 'Vleeswaren & Gevogelte')!;
+    state = kipRes.state;
+    const pestoRes = addCustomShoppingItemState(state, 'Groene pesto', 'Kruidenierswaren')!;
+    state = pestoRes.state;
+
+    // Zet "Uien" op Toch halen
+    const builtInitial = buildShoppingList(state, allRecipes, catalog, active);
+    const onionPantry = builtInitial.pantryCheckItems.find((i) => i.displayName === 'Uien')!;
+    state = toggleForceBuyShoppingItemState(state, onionPantry.key);
+
+    const builtBeforeCheck = buildShoppingList(state, allRecipes, catalog, active);
+    const allToBuy = builtBeforeCheck.toBuyGroups.flatMap((g) => g.items);
+
+    const potatoes = allToBuy.find((i) => i.displayName === 'Kruimige aardappelen')!;
+    const oilOrButter = allToBuy.find((i) => i.displayName === 'Olie of boter')!;
+    const forcedOnions = allToBuy.find((i) => i.displayName === 'Uien')!;
+    const wcItem = allToBuy.find((i) => i.displayName === 'WC-papier')!;
+    const kipItem = allToBuy.find((i) => i.displayName === 'Kippendijen')!;
+    const pestoItem = allToBuy.find((i) => i.displayName === 'Groene pesto')!;
+    const carrots = allToBuy.find((i) => i.displayName === 'Winterpeen / wortels')!;
+    expect(carrots).toBeDefined();
+
+    for (const item of [potatoes, oilOrButter, forcedOnions, wcItem, kipItem, pestoItem]) {
+      state = toggleCheckedShoppingItemState(state, item.key, item.quantitySignature);
+    }
+
+    const builtChecked = buildShoppingList(state, allRecipes, catalog, active);
+    const plan = buildFinishShoppingPlan(builtChecked, catalog, active);
+
+    expect(plan.isAllCheckedInCart).toBe(false);
+    expect(plan.totalCheckedCount).toBe(6);
+    expect(plan.toAddToPantry.map((i) => i.pantryId)).toEqual(
+      expect.arrayContaining(['kruimige-aardappelen', 'kipdijfilet'])
+    );
+    expect(plan.choiceItems).toHaveLength(1);
+    expect(plan.choiceItems[0].options.map((o) => o.pantryId)).toEqual([
+      'neutrale-bakolie',
+      'roomboter',
+    ]);
+    expect(plan.alreadyInPantryForced.map((i) => i.label)).toContain('Uien');
+    expect(plan.optionalCustomFood.map((i) => i.label)).toEqual(['Groene pesto']);
+    expect(plan.nonFoodSkipped.map((i) => i.label)).toEqual(['WC-papier']);
+
+    // Selectief opruimen (gerechten blijven behouden!)
+    const cleaned = completeCheckedShoppingItemsState(
+      state,
+      {
+        checkedItemKeys: plan.checkedItemKeys,
+        checkedCustomItemIds: plan.checkedCustomItemIds,
+        checkedForceBuyKeys: plan.checkedForceBuyKeys,
+        clearAllEntries: false,
+      },
+      '2026-12-19T12:10:00.000Z'
+    );
+
+    expect(cleaned.entries).toHaveLength(2);
+    expect(cleaned.customItems).toHaveLength(0);
+    expect(cleaned.deletedCustomItemIds?.[wcRes.itemId]).toBe('2026-12-19T12:10:00.000Z');
+    expect(cleaned.forceBuyKeys).toHaveLength(0);
+    expect(Object.keys(cleaned.checkedItems)).toHaveLength(0);
+
+    // En voor een losse receptpagina (/recept/:id):
+    const hutspot = allRecipes.find((r) => r.id === 'hutspot')!;
+    const meal = composeMeal(hutspot, [], 4, false, { catalog, activePantryIds: defaultActiveIds });
+    const potatoMealItem = meal.allGroceryGroups
+      .flatMap((g) => g.items)
+      .find((i) => i.nameText.toLowerCase().includes('aardappel'))!;
+    const recipePlan = buildRecipeFinishShoppingPlan(
+      meal,
+      new Set([potatoMealItem.key]),
+      catalog,
+      defaultActiveIds
+    );
+    expect(recipePlan.toAddToPantry.map((i) => i.pantryId)).toEqual([
+      'kruimige-aardappelen',
+    ]);
   });
 });

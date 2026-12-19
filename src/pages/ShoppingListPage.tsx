@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -9,6 +9,7 @@ import {
   Copy,
   Minus,
   Package,
+  PackagePlus,
   Pin,
   Plus,
   RotateCcw,
@@ -18,16 +19,28 @@ import {
   Sun,
   Trash2,
   Undo2,
+  Utensils,
   X,
 } from 'lucide-react';
+import {
+  CookedPantryConfirmSelection,
+  CookedPantryDrawer,
+} from '../components/CookedPantryDrawer';
+import {
+  FinishShoppingConfirmSelection,
+  FinishShoppingDrawer,
+} from '../components/FinishShoppingDrawer';
 import { ShoppingRecipePickerDrawer } from '../components/ShoppingRecipePickerDrawer';
 import { usePantry } from '../context/PantryContext';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { getShortRecipeTitle } from '../utils/compose';
+import { buildPostCookPantryChecklist } from '../utils/pantry';
 import { formatEuro, MAX_PERSONEN, MIN_PERSONEN } from '../utils/scaling';
 import {
+  buildFinishShoppingPlan,
   buildShoppingListClipboardText,
   guessShoppingListSection,
+  ResolvedShoppingEntry,
   SHOPPING_LIST_SECTIONS,
   ShoppingListSection,
 } from '../utils/shoppingList';
@@ -36,6 +49,7 @@ import { getRecipeVariants } from '../utils/variants';
 export function ShoppingListPage() {
   const {
     catalog,
+    activePantryIds,
     shoppingList,
     shoppingListState,
     shoppingListEntryCount,
@@ -54,11 +68,19 @@ export function ShoppingListPage() {
     clearEntireShoppingList,
     canUndoClearShoppingList,
     undoClearShoppingList,
+    completeShoppingToPantry,
+    applyPostCookPantryUpdate,
+    lastPantryCycleUndo,
+    undoLastPantryCycleAction,
   } = usePantry();
 
   const wakeLock = useWakeLock();
 
   const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [isFinishDrawerOpen, setIsFinishDrawerOpen] = useState(false);
+  const [cookingEntry, setCookingEntry] = useState<ResolvedShoppingEntry | null>(
+    null
+  );
   const [showPantryCheck, setShowPantryCheck] = useState(false);
   // Op mobiel (< 1024px) standaard compact ingeklapt zodat 'Nog te halen' direct boven de vouw staat
   const [dishesExpandedOnMobile, setDishesExpandedOnMobile] = useState(false);
@@ -67,9 +89,14 @@ export function ShoppingListPage() {
   const [sectionManuallyChosen, setSectionManuallyChosen] = useState(false);
   const [copiedJustNow, setCopiedJustNow] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedbackKind, setFeedbackKind] = useState<'info' | 'clear' | 'cycle'>(
+    'info'
+  );
 
   const pickerTriggerRef = useRef<HTMLButtonElement | null>(null);
   const pantryTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const finishTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const cookedTriggerRef = useRef<HTMLButtonElement | null>(null);
   const customInputRef = useRef<HTMLInputElement | null>(null);
   const undoButtonRef = useRef<HTMLButtonElement | null>(null);
   const toBuyHeadingRef = useRef<HTMLHeadingElement | null>(null);
@@ -124,6 +151,33 @@ export function ShoppingListPage() {
   const allCheckedInCart =
     shoppingList.totalToBuyCount > 0 && shoppingList.remainingToBuyCount === 0;
 
+  const finishPlan = useMemo(
+    () => buildFinishShoppingPlan(shoppingList, catalog, activePantryIds),
+    [shoppingList, catalog, activePantryIds]
+  );
+
+  const cookingChecklist = useMemo(() => {
+    if (!cookingEntry) return null;
+    return buildPostCookPantryChecklist(
+      [cookingEntry.activePrimaryRecipe, ...cookingEntry.addons],
+      cookingEntry.entry.personen,
+      catalog,
+      activePantryIds
+    );
+  }, [cookingEntry, catalog, activePantryIds]);
+
+  const showCycleUndo =
+    lastPantryCycleUndo !== null &&
+    (lastPantryCycleUndo.kind === 'shopping-complete' ||
+      lastPantryCycleUndo.kind === 'post-cook');
+
+  // Als alles voor de gekozen gerechten al in huis is, klap gerechten op mobiel open zodat 'Gekookt' direct zichtbaar is
+  useEffect(() => {
+    if (allInStockOnly) {
+      setDishesExpandedOnMobile(true);
+    }
+  }, [allInStockOnly]);
+
   const focusSoon = (getter: () => HTMLElement | null) => {
     window.requestAnimationFrame(() => {
       getter()?.focus();
@@ -146,9 +200,11 @@ export function ShoppingListPage() {
         document.body.removeChild(textarea);
       }
       setCopiedJustNow(true);
+      setFeedbackKind('info');
       setFeedback('Boodschappenlijst gekopieerd naar je klembord.');
       window.setTimeout(() => setCopiedJustNow(false), 2500);
     } catch {
+      setFeedbackKind('info');
       setFeedback('Kon niet automatisch kopiëren — kopieer de lijst eventueel handmatig.');
     }
   };
@@ -161,6 +217,7 @@ export function ShoppingListPage() {
     if (!res) return;
     setCustomLabel('');
     setSectionManuallyChosen(false);
+    setFeedbackKind('info');
     setFeedback(`"${trimmed}" toegevoegd onder ${customSection}.`);
     // Wacht 1 frame zodat ook bij overgang van lege staat -> gevulde staat focus op het invoerveld blijft
     focusSoon(() => customInputRef.current);
@@ -169,6 +226,7 @@ export function ShoppingListPage() {
   const handleAddPinned = () => {
     const added = addPinnedRecipesToShoppingList();
     if (added > 0) {
+      setFeedbackKind('info');
       setFeedback(
         `${added} vastgezet${added === 1 ? ' recept' : 'te recepten'} op je boodschappenlijst gezet.`
       );
@@ -178,24 +236,28 @@ export function ShoppingListPage() {
 
   const handleRemoveEntry = (entryId: string, title: string) => {
     removeShoppingEntry(entryId);
+    setFeedbackKind('info');
     setFeedback(`${title} verwijderd van je boodschappenlijst.`);
     focusSoon(() => dishesHeadingRef.current ?? pickerTriggerRef.current);
   };
 
   const handleRemoveCustomItem = (itemId: string, label: string) => {
     removeCustomShoppingItem(itemId);
+    setFeedbackKind('info');
     setFeedback(`"${label}" verwijderd van je boodschappenlijst.`);
     focusSoon(() => toBuyHeadingRef.current ?? customInputRef.current);
   };
 
   const handleMoveBackToPantry = (itemKey: string, label: string) => {
     toggleForceBuyShoppingItem(itemKey);
+    setFeedbackKind('info');
     setFeedback(`${label} teruggeplaatst onder Al op voorraad.`);
     focusSoon(() => toBuyHeadingRef.current ?? pantryCheckToggleRef.current);
   };
 
   const handleForceBuyFromPantry = (itemKey: string, label: string) => {
     toggleForceBuyShoppingItem(itemKey);
+    setFeedbackKind('info');
     setFeedback(`${label} toegevoegd aan Nog te halen.`);
     focusSoon(() => pantryCheckToggleRef.current ?? toBuyHeadingRef.current);
   };
@@ -204,14 +266,56 @@ export function ShoppingListPage() {
     clearEntireShoppingList();
     setShowPantryCheck(false);
     setDishesExpandedOnMobile(false);
+    setFeedbackKind('clear');
     setFeedback('Boodschappenlijst leeggemaakt.');
     focusSoon(() => undoButtonRef.current ?? pickerTriggerRef.current);
   };
 
   const handleUndoClear = () => {
     undoClearShoppingList();
+    setFeedbackKind('info');
     setFeedback('Boodschappenlijst hersteld.');
     focusSoon(() => toBuyHeadingRef.current);
+  };
+
+  const handleConfirmFinishShopping = (
+    selection: FinishShoppingConfirmSelection
+  ) => {
+    const result = completeShoppingToPantry({
+      turnOnIds: selection.turnOnIds,
+      newCustomItems: selection.newCustomItems,
+      checkedItemKeys: finishPlan.checkedItemKeys,
+      checkedCustomItemIds: finishPlan.checkedCustomItemIds,
+      checkedForceBuyKeys: finishPlan.checkedForceBuyKeys,
+      clearAllEntries: selection.clearAllEntries,
+    });
+    setIsFinishDrawerOpen(false);
+    setFeedbackKind('cycle');
+    setFeedback(result.summary);
+    focusSoon(() => undoButtonRef.current ?? toBuyHeadingRef.current);
+  };
+
+  const handleConfirmCookedDish = (selection: CookedPantryConfirmSelection) => {
+    if (!cookingEntry) return;
+    const result = applyPostCookPantryUpdate({
+      turnOffIds: selection.turnOffIds,
+      turnOnIds: selection.turnOnIds,
+      removeShoppingEntryId: selection.removeFromShoppingList
+        ? cookingEntry.entry.id
+        : undefined,
+    });
+    setCookingEntry(null);
+    setFeedbackKind('cycle');
+    setFeedback(result.summary);
+    focusSoon(() => undoButtonRef.current ?? dishesHeadingRef.current);
+  };
+
+  const handleUndoCycleAction = () => {
+    const undone = undoLastPantryCycleAction();
+    if (!undone) return;
+    setFeedbackKind('info');
+    setFeedback('Wijziging ongedaan gemaakt.');
+    focusSoon(() => toBuyHeadingRef.current ?? pickerTriggerRef.current);
   };
 
   const compactDishesSummary = shoppingList.resolvedEntries
@@ -386,10 +490,15 @@ export function ShoppingListPage() {
           )}
         </div>
 
-        {(feedback || canUndoClearShoppingList) && (
+        {(feedback || canUndoClearShoppingList || showCycleUndo) && (
           <div className="status-banner shopping-status-banner" role="status" aria-live="polite">
-            <span>{feedback ?? 'Boodschappenlijst leeggemaakt.'}</span>
-            {canUndoClearShoppingList && (
+            <span>
+              {feedback ??
+                (canUndoClearShoppingList
+                  ? 'Boodschappenlijst leeggemaakt.'
+                  : lastPantryCycleUndo?.summary)}
+            </span>
+            {canUndoClearShoppingList && (feedbackKind === 'clear' || !feedback) ? (
               <button
                 ref={undoButtonRef}
                 type="button"
@@ -399,7 +508,17 @@ export function ShoppingListPage() {
                 <Undo2 size={16} aria-hidden="true" />
                 <span>Ongedaan maken</span>
               </button>
-            )}
+            ) : showCycleUndo && (feedbackKind === 'cycle' || !feedback) ? (
+              <button
+                ref={undoButtonRef}
+                type="button"
+                className="btn btn-secondary shopping-undo-btn"
+                onClick={handleUndoCycleAction}
+              >
+                <Undo2 size={16} aria-hidden="true" />
+                <span>Ongedaan maken</span>
+              </button>
+            ) : null}
           </div>
         )}
       </section>
@@ -585,6 +704,20 @@ export function ShoppingListPage() {
                             </button>
                           </div>
 
+                          <button
+                            type="button"
+                            className="btn btn-secondary shopping-cooked-btn"
+                            aria-haspopup="dialog"
+                            aria-label={`Gekookt — werk voorraad bij voor ${resolved.baseRecipe.titel}`}
+                            onClick={(event) => {
+                              cookedTriggerRef.current = event.currentTarget;
+                              setCookingEntry(resolved);
+                            }}
+                          >
+                            <Utensils size={15} aria-hidden="true" />
+                            <span>Gekookt</span>
+                          </button>
+
                           {resolved.hasVariants && (
                             <label className="shopping-variant-select-wrap">
                               <span className="sr-only">
@@ -683,6 +816,7 @@ export function ShoppingListPage() {
                       className="btn btn-ghost"
                       onClick={() => {
                         clearCheckedShoppingItems();
+                        setFeedbackKind('info');
                         setFeedback('Alle winkelvinkjes gewist.');
                         focusSoon(() => toBuyHeadingRef.current);
                       }}
@@ -703,14 +837,51 @@ export function ShoppingListPage() {
               </div>
 
               <p className="grocery-helper-note">
-                Vink af wat in je winkelwagen ligt — je vaste voorraadkast blijft ongewijzigd.
+                Vink af wat in je winkelwagen ligt — daarna vul je met één tik je voorraadkast aan.
               </p>
+
+              {shoppingList.checkedToBuyCount > 0 && (
+                <div
+                  className={`shopping-finish-bar${
+                    allCheckedInCart ? ' shopping-finish-bar--ready' : ''
+                  }`}
+                >
+                  <div className="shopping-finish-copy">
+                    <strong>
+                      {allCheckedInCart
+                        ? 'Alles in karretje!'
+                        : `${shoppingList.checkedToBuyCount} in karretje`}
+                    </strong>
+                    <span>
+                      {allCheckedInCart
+                        ? 'Zet je gekochte producten direct op voorraad.'
+                        : 'Alvast op voorraad zetten? De rest blijft gewoon staan.'}
+                    </span>
+                  </div>
+                  <button
+                    ref={finishTriggerRef}
+                    type="button"
+                    className={`btn ${
+                      allCheckedInCart ? 'btn-primary' : 'btn-secondary'
+                    } shopping-finish-btn`}
+                    aria-haspopup="dialog"
+                    onClick={() => setIsFinishDrawerOpen(true)}
+                  >
+                    <PackagePlus size={17} aria-hidden="true" />
+                    <span>
+                      Klaar met winkelen ({shoppingList.checkedToBuyCount})
+                    </span>
+                  </button>
+                </div>
+              )}
 
               {shoppingList.toBuyGroups.length === 0 ? (
                 <div className="shopping-all-stocked-box">
                   <p>
-                    <strong>Alles voor deze gerechten staat al in je voorraadkast!</strong>{' '}
-                    Check hieronder eventueel of je van grote hoeveelheden genoeg op voorraad hebt.
+                    <strong>
+                      Alles voor deze gerechten staat al in je voorraadkast — klaar om te koken!
+                    </strong>{' '}
+                    Tik op &ldquo;Gekookt&rdquo; bij een gerecht zodra je het gemaakt hebt, of check hieronder grote hoeveelheden.
                   </p>
                 </div>
               ) : (
@@ -873,6 +1044,33 @@ export function ShoppingListPage() {
         onClose={() => setIsPickerOpen(false)}
         returnFocusRef={pickerTriggerRef}
       />
+
+      <FinishShoppingDrawer
+        isOpen={isFinishDrawerOpen}
+        onClose={() => setIsFinishDrawerOpen(false)}
+        plan={finishPlan}
+        mode="shopping-list"
+        hasEntries={hasEntries}
+        onConfirm={handleConfirmFinishShopping}
+        returnFocusRef={finishTriggerRef}
+      />
+
+      {cookingEntry && cookingChecklist && (
+        <CookedPantryDrawer
+          isOpen={Boolean(cookingEntry)}
+          onClose={() => setCookingEntry(null)}
+          title={
+            cookingEntry.variantLabel
+              ? `${cookingEntry.displayTitle} (${cookingEntry.variantLabel})`
+              : cookingEntry.displayTitle
+          }
+          personen={cookingEntry.entry.personen}
+          checklist={cookingChecklist}
+          isOnShoppingList={true}
+          onConfirm={handleConfirmCookedDish}
+          returnFocusRef={cookedTriggerRef}
+        />
+      )}
     </div>
   );
 }

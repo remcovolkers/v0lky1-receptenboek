@@ -28,6 +28,7 @@ import {
   updatePantryGist,
 } from '../utils/gistSync';
 import {
+  applyPantryBatchUpdateState,
   buildPantryCatalogIndex,
   computeActivePantryIds,
   CustomPantryItem,
@@ -37,6 +38,7 @@ import {
   normalizeIngredientName,
   PantryCatalogIndex,
   PantryStorageState,
+  restorePantrySnapshotState,
   savePantryStorageState,
   slugifyPantryLabel,
 } from '../utils/pantry';
@@ -53,6 +55,7 @@ import {
   BuiltShoppingList,
   clearCheckedShoppingItemsState,
   clearEntireShoppingListState,
+  completeCheckedShoppingItemsState,
   loadShoppingListState,
   mergeShoppingListStates,
   removeCustomShoppingItemState,
@@ -90,6 +93,48 @@ export interface SyncErrorInfo {
   code: GistSyncErrorCode;
   message: string;
   needsTokenRefresh: boolean;
+}
+
+export interface CompleteShoppingToPantryInput {
+  turnOnIds: string[];
+  newCustomItems: Array<{ label: string; afdeling: SupermarketSection }>;
+  checkedItemKeys: string[];
+  checkedCustomItemIds: string[];
+  checkedForceBuyKeys: string[];
+  clearAllEntries: boolean;
+}
+
+export interface CompleteShoppingToPantryResult {
+  addedCount: number;
+  clearedEntries: boolean;
+  summary: string;
+  undoId: number;
+}
+
+export interface PostCookPantryUpdateInput {
+  turnOffIds: string[];
+  turnOnIds?: string[];
+  removeShoppingEntryId?: string;
+}
+
+export interface PostCookPantryUpdateResult {
+  turnedOffCount: number;
+  turnedOnCount: number;
+  removedFromShopping: boolean;
+  summary: string;
+  undoId: number;
+}
+
+export interface RecipeToPantryResult {
+  addedCount: number;
+  summary: string;
+  undoId: number;
+}
+
+export interface PantryCycleUndoInfo {
+  id: number;
+  kind: 'shopping-complete' | 'post-cook' | 'recipe-to-pantry';
+  summary: string;
 }
 
 export interface PantryContextValue {
@@ -140,6 +185,17 @@ export interface PantryContextValue {
   clearEntireShoppingList: () => void;
   canUndoClearShoppingList: boolean;
   undoClearShoppingList: () => void;
+  // Gesloten voorraad-kringloop (Winkelen -> Voorraad & Koken -> Voorraad) + sync-veilige Undo
+  completeShoppingToPantry: (
+    input: CompleteShoppingToPantryInput
+  ) => CompleteShoppingToPantryResult;
+  applyPostCookPantryUpdate: (
+    input: PostCookPantryUpdateInput
+  ) => PostCookPantryUpdateResult;
+  addRecipeCheckedToPantry: (turnOnIds: string[]) => RecipeToPantryResult;
+  lastPantryCycleUndo: PantryCycleUndoInfo | null;
+  undoLastPantryCycleAction: () => PantryCycleUndoInfo | null;
+  dismissPantryCycleUndo: () => void;
   // Drawer control + context van huidige receptpagina
   isDrawerOpen: boolean;
   drawerView: PantryDrawerView;
@@ -209,6 +265,15 @@ export function PantryProvider({ children }: { children: ReactNode }) {
     useState<ShoppingListStorageState>(() => loadShoppingListState());
   const [clearedShoppingSnapshot, setClearedShoppingSnapshot] =
     useState<ShoppingListStorageState | null>(null);
+  const [pantryCycleUndoRecord, setPantryCycleUndoRecord] = useState<{
+    id: number;
+    kind: 'shopping-complete' | 'post-cook' | 'recipe-to-pantry';
+    summary: string;
+    pantrySnapshot: PantryStorageState;
+    pantryAffectedIds: string[];
+    shoppingSnapshot?: ShoppingListStorageState;
+  } | null>(null);
+  const undoSeqRef = useRef(0);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [drawerView, setDrawerView] = useState<PantryDrawerView>('list');
   const [drawerFilter, setDrawerFilter] = useState<PantryDrawerFilter>('all');
@@ -280,13 +345,19 @@ export function PantryProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const markLocalMutation = useCallback(() => {
-    setLocalMutationVersion((v) => v + 1);
-    const current = syncConfigRef.current;
-    if (current && !current.pendingPush) {
-      persistSyncConfig({ ...current, pendingPush: true });
-    }
-  }, [persistSyncConfig]);
+  const markLocalMutation = useCallback(
+    (options?: { preserveCycleUndo?: boolean }) => {
+      if (!options?.preserveCycleUndo) {
+        setPantryCycleUndoRecord(null);
+      }
+      setLocalMutationVersion((v) => v + 1);
+      const current = syncConfigRef.current;
+      if (current && !current.pendingPush) {
+        persistSyncConfig({ ...current, pendingPush: true });
+      }
+    },
+    [persistSyncConfig]
+  );
 
   const catalog = useMemo(
     () => buildPantryCatalogIndex(allRecipes, storage.customItems),
@@ -543,6 +614,214 @@ export function PantryProvider({ children }: { children: ReactNode }) {
     );
     markLocalMutation();
   }, [clearedShoppingSnapshot, markLocalMutation]);
+
+  const completeShoppingToPantry = useCallback(
+    (input: CompleteShoppingToPantryInput): CompleteShoppingToPantryResult => {
+      const now = new Date().toISOString();
+      const prevPantry = storageRef.current;
+      const prevShopping = shoppingListStateRef.current;
+
+      const batch = applyPantryBatchUpdateState(
+        prevPantry,
+        catalog,
+        {
+          turnOnIds: input.turnOnIds,
+          newCustomItems: input.newCustomItems,
+        },
+        now
+      );
+      const nextShopping = completeCheckedShoppingItemsState(
+        prevShopping,
+        {
+          checkedItemKeys: input.checkedItemKeys,
+          checkedCustomItemIds: input.checkedCustomItemIds,
+          checkedForceBuyKeys: input.checkedForceBuyKeys,
+          clearAllEntries: input.clearAllEntries,
+        },
+        now
+      );
+
+      const addedCount = batch.changedOnIds.length;
+      const clearedEntries = input.clearAllEntries && prevShopping.entries.length > 0;
+      const summary =
+        addedCount > 0
+          ? `${addedCount} ${
+              addedCount === 1 ? 'product' : 'producten'
+            } toegevoegd aan je voorraadkast${
+              clearedEntries ? ' en boodschappenlijst geleegd.' : '.'
+            }`
+          : clearedEntries
+          ? 'Winkelen afgerond en boodschappenlijst geleegd.'
+          : 'Afgevinkte boodschappen opgeruimd.';
+
+      undoSeqRef.current += 1;
+      const undoId = undoSeqRef.current;
+
+      setClearedShoppingSnapshot(null);
+      if (batch.affectedIds.length > 0) {
+        setStorage(batch.state);
+      }
+      setShoppingListState(nextShopping);
+      setPantryCycleUndoRecord({
+        id: undoId,
+        kind: 'shopping-complete',
+        summary,
+        pantrySnapshot: prevPantry,
+        pantryAffectedIds: batch.affectedIds,
+        shoppingSnapshot: prevShopping,
+      });
+      markLocalMutation({ preserveCycleUndo: true });
+
+      return { addedCount, clearedEntries, summary, undoId };
+    },
+    [catalog, markLocalMutation]
+  );
+
+  const applyPostCookPantryUpdate = useCallback(
+    (input: PostCookPantryUpdateInput): PostCookPantryUpdateResult => {
+      const now = new Date().toISOString();
+      const prevPantry = storageRef.current;
+      const prevShopping = shoppingListStateRef.current;
+
+      const batch = applyPantryBatchUpdateState(
+        prevPantry,
+        catalog,
+        {
+          turnOffIds: input.turnOffIds,
+          turnOnIds: input.turnOnIds ?? [],
+        },
+        now
+      );
+
+      const shouldRemoveEntry =
+        Boolean(input.removeShoppingEntryId) &&
+        prevShopping.entries.some((e) => e.id === input.removeShoppingEntryId);
+      const nextShopping = shouldRemoveEntry
+        ? removeShoppingEntryState(prevShopping, input.removeShoppingEntryId!, now)
+        : prevShopping;
+
+      const turnedOffCount = batch.changedOffIds.length;
+      const turnedOnCount = batch.changedOnIds.length;
+      const parts: string[] = [];
+      if (turnedOffCount > 0) {
+        parts.push(
+          `${turnedOffCount} ${turnedOffCount === 1 ? 'item' : 'items'} als op gemarkeerd`
+        );
+      }
+      if (turnedOnCount > 0) {
+        parts.push(
+          `${turnedOnCount} ${turnedOnCount === 1 ? 'restje' : 'restjes'} op voorraad gezet`
+        );
+      }
+      let summary =
+        parts.length > 0
+          ? `Voorraad bijgewerkt: ${parts.join(' en ')}.`
+          : 'Alles nog in huis — voorraad ongewijzigd.';
+      if (shouldRemoveEntry) {
+        summary = `${summary} Gerecht van boodschappenlijst gehaald.`;
+      }
+
+      undoSeqRef.current += 1;
+      const undoId = undoSeqRef.current;
+
+      if (batch.affectedIds.length > 0) {
+        setStorage(batch.state);
+      }
+      if (shouldRemoveEntry) {
+        setClearedShoppingSnapshot(null);
+        setShoppingListState(nextShopping);
+      }
+      if (batch.affectedIds.length > 0 || shouldRemoveEntry) {
+        setPantryCycleUndoRecord({
+          id: undoId,
+          kind: 'post-cook',
+          summary,
+          pantrySnapshot: prevPantry,
+          pantryAffectedIds: batch.affectedIds,
+          shoppingSnapshot: shouldRemoveEntry ? prevShopping : undefined,
+        });
+        markLocalMutation({ preserveCycleUndo: true });
+      } else {
+        setPantryCycleUndoRecord(null);
+      }
+
+      return {
+        turnedOffCount,
+        turnedOnCount,
+        removedFromShopping: shouldRemoveEntry,
+        summary,
+        undoId,
+      };
+    },
+    [catalog, markLocalMutation]
+  );
+
+  const addRecipeCheckedToPantry = useCallback(
+    (turnOnIds: string[]): RecipeToPantryResult => {
+      const now = new Date().toISOString();
+      const prevPantry = storageRef.current;
+      const batch = applyPantryBatchUpdateState(
+        prevPantry,
+        catalog,
+        { turnOnIds },
+        now
+      );
+      const addedCount = batch.changedOnIds.length;
+      const summary =
+        addedCount > 0
+          ? `${addedCount} ${
+              addedCount === 1 ? 'product' : 'producten'
+            } toegevoegd aan je voorraadkast.`
+          : 'Alle gekozen producten stonden al op voorraad.';
+
+      undoSeqRef.current += 1;
+      const undoId = undoSeqRef.current;
+
+      if (batch.affectedIds.length > 0) {
+        setStorage(batch.state);
+        setPantryCycleUndoRecord({
+          id: undoId,
+          kind: 'recipe-to-pantry',
+          summary,
+          pantrySnapshot: prevPantry,
+          pantryAffectedIds: batch.affectedIds,
+        });
+        markLocalMutation({ preserveCycleUndo: true });
+      }
+      return { addedCount, summary, undoId };
+    },
+    [catalog, markLocalMutation]
+  );
+
+  const undoLastPantryCycleAction = useCallback((): PantryCycleUndoInfo | null => {
+    if (!pantryCycleUndoRecord) return null;
+    const record = pantryCycleUndoRecord;
+    const now = new Date().toISOString();
+    setPantryCycleUndoRecord(null);
+
+    if (record.pantryAffectedIds.length > 0) {
+      setStorage((prev) =>
+        restorePantrySnapshotState(
+          prev,
+          record.pantrySnapshot,
+          record.pantryAffectedIds,
+          now
+        )
+      );
+    }
+    if (record.shoppingSnapshot) {
+      const shoppingSnap = record.shoppingSnapshot;
+      setShoppingListState((prev) =>
+        restoreShoppingListSnapshotState(prev, shoppingSnap, now)
+      );
+    }
+    markLocalMutation();
+    return { id: record.id, kind: record.kind, summary: record.summary };
+  }, [pantryCycleUndoRecord, markLocalMutation]);
+
+  const dismissPantryCycleUndo = useCallback(() => {
+    setPantryCycleUndoRecord(null);
+  }, []);
 
   const togglePantryItem = useCallback(
     (itemId: string) => {
@@ -1182,6 +1461,18 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       clearEntireShoppingList,
       canUndoClearShoppingList: Boolean(clearedShoppingSnapshot),
       undoClearShoppingList,
+      completeShoppingToPantry,
+      applyPostCookPantryUpdate,
+      addRecipeCheckedToPantry,
+      lastPantryCycleUndo: pantryCycleUndoRecord
+        ? {
+            id: pantryCycleUndoRecord.id,
+            kind: pantryCycleUndoRecord.kind,
+            summary: pantryCycleUndoRecord.summary,
+          }
+        : null,
+      undoLastPantryCycleAction,
+      dismissPantryCycleUndo,
       isDrawerOpen,
       drawerView,
       setDrawerView,
@@ -1237,6 +1528,12 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       clearEntireShoppingList,
       clearedShoppingSnapshot,
       undoClearShoppingList,
+      completeShoppingToPantry,
+      applyPostCookPantryUpdate,
+      addRecipeCheckedToPantry,
+      pantryCycleUndoRecord,
+      undoLastPantryCycleAction,
+      dismissPantryCycleUndo,
       isDrawerOpen,
       drawerView,
       drawerFilter,

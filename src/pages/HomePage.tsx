@@ -468,8 +468,11 @@ export function HomePage() {
                     shoppingListBadgeCount === 1 ? 'los item' : 'losse items'
                   }`}
               {' · '}
-              {shoppingList.remainingToBuyCount === 0
-                ? 'Alles in huis of afgevinkt'
+              {shoppingList.totalToBuyCount === 0 && shoppingListEntryCount > 0
+                ? 'Alles in huis · Klaar om te koken'
+                : shoppingList.remainingToBuyCount === 0 &&
+                  shoppingList.checkedToBuyCount > 0
+                ? 'Alles in karretje · Zet op voorraad'
                 : `Nog ${shoppingList.remainingToBuyCount} te halen`}
             </span>
           </div>

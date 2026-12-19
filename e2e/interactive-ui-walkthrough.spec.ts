@@ -275,6 +275,57 @@ test('mobiele primaire knoppen en velden voldoen aan touch-target >= 44px', asyn
     `Te kleine touch-targets (< 44px) in ShoppingRecipePickerDrawer: ${JSON.stringify(shoppingPickerTooSmall)}`
   ).toEqual([]);
   await page.keyboard.press('Escape');
+
+  // Touch-targets in FinishShoppingDrawer & CookedPantryDrawer (>= 44x44px)
+  const collectDialogTooSmall = () =>
+    page.evaluate(() => {
+      const dialog = document.querySelector('[role="dialog"]');
+      if (!dialog) return [];
+      const candidates = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'button, [role="button"], label.cycle-option-checkbox, input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])'
+        )
+      );
+      const issues: Array<{ label: string; width: number; height: number }> = [];
+      for (const el of candidates) {
+        const style = window.getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden') continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) continue;
+        if (rect.width < 44 || rect.height < 44) {
+          issues.push({
+            label: (el.getAttribute('aria-label') || el.innerText || el.tagName).trim().slice(0, 40),
+            width: Math.round(rect.width),
+            height: Math.round(rect.height),
+          });
+        }
+      }
+      return issues;
+    });
+
+  await page
+    .getByRole('region', { name: /boodschappen om te halen/i })
+    .locator('input[type="checkbox"]')
+    .first()
+    .check();
+  await page.getByRole('button', { name: /klaar met winkelen \(1\)/i }).click();
+  await page.getByRole('dialog', { name: /klaar met winkelen/i }).waitFor({ state: 'visible' });
+  expect(
+    await collectDialogTooSmall(),
+    'Te kleine touch-targets (< 44px) in FinishShoppingDrawer'
+  ).toEqual([]);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: /gekookt — werk voorraad bij/i }).first().click();
+  const cookedTouchDialog = page.getByRole('dialog', { name: /gekookt! wat is nu op/i });
+  await cookedTouchDialog.waitFor({ state: 'visible' });
+  await cookedTouchDialog.getByRole('button', { name: /iets van overgehouden/i }).click();
+  expect(
+    await collectDialogTooSmall(),
+    'Te kleine touch-targets (< 44px) in CookedPantryDrawer'
+  ).toEqual([]);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
 });
 
 test('desktop toetsenbordnavigatie: Tab, "/" zoeksneltoets en focus-trap in alle 3 dialogs', async ({
@@ -385,6 +436,53 @@ test('desktop toetsenbordnavigatie: Tab, "/" zoeksneltoets en focus-trap in alle
   // Lijst leegmaken -> focus springt direct naar "Ongedaan maken" knop
   await page.getByRole('button', { name: /lijst leegmaken/i }).click();
   await expect(page.getByRole('button', { name: /ongedaan maken/i })).toBeFocused();
+
+  // 5. Focus-trap & Escape focus-herstel in FinishShoppingDrawer en CookedPantryDrawer
+  await page.getByRole('button', { name: /ongedaan maken/i }).click();
+  await page.getByRole('button', { name: /^gerecht toevoegen$/i }).click();
+  await page
+    .getByRole('dialog', { name: /gerecht op boodschappenlijst/i })
+    .getByRole('button', { name: /klassieke smeuïge hutspot/i })
+    .click();
+  await page.keyboard.press('Escape');
+
+  await page
+    .getByRole('region', { name: /boodschappen om te halen/i })
+    .locator('input[type="checkbox"]')
+    .first()
+    .check();
+  const finishBtn = page.getByRole('button', { name: /klaar met winkelen \(1\)/i });
+  await finishBtn.click();
+  const finishDlg = page.getByRole('dialog', { name: /klaar met winkelen/i });
+  await expect(finishDlg).toBeVisible();
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab');
+    const insideFinish = await page.evaluate(() => {
+      const dialog = document.querySelector('[role="dialog"]');
+      return Boolean(dialog && dialog.contains(document.activeElement));
+    });
+    expect(insideFinish, 'Tab-focus moet binnen FinishShoppingDrawer blijven').toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(finishDlg).toBeHidden();
+  await expect(finishBtn).toBeFocused();
+
+  const cookedBtn = page
+    .getByRole('button', { name: /gekookt — werk voorraad bij voor klassieke smeuïge hutspot/i });
+  await cookedBtn.click();
+  const cookedDlg = page.getByRole('dialog', { name: /gekookt! wat is nu op/i });
+  await expect(cookedDlg).toBeVisible();
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab');
+    const insideCooked = await page.evaluate(() => {
+      const dialog = document.querySelector('[role="dialog"]');
+      return Boolean(dialog && dialog.contains(document.activeElement));
+    });
+    expect(insideCooked, 'Tab-focus moet binnen CookedPantryDrawer blijven').toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(cookedDlg).toBeHidden();
+  await expect(cookedBtn).toBeFocused();
 });
 
 test('zoeken op combinatie, rolfilter, lege staat en URL-behoud op overzicht', async ({ page }) => {
@@ -1299,6 +1397,149 @@ test('meer-gerechten boodschappenlijst: toevoegen vanaf Home, RecipeDetail (vari
   await expect(page.locator('.shopping-entry-card')).toHaveCount(0);
   await page.getByRole('button', { name: /ongedaan maken/i }).click();
   await expect(page.locator('.shopping-entry-card')).toHaveCount(3);
+
+  expect(errors.pageErrors).toEqual([]);
+  expect(errors.consoleErrors).toEqual([]);
+});
+
+test('voorraad-kringloop: Klaar met winkelen (incl. Overig & Undo), Home quickbar, Gekookt op /boodschappen en /recept/:id (incl. Zet op voorraad)', async ({
+  page,
+}) => {
+  const errors = attachErrorCollectors(page);
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  // 1. Zet Hutspot op boodschappenlijst
+  await page
+    .getByRole('button', {
+      name: 'Lijst — zet Klassieke smeuïge Hutspot op boodschappenlijst',
+    })
+    .click();
+
+  await page.goto('/boodschappen', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('heading', { name: 'Boodschappenlijst' }).waitFor({
+    state: 'visible',
+  });
+
+  // Voeg los non-food (WC-papier) + onbekende losse voeding (Groene pesto) toe
+  const customInput = page.getByRole('textbox', { name: /los boodschappenitem/i });
+  await customInput.fill('WC-papier');
+  await page.getByRole('button', { name: /^toevoegen$/i }).click();
+  await customInput.fill('Groene pesto');
+  await page.getByRole('button', { name: /^toevoegen$/i }).click();
+
+  const toBuySection = page.getByRole('region', { name: /boodschappen om te halen/i });
+  const checkboxes = toBuySection.locator('input[type="checkbox"]');
+  const totalChecks = await checkboxes.count();
+  expect(totalChecks).toBe(4);
+  for (let i = 0; i < totalChecks; i++) {
+    await checkboxes.nth(i).check();
+  }
+
+  // 2. Open "Klaar met winkelen (4)" -> controleer classificatie + standaardopties
+  await page.getByRole('button', { name: /klaar met winkelen \(4\)/i }).click();
+  const finishDialog = page.getByRole('dialog', { name: /klaar met winkelen/i });
+  await expect(finishDialog).toBeVisible();
+  await expect(finishDialog).toContainText('Aardappelen (kruimig)');
+  await expect(finishDialog).toContainText('Winterpeen / wortels');
+  await expect(finishDialog).toContainText('Groene pesto');
+  await expect(finishDialog).toContainText('WC-papier');
+
+  // Standaard 2 bekende items op voorraad, Groene pesto uit, gerechten blijven bewaard
+  await finishDialog.getByRole('button', { name: /toevoegen aan voorraad \(2\)/i }).click();
+  await expect(finishDialog).toBeHidden();
+
+  // Voorraad gestegen van 22 -> 24; Hutspot staat nog klaar om te koken; WC-papier weg
+  await expect(page.getByRole('button', { name: /^voorraad \(24\)$/i })).toBeVisible();
+  await expect(toBuySection).toContainText(/klaar om te koken/i);
+  await expect(toBuySection).not.toContainText('WC-papier');
+
+  // 3. Test Ongedaan maken -> terug naar 22 en alle 4 vinkjes terug
+  await page.getByRole('button', { name: /ongedaan maken/i }).click();
+  await expect(page.getByRole('button', { name: /^voorraad \(22\)$/i })).toBeVisible();
+  await expect(toBuySection).toContainText('WC-papier');
+
+  // 4. Rond nu nogmaals af, dit keer incl. losse Groene pesto (2 + 1 = 3 -> 25 op voorraad)
+  await page.getByRole('button', { name: /klaar met winkelen \(4\)/i }).click();
+  const finishDialog2 = page.getByRole('dialog', { name: /klaar met winkelen/i });
+  await finishDialog2.getByRole('button', { name: /groene pesto/i }).click();
+  await finishDialog2.getByRole('button', { name: /toevoegen aan voorraad \(3\)/i }).click();
+  await expect(page.getByRole('button', { name: /^voorraad \(25\)$/i })).toBeVisible();
+
+  // 5. Controleer verfijnde HomePage-quickbar ("Alles in huis · Klaar om te koken")
+  await page.getByRole('link', { name: /receptenboek/i }).click();
+  await expect(page.locator('.shopping-quickbar')).toContainText(
+    /alles in huis · klaar om te koken/i
+  );
+
+  // 6. Ga terug naar /boodschappen en klik op "Gekookt" bij Hutspot
+  await page.goto('/boodschappen', { waitUntil: 'domcontentloaded' });
+  await page
+    .getByRole('button', { name: /gekookt — werk voorraad bij voor klassieke smeuïge hutspot/i })
+    .click();
+  const cookedDialog = page.getByRole('dialog', { name: /gekookt! wat is nu op/i });
+  await expect(cookedDialog).toBeVisible();
+  await expect(cookedDialog).toContainText('Gebruikt: 3 stuks');
+
+  // Markeer Uien en Aardappelen (kruimig) als Op -> voorraad van 25 -> 23 en Hutspot van lijst
+  await cookedDialog.getByRole('button', { name: /uien/i }).click();
+  await cookedDialog.getByRole('button', { name: /aardappelen \(kruimig\)/i }).click();
+  await cookedDialog.getByRole('button', { name: /markeer 2 items als op/i }).click();
+  await expect(cookedDialog).toBeHidden();
+  await expect(page.getByRole('button', { name: /^voorraad \(23\)$/i })).toBeVisible();
+  await expect(page.locator('.shopping-entry-card')).toHaveCount(0);
+
+  // Ongedaan maken herstelt zowel de 25 voorraaditems als Hutspot op de boodschappenlijst
+  await page.getByRole('button', { name: /ongedaan maken/i }).click();
+  await expect(page.getByRole('button', { name: /^voorraad \(25\)$/i })).toBeVisible();
+  await expect(page.locator('.shopping-entry-card')).toHaveCount(1);
+
+  // 7. Zusterplek op losse receptpagina (/recept/sticky-korean-beef-noodles):
+  //    (a) Sluiten bij 0 geselecteerde items wist niets; (b) gedeeltelijk overslaan laat overgeslagen item afgevinkt staan
+  await page.goto('/recept/sticky-korean-beef-noodles', { waitUntil: 'domcontentloaded' });
+  const beefRow = page.locator('label.check-row', { hasText: 'rundergehakt' }).first();
+  const gingerRow = page.locator('label.check-row', { hasText: 'verse gember' }).first();
+  await beefRow.locator('input[type="checkbox"]').check();
+  await gingerRow.locator('input[type="checkbox"]').check();
+  await page.getByRole('button', { name: /zet 2 op voorraad/i }).click();
+  const recipeFinishDialog = page.getByRole('dialog', { name: /toevoegen aan voorraad/i });
+  await expect(recipeFinishDialog).toContainText('Rundergehakt');
+  // Zet beide tijdelijk op Overslaan -> Sluiten wist niets
+  await recipeFinishDialog.getByRole('button', { name: /rundergehakt/i }).click();
+  await recipeFinishDialog.getByRole('button', { name: /gember/i }).click();
+  await recipeFinishDialog.getByRole('button', { name: /^sluiten$/i }).click();
+  await expect(beefRow.locator('input[type="checkbox"]')).toBeChecked();
+  await expect(gingerRow.locator('input[type="checkbox"]')).toBeChecked();
+
+  // Zet nu alleen Rundergehakt op voorraad (Gember blijft overgeslagen én afgevinkt op recept!)
+  await page.getByRole('button', { name: /zet 2 op voorraad/i }).click();
+  const recipeFinishDialog2 = page.getByRole('dialog', { name: /toevoegen aan voorraad/i });
+  await recipeFinishDialog2.getByRole('button', { name: /gember/i }).click();
+  await recipeFinishDialog2.getByRole('button', { name: /toevoegen aan voorraad \(1\)/i }).click();
+  await expect(page.getByRole('button', { name: /^voorraad \(26\)$/i })).toBeVisible();
+  await expect(gingerRow.locator('input[type="checkbox"]')).toBeChecked();
+
+  // 8. Vink alle bereidingsstappen op Hutspot af -> highlight "Alle stappen klaar!" -> Gekookt-drawer
+  await page.goto('/recept/hutspot', { waitUntil: 'domcontentloaded' });
+  const stepChecks = page.locator('.steps-list input[type="checkbox"]');
+  const stepCount = await stepChecks.count();
+  for (let i = 0; i < stepCount; i++) {
+    await stepChecks.nth(i).check();
+  }
+  await expect(page.locator('.post-cook-card--ready')).toContainText('Alle stappen klaar!');
+  await page.getByRole('button', { name: /gekookt! voorraad bijwerken/i }).click();
+  const recipeCookedDialog = page.getByRole('dialog', { name: /gekookt! wat is nu op/i });
+  await expect(recipeCookedDialog).toBeVisible();
+  await recipeCookedDialog.getByRole('button', { name: /uien/i }).click();
+  await recipeCookedDialog.getByRole('button', { name: /markeer 1 item als op/i }).click();
+  await expect(page.getByRole('button', { name: /^voorraad \(25\)$/i })).toBeVisible();
+
+  // Ongedaan maken herstelt ook de geresette recept-stappen én de voorraad
+  await page.getByRole('button', { name: /ongedaan maken/i }).click();
+  await expect(page.getByRole('button', { name: /^voorraad \(26\)$/i })).toBeVisible();
+  await expect(stepChecks.first()).toBeChecked();
 
   expect(errors.pageErrors).toEqual([]);
   expect(errors.consoleErrors).toEqual([]);
