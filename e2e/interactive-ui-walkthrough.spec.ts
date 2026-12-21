@@ -291,7 +291,7 @@ test('mobiele primaire knoppen en velden voldoen aan touch-target >= 44px', asyn
   await page.evaluate(() => {
     window.localStorage.setItem(
       'receptenboek:v1:ai-config',
-      JSON.stringify({ version: 1, geminiApiKey: 'AIzaTouchTest', model: 'gemini-4-hydrogen' })
+      JSON.stringify({ version: 1, geminiApiKey: 'AIzaTouchTest', model: 'gemini-helium' })
     );
   });
   await page.goto('/recept/hutspot', { waitUntil: 'domcontentloaded' });

@@ -243,7 +243,7 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await page.evaluate(() => {
     window.localStorage.setItem(
       'receptenboek:v1:ai-config',
-      JSON.stringify({ version: 1, geminiApiKey: 'AIzaAxeTestKey', model: 'gemini-4-hydrogen' })
+      JSON.stringify({ version: 1, geminiApiKey: 'AIzaAxeTestKey', model: 'gemini-helium' })
     );
     window.localStorage.setItem(
       'receptenboek:v1:recipe-overrides',

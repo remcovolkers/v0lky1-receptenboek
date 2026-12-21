@@ -14,12 +14,13 @@ export const GEMINI_AI_STUDIO_KEYS_URL = 'https://aistudio.google.com/api-keys';
 export const GOOGLE_CLOUD_CREDENTIALS_URL =
   'https://console.cloud.google.com/apis/credentials';
 
-export const DEFAULT_AI_MODEL = 'gemini-4-hydrogen';
+export const DEFAULT_AI_MODEL = 'gemini-helium';
 export const FALLBACK_AI_MODEL = 'gemini-3.5-flash-lite';
 export const AI_MODEL_OPTIONS = [
-  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (standaard · snel)' },
+  { id: 'gemini-helium', label: 'Gemini Helium (standaard · snel)' },
   { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (extra snel)' },
-  { id: 'gemini-4-neon', label: 'Gemini 4 Neon (uitgebreid)' },
+  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen' },
+  { id: 'gemini-4-neon', label: 'Gemini 4 Neon (uitgebreid · Paid)' },
 ] as const;
 
 export const MAX_CHAT_TURNS = 16;
@@ -74,7 +75,7 @@ export interface AskCookingAssistantFailure {
 
 export function sanitizeModelName(raw: string | undefined | null): string {
   const trimmed = typeof raw === 'string' ? raw.trim() : '';
-  if (!trimmed || trimmed.toLowerCase() === 'gemini-helium') {
+  if (!trimmed) {
     return DEFAULT_AI_MODEL;
   }
   return MODEL_RE.test(trimmed) ? trimmed : DEFAULT_AI_MODEL;
@@ -586,10 +587,21 @@ async function callSingleGeminiInteraction({
       };
     }
     if (!response.ok) {
+      const errBody = (await response.json().catch(() => null)) as {
+        error?: { status?: unknown; message?: unknown };
+      } | null;
+      const errStatus =
+        typeof errBody?.error?.status === 'string' ? errBody.error.status : null;
+      const statusDetail =
+        response.status === 503 || errStatus === 'UNAVAILABLE'
+          ? 'Het gekozen Gemini-model is tijdelijk overbelast (HTTP 503). Probeer het over een moment opnieuw of schakel over naar Gemini Helium / Gemini 3.5 Flash-Lite.'
+          : `De kookassistent reageerde niet goed (HTTP ${response.status}${
+              errStatus ? ` · ${errStatus}` : ''
+            }). Probeer het zo opnieuw.`;
       return {
         ok: false,
         code: 'unavailable',
-        message: `De kookassistent reageerde niet goed (HTTP ${response.status}). Probeer het zo opnieuw.`,
+        message: statusDetail,
         retryable: response.status >= 500 || response.status === 404,
       };
     }
@@ -707,34 +719,57 @@ export async function testGeminiConnection(
   apiKey: string,
   model: string = DEFAULT_AI_MODEL,
   fetchImpl: typeof fetch = fetch
-): Promise<{ ok: true; model: string } | { ok: false; message: string }> {
+): Promise<
+  | { ok: true; model: string; fellBackFrom?: string }
+  | { ok: false; message: string }
+> {
   const cleanKey = apiKey.trim();
   if (!cleanKey) {
     return { ok: false, message: 'Vul eerst een Gemini API-sleutel in.' };
   }
   const safeModel = sanitizeModelName(model);
-  const res = await callSingleGeminiInteraction({
-    apiKey: cleanKey,
-    requestBody: {
-      model: safeModel,
-      store: false,
-      input: [stepOf('user_input', 'Antwoord met JSON: {"reply":"OK","quickReplies":[],"recipeProposal":null}')],
-      generation_config: {
-        thinking_level: thinkingLevelFor(safeModel),
-        max_output_tokens: 256,
-      },
-      response_format: {
-        type: 'text',
-        mime_type: 'application/json',
-        schema: COOKING_ASSISTANT_RESPONSE_SCHEMA,
-      },
+  const buildPingBody = (targetModel: string) => ({
+    model: targetModel,
+    store: false,
+    input: [
+      stepOf(
+        'user_input',
+        'Antwoord met JSON: {"reply":"OK","quickReplies":[],"recipeProposal":null}'
+      ),
+    ],
+    generation_config: {
+      thinking_level: thinkingLevelFor(targetModel),
+      max_output_tokens: 256,
     },
+    response_format: {
+      type: 'text',
+      mime_type: 'application/json',
+      schema: COOKING_ASSISTANT_RESPONSE_SCHEMA,
+    },
+  });
+
+  let usedModel = safeModel;
+  let res = await callSingleGeminiInteraction({
+    apiKey: cleanKey,
+    requestBody: buildPingBody(safeModel),
     fetchImpl,
     timeoutMs: 12_000,
   });
 
+  if (!res.ok && res.retryable && safeModel !== FALLBACK_AI_MODEL) {
+    usedModel = FALLBACK_AI_MODEL;
+    res = await callSingleGeminiInteraction({
+      apiKey: cleanKey,
+      requestBody: buildPingBody(FALLBACK_AI_MODEL),
+      fetchImpl,
+      timeoutMs: 10_000,
+    });
+  }
+
   if (!res.ok) {
     return { ok: false, message: res.message };
   }
-  return { ok: true, model: safeModel };
+  return usedModel !== safeModel
+    ? { ok: true, model: usedModel, fellBackFrom: safeModel }
+    : { ok: true, model: usedModel };
 }

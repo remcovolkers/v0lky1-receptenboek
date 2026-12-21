@@ -136,7 +136,9 @@ export function AiSettingsPanel() {
     setShowApiKey(false);
     setStatusMessage({
       tone: 'ok',
-      text: `Kookassistent verbonden (${testResult.model})! Je kunt nu direct vragen stellen op elk recept.`,
+      text: testResult.fellBackFrom
+        ? `Kookassistent verbonden via fallback (${testResult.model}) omdat ${testResult.fellBackFrom} tijdelijk druk was. Je kunt direct vragen stellen.`
+        : `Kookassistent verbonden (${testResult.model})! Je kunt nu direct vragen stellen op elk recept.`,
     });
   };
 

@@ -155,13 +155,20 @@ describe('aiAssistant — Gemini Interactions API client', () => {
     }
   });
 
-  it('gebruikt officieel gemini-4-hydrogen als standaard, migreert legacy gemini-helium en gebruikt geldig thinking_level in testGeminiConnection', async () => {
-    expect(DEFAULT_AI_MODEL).toBe('gemini-4-hydrogen');
-    expect(sanitizeModelName('gemini-helium')).toBe('gemini-4-hydrogen');
+  it('gebruikt gemini-helium als standaard, behoudt geldig thinking_level en valt bij 503 terug in testGeminiConnection', async () => {
+    expect(DEFAULT_AI_MODEL).toBe('gemini-helium');
+    expect(sanitizeModelName('gemini-helium')).toBe('gemini-helium');
+    expect(sanitizeModelName('gemini-4-hydrogen')).toBe('gemini-4-hydrogen');
 
-    let capturedBody: Record<string, unknown> | null = null;
+    const capturedBodies: Array<Record<string, unknown>> = [];
     const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (_url, init) => {
-      capturedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      capturedBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      if (capturedBodies.length === 1) {
+        return new Response(
+          JSON.stringify({ error: { status: 'UNAVAILABLE', message: 'High demand' } }),
+          { status: 503, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
       return new Response(
         JSON.stringify({
           steps: [
@@ -175,15 +182,24 @@ describe('aiAssistant — Gemini Interactions API client', () => {
       );
     });
 
-    const testRes = await testGeminiConnection('AIza-test', 'gemini-4-hydrogen', fetchMock);
+    const testRes = await testGeminiConnection('AIza-test', 'gemini-helium', fetchMock);
     expect(testRes.ok).toBe(true);
+    if (testRes.ok) {
+      expect(testRes.model).toBe(FALLBACK_AI_MODEL);
+      expect(testRes.fellBackFrom).toBe('gemini-helium');
+    }
+    expect(capturedBodies).toHaveLength(2);
     expect(
-      (capturedBody as { generation_config?: { thinking_level?: string; max_output_tokens?: number } } | null)
-        ?.generation_config?.thinking_level
+      (capturedBodies[0] as { generation_config?: { thinking_level?: string; max_output_tokens?: number } })
+        .generation_config?.thinking_level
     ).toBe('low');
     expect(
-      (capturedBody as { generation_config?: { max_output_tokens?: number } } | null)
-        ?.generation_config?.max_output_tokens
+      (capturedBodies[1] as { generation_config?: { thinking_level?: string; max_output_tokens?: number } })
+        .generation_config?.thinking_level
+    ).toBe('minimal');
+    expect(
+      (capturedBodies[0] as { generation_config?: { max_output_tokens?: number } })
+        .generation_config?.max_output_tokens
     ).toBe(256);
   });
 });

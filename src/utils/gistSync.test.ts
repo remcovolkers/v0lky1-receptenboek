@@ -325,7 +325,7 @@ describe('GitHub Gist voorraad-sync (gistSync.ts)', () => {
       'deadbeef12345678',
       'ghp_validtoken',
       'https://remcovolkers.github.io/v0lky1-receptenboek/',
-      { aiApiKey: 'AIzaTestKey123', aiModel: 'gemini-4-hydrogen' }
+      { aiApiKey: 'AIzaTestKey123', aiModel: 'gemini-helium' }
     );
     const hash = url.slice(url.indexOf('#'));
     const parsedPairing = parseSyncPairingHash(hash);
@@ -333,7 +333,7 @@ describe('GitHub Gist voorraad-sync (gistSync.ts)', () => {
       gistId: 'deadbeef12345678',
       token: 'ghp_validtoken',
       aiApiKey: 'AIzaTestKey123',
-      aiModel: 'gemini-4-hydrogen',
+      aiModel: 'gemini-helium',
     });
 
     const aiOnlyUrl = buildSyncPairingUrl(

@@ -531,7 +531,7 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
       JSON.stringify({
         version: 1,
         geminiApiKey: 'AIzaVisualAuditKey',
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-helium',
         repoWriteToken: 'github_pat_visual_audit',
       })
     );
