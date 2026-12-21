@@ -9,6 +9,10 @@ import {
   PinnedRecipesState,
 } from './pins';
 import {
+  parseRecipeOverridesState,
+  RecipeOverridesState,
+} from './recipeOverrides';
+import {
   parseShoppingListState,
   ShoppingListStorageState,
 } from './shoppingList';
@@ -72,17 +76,22 @@ export interface GistFilePayload {
   pantry: PantryStorageState;
   pins?: PinnedRecipesState;
   shoppingList?: ShoppingListStorageState;
+  recipeOverrides?: RecipeOverridesState;
 }
 
 export interface ParsedGistSyncData {
   pantry: PantryStorageState;
   pins: PinnedRecipesState | null;
   shoppingList: ShoppingListStorageState | null;
+  recipeOverrides: RecipeOverridesState | null;
 }
 
 export interface SyncPairingPayload {
-  gistId: string;
-  token: string;
+  gistId?: string;
+  token?: string;
+  aiApiKey?: string;
+  aiModel?: string;
+  repoWriteToken?: string;
 }
 
 export interface MergePantryResult {
@@ -98,6 +107,7 @@ export type FetchGistResult =
       pantry: PantryStorageState;
       pins: PinnedRecipesState | null;
       shoppingList: ShoppingListStorageState | null;
+      recipeOverrides: RecipeOverridesState | null;
       etag: string | null;
       remoteUpdatedAt: string | null;
     };
@@ -417,7 +427,8 @@ function mapHttpError(response: Response): GistSyncError {
 function serializeGistContent(
   state: PantryStorageState,
   pins?: PinnedRecipesState,
-  shoppingList?: ShoppingListStorageState
+  shoppingList?: ShoppingListStorageState,
+  recipeOverrides?: RecipeOverridesState
 ): string {
   const payload: GistFilePayload = {
     app: 'v0lky1-receptenboek',
@@ -429,6 +440,9 @@ function serializeGistContent(
   }
   if (shoppingList) {
     payload.shoppingList = shoppingList;
+  }
+  if (recipeOverrides) {
+    payload.recipeOverrides = recipeOverrides;
   }
   return JSON.stringify(payload, null, 2);
 }
@@ -463,11 +477,16 @@ export function parseGistSyncData(rawContent: string): ParsedGistSyncData {
     record.shoppingList && typeof record.shoppingList === 'object'
       ? parseShoppingListState(record.shoppingList)
       : null;
+  const recipeOverrides =
+    record.recipeOverrides && typeof record.recipeOverrides === 'object'
+      ? parseRecipeOverridesState(record.recipeOverrides)
+      : null;
 
   return {
     pantry: parsePantryStorageState(candidate),
     pins,
     shoppingList,
+    recipeOverrides,
   };
 }
 
@@ -480,7 +499,8 @@ export async function createPantryGist(
   state: PantryStorageState,
   fetchImpl: typeof fetch = fetch,
   pins?: PinnedRecipesState,
-  shoppingList?: ShoppingListStorageState
+  shoppingList?: ShoppingListStorageState,
+  recipeOverrides?: RecipeOverridesState
 ): Promise<{ gistId: string; etag: string | null; remoteUpdatedAt: string | null }> {
   const cleanToken = token.trim();
   if (!cleanToken) {
@@ -496,11 +516,16 @@ export async function createPantryGist(
       headers: buildHeaders(cleanToken, { 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         description:
-          'Digitaal Receptenboek — Voorraad, Vastgezette Recepten & Boodschappenlijst',
+          'Digitaal Receptenboek — Voorraad, Vastgezette Recepten, Boodschappen & Receptaanpassingen',
         public: false,
         files: {
           [GIST_FILENAME]: {
-            content: serializeGistContent(state, pins, shoppingList),
+            content: serializeGistContent(
+              state,
+              pins,
+              shoppingList,
+              recipeOverrides
+            ),
           },
         },
       }),
@@ -592,6 +617,7 @@ export async function fetchPantryGist(
     pantry: parsed.pantry,
     pins: parsed.pins,
     shoppingList: parsed.shoppingList,
+    recipeOverrides: parsed.recipeOverrides,
     etag: response.headers.get('ETag'),
     remoteUpdatedAt: data.updated_at ?? null,
   };
@@ -602,7 +628,8 @@ export async function updatePantryGist(
   state: PantryStorageState,
   fetchImpl: typeof fetch = fetch,
   pins?: PinnedRecipesState,
-  shoppingList?: ShoppingListStorageState
+  shoppingList?: ShoppingListStorageState,
+  recipeOverrides?: RecipeOverridesState
 ): Promise<{ etag: string | null; remoteUpdatedAt: string | null }> {
   let response: Response;
   try {
@@ -614,7 +641,12 @@ export async function updatePantryGist(
         body: JSON.stringify({
           files: {
             [GIST_FILENAME]: {
-              content: serializeGistContent(state, pins, shoppingList),
+              content: serializeGistContent(
+                state,
+                pins,
+                shoppingList,
+                recipeOverrides
+              ),
             },
           },
         }),
@@ -661,20 +693,37 @@ function decodeBase64Url(encoded: string): string {
 }
 
 /**
- * Bouwt een privacy-veilige koppel-URL met het Gist-ID en token uitsluitend in het hash-fragment
- * (URL-hashes worden door browsers nooit naar servers of GitHub Pages logs verzonden).
+ * Bouwt een privacy-veilige koppel-URL met het Gist-ID/token en optioneel de AI-koppeling
+ * uitsluitend in het hash-fragment (URL-hashes worden nooit naar servers of GitHub Pages logs verzonden).
  */
 export function buildSyncPairingUrl(
   gistId: string,
   token: string,
-  baseUrl?: string
+  baseUrl?: string,
+  extras?: {
+    aiApiKey?: string;
+    aiModel?: string;
+    repoWriteToken?: string;
+  }
 ): string {
   const resolvedBase =
     baseUrl ??
     `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/?$/, '/')}`;
-  const encoded = encodeBase64Url(
-    JSON.stringify({ v: 1, g: gistId.trim(), t: token.trim() })
-  );
+  const body: Record<string, unknown> = { v: 1 };
+  if (gistId.trim() && token.trim()) {
+    body.g = gistId.trim();
+    body.t = token.trim();
+  }
+  if (extras?.aiApiKey?.trim()) {
+    body.a = extras.aiApiKey.trim();
+    if (extras.aiModel?.trim()) {
+      body.m = extras.aiModel.trim();
+    }
+  }
+  if (extras?.repoWriteToken?.trim()) {
+    body.r = extras.repoWriteToken.trim();
+  }
+  const encoded = encodeBase64Url(JSON.stringify(body));
   return `${resolvedBase}${PAIRING_HASH_PREFIX}${encoded}`;
 }
 
@@ -686,18 +735,39 @@ export function parseSyncPairingHash(hash: string): SyncPairingPayload | null {
   try {
     const json = decodeBase64Url(rawEncoded);
     const parsed = JSON.parse(json) as Record<string, unknown>;
-    if (
+    const hasGist =
       typeof parsed.g === 'string' &&
       extractGistId(parsed.g).length > 0 &&
       typeof parsed.t === 'string' &&
-      parsed.t.trim().length > 0
-    ) {
-      return {
-        gistId: extractGistId(parsed.g),
-        token: parsed.t.trim(),
-      };
+      parsed.t.trim().length > 0;
+    const aiApiKey =
+      typeof parsed.a === 'string' && parsed.a.trim().length > 0
+        ? parsed.a.trim()
+        : undefined;
+    const aiModel =
+      typeof parsed.m === 'string' && parsed.m.trim().length > 0
+        ? parsed.m.trim()
+        : undefined;
+    const repoWriteToken =
+      typeof parsed.r === 'string' && parsed.r.trim().length > 0
+        ? parsed.r.trim()
+        : undefined;
+
+    if (!hasGist && !aiApiKey && !repoWriteToken) {
+      return null;
     }
-    return null;
+
+    return {
+      ...(hasGist
+        ? {
+            gistId: extractGistId(parsed.g as string),
+            token: (parsed.t as string).trim(),
+          }
+        : {}),
+      ...(aiApiKey ? { aiApiKey } : {}),
+      ...(aiModel ? { aiModel } : {}),
+      ...(repoWriteToken ? { repoWriteToken } : {}),
+    };
   } catch {
     return null;
   }

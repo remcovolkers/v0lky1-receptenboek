@@ -18,7 +18,6 @@ import {
 import { EffortBadge } from '../components/EffortBadge';
 import { usePantry } from '../context/PantryContext';
 import {
-  getAllRecipes,
   getRecipeRole,
   getRecommendedAddons,
   getReversePairingsFor,
@@ -73,8 +72,9 @@ function parseSortMode(raw: string | null): SortMode {
 }
 
 export function HomePage() {
-  const allRecipes = useMemo(() => getAllRecipes(), []);
   const {
+    effectiveRecipes: allRecipes,
+    hasRecipeDraftChanges,
     catalog,
     activePantryIds,
     pinnedIds,
@@ -547,6 +547,7 @@ export function HomePage() {
 
               const isPinned = pinnedIdSet.has(recipe.id);
               const isOnShoppingList = isRecipeOnShoppingList(recipe.id);
+              const hasDraftChanges = hasRecipeDraftChanges(recipe.id);
 
               return (
                 <article
@@ -580,6 +581,9 @@ export function HomePage() {
                     <div className="recipe-card-top">
                       <span className="category-eyebrow">{recipe.categorie}</span>
                       <div className="recipe-card-badges">
+                        {hasDraftChanges && (
+                          <span className="draft-status-pill">Aangepast</span>
+                        )}
                         {isPinned && (
                           <span className="pin-status-pill">Vastgezet</span>
                         )}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -8,6 +8,7 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ import {
   normalizeIngredientName,
   PantryCatalogItem,
 } from '../utils/pantry';
+import { AiSettingsPanel } from './AiSettingsPanel';
 import { PantrySyncPanel } from './PantrySyncPanel';
 
 interface PantryDrawerProps {
@@ -49,6 +51,7 @@ export function PantryDrawer({
     activeRecipeContext,
     syncConfig,
     syncStatus,
+    isAiConfigured,
   } = usePantry();
 
   const [query, setQuery] = useState('');
@@ -60,6 +63,9 @@ export function PantryDrawer({
   const searchRef = useRef<HTMLInputElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const syncBackButtonRef = useRef<HTMLButtonElement | null>(null);
+  const syncTabRef = useRef<HTMLButtonElement | null>(null);
+  const aiTabRef = useRef<HTMLButtonElement | null>(null);
+  const prevDrawerViewRef = useRef(drawerView);
 
   const isCoarsePointer =
     typeof window !== 'undefined' &&
@@ -74,15 +80,34 @@ export function PantryDrawer({
     }
   }, [isOpen]);
 
-  // Houd toetsenbordfocus netjes binnen de drawer bij wisselen tussen voorraadlijst en Sync-paneel
+  // Verplaats focus alleen bij binnenkomst vanuit 'list' (niet bij tabwissel tussen 'sync' en 'ai')
   useEffect(() => {
+    const prev = prevDrawerViewRef.current;
+    prevDrawerViewRef.current = drawerView;
     if (!isOpen) return;
-    if (drawerView === 'sync') {
+    if (prev === 'list' && (drawerView === 'sync' || drawerView === 'ai')) {
       window.requestAnimationFrame(() => {
         syncBackButtonRef.current?.focus();
       });
     }
   }, [isOpen, drawerView]);
+
+  const handleSettingsTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault();
+      const next = drawerView === 'sync' ? 'ai' : 'sync';
+      setDrawerView(next);
+      (next === 'ai' ? aiTabRef : syncTabRef).current?.focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      setDrawerView('sync');
+      syncTabRef.current?.focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      setDrawerView('ai');
+      aiTabRef.current?.focus();
+    }
+  };
 
   const trimmedQuery = query.trim();
 
@@ -244,10 +269,16 @@ export function PantryDrawer({
         <div className="drawer-header">
           <div className="drawer-title-group">
             <h2 id="pantry-drawer-title">
-              {drawerView === 'sync' ? 'Voorraad synchroniseren' : 'Mijn voorraadkast'}
+              {drawerView === 'ai'
+                ? 'Kookassistent (AI)'
+                : drawerView === 'sync'
+                ? 'Voorraad synchroniseren'
+                : 'Mijn voorraadkast'}
             </h2>
             <span className="drawer-subtitle">
-              {drawerView === 'sync'
+              {drawerView === 'ai'
+                ? 'Eigen Gemini Auth Key · zonder server'
+                : drawerView === 'sync'
                 ? 'Privé GitHub Gist · zonder eigen server'
                 : `${activeCount} op voorraad · telt overal als €\u00A00,00`}
             </span>
@@ -258,7 +289,7 @@ export function PantryDrawer({
                 type="button"
                 className={`btn btn-secondary pantry-sync-btn ${syncTriggerTone}`}
                 onClick={() => setDrawerView('sync')}
-                title="Instellingen voorraad-sync (privé GitHub Gist)"
+                title="Instellingen voorraad-sync & AI-kookassistent"
               >
                 {syncStatus === 'offline' ? (
                   <CloudOff size={16} aria-hidden="true" />
@@ -270,6 +301,9 @@ export function PantryDrawer({
                   <Cloud size={16} aria-hidden="true" />
                 )}
                 <span>{syncTriggerLabel}</span>
+                {isAiConfigured && (
+                  <Sparkles size={13} aria-hidden="true" />
+                )}
               </button>
             )}
             <button
@@ -284,34 +318,83 @@ export function PantryDrawer({
           </div>
         </div>
 
-        {drawerView === 'sync' ? (
+        {drawerView === 'sync' || drawerView === 'ai' ? (
           <>
-            <div className="sync-subbar">
+            <div className="sync-subbar sync-subbar--tabs">
               <button
                 ref={syncBackButtonRef}
                 type="button"
                 className="btn btn-ghost sync-back-btn"
+                aria-label="Terug naar voorraadlijst"
                 onClick={() => setDrawerView('list')}
               >
                 <ArrowLeft size={16} aria-hidden="true" />
-                <span>Terug naar voorraadlijst</span>
+                <span>Voorraadlijst</span>
               </button>
+              <div
+                className="settings-tab-row"
+                role="tablist"
+                aria-label="Sync en AI instellingen"
+              >
+                <button
+                  ref={syncTabRef}
+                  id="settings-tab-sync"
+                  type="button"
+                  role="tab"
+                  aria-selected={drawerView === 'sync'}
+                  aria-controls="settings-tabpanel-sync"
+                  tabIndex={drawerView === 'sync' ? 0 : -1}
+                  className={`settings-tab-btn${
+                    drawerView === 'sync' ? ' settings-tab-btn--active' : ''
+                  }`}
+                  onClick={() => setDrawerView('sync')}
+                  onKeyDown={handleSettingsTabKeyDown}
+                >
+                  <Cloud size={15} aria-hidden="true" />
+                  <span>Gist-sync</span>
+                </button>
+                <button
+                  ref={aiTabRef}
+                  id="settings-tab-ai"
+                  type="button"
+                  role="tab"
+                  aria-selected={drawerView === 'ai'}
+                  aria-controls="settings-tabpanel-ai"
+                  tabIndex={drawerView === 'ai' ? 0 : -1}
+                  className={`settings-tab-btn${
+                    drawerView === 'ai' ? ' settings-tab-btn--active' : ''
+                  }`}
+                  onClick={() => setDrawerView('ai')}
+                  onKeyDown={handleSettingsTabKeyDown}
+                >
+                  <Sparkles size={15} aria-hidden="true" />
+                  <span>Kookassistent</span>
+                </button>
+              </div>
             </div>
             <div
+              id={
+                drawerView === 'ai'
+                  ? 'settings-tabpanel-ai'
+                  : 'settings-tabpanel-sync'
+              }
               className="drawer-body pantry-drawer-body"
               tabIndex={0}
-              role="region"
-              aria-label="Instellingen voorraad synchronisatie"
+              role="tabpanel"
+              aria-labelledby={
+                drawerView === 'ai' ? 'settings-tab-ai' : 'settings-tab-sync'
+              }
             >
-              <PantrySyncPanel />
+              {drawerView === 'ai' ? <AiSettingsPanel /> : <PantrySyncPanel />}
             </div>
             <div className="drawer-footer pantry-drawer-footer">
               <button
+                key="settings-close"
                 type="button"
-                className="btn btn-primary drawer-done-btn"
+                className="btn btn-secondary drawer-done-btn"
                 onClick={onClose}
               >
-                Klaar ({activeCount} in huis)
+                Sluiten
               </button>
             </div>
           </>

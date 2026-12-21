@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -9,6 +9,8 @@ import {
   Eye,
   EyeOff,
   FileText,
+  GitCommitHorizontal,
+  History,
   Layers,
   Minus,
   PackagePlus,
@@ -19,7 +21,10 @@ import {
   ShoppingBag,
   ShoppingCart,
   SlidersHorizontal,
+  Sparkles,
+  StickyNote,
   Sun,
+  Trash2,
   Undo2,
   Users,
   Utensils,
@@ -30,6 +35,7 @@ import {
   CookedPantryConfirmSelection,
   CookedPantryDrawer,
 } from '../components/CookedPantryDrawer';
+import { CookingAssistantDrawer } from '../components/CookingAssistantDrawer';
 import { EffortBadge } from '../components/EffortBadge';
 import {
   FinishShoppingConfirmSelection,
@@ -39,7 +45,6 @@ import { PrintCard } from '../components/PrintCard';
 import { PrintPreviewModal } from '../components/PrintPreviewModal';
 import { usePantry } from '../context/PantryContext';
 import {
-  getRecipeById,
   getRecommendedAddons,
   getReversePairingsFor,
 } from '../data/recipes';
@@ -52,11 +57,18 @@ import {
   makeGroceryBucketKey,
   MAX_ADDONS,
 } from '../utils/compose';
+import { buildCookingContext } from '../utils/cookingContext';
+import { GitHubPublishError } from '../utils/githubPublish';
 import {
   buildPostCookPantryChecklist,
   calculateDynamicMealCost,
   getRecipePantryIds,
 } from '../utils/pantry';
+import {
+  computeActiveBodyInlineDiff,
+  MAX_COOKING_NOTE_LENGTH,
+  serializeCanonicalRecipeJson,
+} from '../utils/recipeOverrides';
 import { formatEuro, MAX_PERSONEN, MIN_PERSONEN } from '../utils/scaling';
 import { buildRecipeFinishShoppingPlan } from '../utils/shoppingList';
 import {
@@ -75,37 +87,18 @@ export function RecipeDetailPage() {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const fromSearch = (location.state as LocationState | null)?.fromSearch ?? '';
-  const recipe = id ? getRecipeById(id) : undefined;
 
-  const [state, setState] = useState<RecipeLocalState>(() =>
-    recipe
-      ? loadRecipeState(recipe.id, recipe.basisPersonen)
-      : getDefaultRecipeState(4)
-  );
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [copiedJustNow, setCopiedJustNow] = useState(false);
-  const [showPrintPreview, setShowPrintPreview] = useState(false);
-  const [showAddonPicker, setShowAddonPicker] = useState(false);
-  const [showCookedDrawer, setShowCookedDrawer] = useState(false);
-  const [showRecipeToPantryDrawer, setShowRecipeToPantryDrawer] = useState(false);
-  const [localCycleBanner, setLocalCycleBanner] = useState<{
-    area: 'post-cook' | 'recipe-to-pantry';
-    message: string;
-    undoId: number;
-    savedChecks?: Pick<
-      RecipeLocalState,
-      'checkedGroceries' | 'checkedMiseEnPlace' | 'checkedSteps'
-    >;
-  } | null>(null);
-
-  const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const pickerTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const adjustPantryTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const cookedTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const recipeToPantryTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const cycleUndoBtnRef = useRef<HTMLButtonElement | null>(null);
-  const wakeLock = useWakeLock();
   const {
+    getBaseRecipeById,
+    getEffectiveRecipeById,
+    getRecipeOverrideEntry,
+    addRecipeCookingNote,
+    removeRecipeCookingNote,
+    resetRecipeBodyOverride,
+    publishRecipeOverrideToGitHub,
+    lastRecipeOverrideUndo,
+    undoLastRecipeOverrideAction,
+    canPublishToGitHub,
     catalog,
     activePantryIds,
     isRecipePinned,
@@ -121,11 +114,70 @@ export function RecipeDetailPage() {
     setActiveRecipeContext,
   } = usePantry();
 
+  const recipe = id ? getEffectiveRecipeById(id) : undefined;
+  const originalRecipe = id ? getBaseRecipeById(id) : undefined;
+
+  const [state, setState] = useState<RecipeLocalState>(() =>
+    recipe
+      ? loadRecipeState(recipe.id, recipe.basisPersonen)
+      : getDefaultRecipeState(4)
+  );
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [copiedJustNow, setCopiedJustNow] = useState(false);
+  const [showPrintPreview, setShowPrintPreview] = useState(false);
+  const [showAddonPicker, setShowAddonPicker] = useState(false);
+  const [showCookedDrawer, setShowCookedDrawer] = useState(false);
+  const [showRecipeToPantryDrawer, setShowRecipeToPantryDrawer] = useState(false);
+  const [showAssistantDrawer, setShowAssistantDrawer] = useState(false);
+  const [assistantInitialPrompt, setAssistantInitialPrompt] = useState<string | null>(
+    null
+  );
+  const [revealedOriginals, setRevealedOriginals] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [confirmPublish, setConfirmPublish] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [publishError, setPublishError] = useState<string | null>(null);
+  const [confirmResetOverride, setConfirmResetOverride] = useState(false);
+  const [copiedJsonJustNow, setCopiedJsonJustNow] = useState(false);
+  const [showNoteForm, setShowNoteForm] = useState(false);
+  const [noteDraft, setNoteDraft] = useState('');
+  const [overrideStatusMessage, setOverrideStatusMessage] = useState<string | null>(
+    null
+  );
+  const [localCycleBanner, setLocalCycleBanner] = useState<{
+    area: 'post-cook' | 'recipe-to-pantry';
+    message: string;
+    undoId: number;
+    savedChecks?: Pick<
+      RecipeLocalState,
+      'checkedGroceries' | 'checkedMiseEnPlace' | 'checkedSteps'
+    >;
+  } | null>(null);
+
+  const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const pickerTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const adjustPantryTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const cookedTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const recipeToPantryTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const assistantFabRef = useRef<HTMLButtonElement | null>(null);
+  const postCookRefineRef = useRef<HTMLButtonElement | null>(null);
+  const activeAssistantTriggerRef = useRef<
+    React.RefObject<HTMLButtonElement | null>
+  >(assistantFabRef);
+  const cycleUndoBtnRef = useRef<HTMLButtonElement | null>(null);
+  const wakeLock = useWakeLock();
+
   const closePrintPreview = useCallback(() => setShowPrintPreview(false), []);
   const closeAddonPicker = useCallback(() => setShowAddonPicker(false), []);
   const closeCookedDrawer = useCallback(() => setShowCookedDrawer(false), []);
   const closeRecipeToPantryDrawer = useCallback(
     () => setShowRecipeToPantryDrawer(false),
+    []
+  );
+  const closeAssistantDrawer = useCallback(() => setShowAssistantDrawer(false), []);
+  const consumeAssistantInitialPrompt = useCallback(
+    () => setAssistantInitialPrompt(null),
     []
   );
 
@@ -147,7 +199,7 @@ export function RecipeDetailPage() {
     for (const addonId of requestedIds) {
       if (seen.has(addonId) || valid.length >= MAX_ADDONS) continue;
       seen.add(addonId);
-      const found = getRecipeById(addonId);
+      const found = getEffectiveRecipeById(addonId);
       if (found) {
         valid.push(found);
       } else {
@@ -156,7 +208,7 @@ export function RecipeDetailPage() {
     }
 
     return { selectedAddons: valid, invalidAddonIds: invalid };
-  }, [recipe, searchParams]);
+  }, [recipe, searchParams, getEffectiveRecipeById]);
 
   const selectedAddonIds = useMemo(
     () => selectedAddons.map((a) => a.id),
@@ -222,13 +274,25 @@ export function RecipeDetailPage() {
   }, [meal, recipePantryIds, setActiveRecipeContext]);
 
   useEffect(() => {
-    if (!recipe) return;
-    setState(loadRecipeState(recipe.id, recipe.basisPersonen));
+    if (!id) return;
+    const loaded = getEffectiveRecipeById(id);
+    if (!loaded) return;
+    setState(loadRecipeState(loaded.id, loaded.basisPersonen));
     setFeedback(null);
     setLocalCycleBanner(null);
     setShowCookedDrawer(false);
     setShowRecipeToPantryDrawer(false);
-  }, [recipe]);
+    setShowAssistantDrawer(false);
+    setRevealedOriginals(new Set());
+    setConfirmPublish(false);
+    setConfirmResetOverride(false);
+    setPublishError(null);
+    setOverrideStatusMessage(null);
+    setShowNoteForm(false);
+    setNoteDraft('');
+    // Bewust alleen op route-id zodat live receptaanpassingen kookvinkjes niet resetten
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 
   useEffect(() => {
     if (invalidAddonIds.length > 0) {
@@ -515,6 +579,144 @@ export function RecipeDetailPage() {
     variantResolution.hasVariants && !variantResolution.active.isBasis
       ? variantResolution.active.id
       : undefined;
+
+  const primaryOverrideEntry = getRecipeOverrideEntry(recipe.id);
+  const primaryInlineDiff = originalRecipe
+    ? computeActiveBodyInlineDiff(
+        originalRecipe,
+        recipe,
+        primaryOverrideEntry,
+        activeVariantParam ?? null,
+        state.personen
+      )
+    : null;
+
+  const inlineDiffByRecipeId = new Map<
+    string,
+    ReturnType<typeof computeActiveBodyInlineDiff>
+  >();
+  if (primaryInlineDiff) {
+    inlineDiffByRecipeId.set(recipe.id, primaryInlineDiff);
+  }
+  for (const addon of selectedAddons) {
+    const baseAddon = getBaseRecipeById(addon.id);
+    if (baseAddon) {
+      inlineDiffByRecipeId.set(
+        addon.id,
+        computeActiveBodyInlineDiff(
+          baseAddon,
+          addon,
+          getRecipeOverrideEntry(addon.id),
+          null,
+          state.personen
+        )
+      );
+    }
+  }
+
+  const toggleRevealOriginal = (diffKey: string) => {
+    setRevealedOriginals((prev) => {
+      const next = new Set(prev);
+      if (next.has(diffKey)) next.delete(diffKey);
+      else next.add(diffKey);
+      return next;
+    });
+  };
+
+  const primaryNotes = primaryOverrideEntry?.notes ?? [];
+  const notesByRecipeId: Record<string, typeof primaryNotes> = {
+    [recipe.id]: primaryNotes,
+  };
+  for (const addon of selectedAddons) {
+    notesByRecipeId[addon.id] = getRecipeOverrideEntry(addon.id)?.notes ?? [];
+  }
+
+  const cookingContext = buildCookingContext({
+    meal,
+    activeVariantId: activeVariantParam ?? null,
+    activeVariantLabel:
+      variantResolution.hasVariants ? variantResolution.active.label : null,
+    personen: state.personen,
+    checkedGroceries: checkedGroceriesSet,
+    checkedMiseEnPlace: checkedMiseSet,
+    checkedSteps: checkedStepsSet,
+    catalog,
+    activePantryIds,
+    notesByRecipeId,
+  });
+
+  const handlePublishToGitHub = async () => {
+    setIsPublishing(true);
+    setPublishError(null);
+    try {
+      const res = await publishRecipeOverrideToGitHub(recipe.id);
+      setConfirmPublish(false);
+      setOverrideStatusMessage(
+        `Definitief opgeslagen in je receptenboek${
+          res.updatedIndex ? ' (incl. overzicht)' : ''
+        }! Binnen ~1 minuut staat de nieuwe versie automatisch live.`
+      );
+    } catch (err) {
+      setPublishError(
+        err instanceof GitHubPublishError
+          ? err.message
+          : 'Definitief opslaan mislukte. Controleer je GitHub recept-token en verbinding.'
+      );
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
+  const handleResetToOriginal = () => {
+    const res = resetRecipeBodyOverride(recipe.id, { keepNotes: true });
+    setConfirmResetOverride(false);
+    setPublishError(null);
+    setRevealedOriginals(new Set());
+    if (res) {
+      setOverrideStatusMessage(res.summary);
+    }
+  };
+
+  const handleCopyRecipeJson = async () => {
+    const json = serializeCanonicalRecipeJson(recipe);
+    try {
+      await navigator.clipboard.writeText(json);
+      setCopiedJsonJustNow(true);
+      setOverrideStatusMessage(
+        `Volledige recept-JSON voor ${recipe.titel} gekopieerd naar je klembord.`
+      );
+      window.setTimeout(() => setCopiedJsonJustNow(false), 2500);
+    } catch {
+      setOverrideStatusMessage('Kon recept-JSON niet kopiëren naar klembord.');
+    }
+  };
+
+  const handleAddManualNote = (event: FormEvent) => {
+    event.preventDefault();
+    const clean = noteDraft.trim();
+    if (!clean) return;
+    addRecipeCookingNote(recipe.id, clean);
+    setNoteDraft('');
+    setShowNoteForm(false);
+    setFeedback('Persoonlijke kooknotitie opgeslagen.');
+  };
+
+  const canUndoRecipeOverride =
+    lastRecipeOverrideUndo !== null &&
+    (lastRecipeOverrideUndo.recipeId === recipe.id ||
+      selectedAddonIds.includes(lastRecipeOverrideUndo.recipeId));
+
+  const getGroceryInlineChange = (itemKey: string) => {
+    for (const diff of inlineDiffByRecipeId.values()) {
+      const hit = diff.changedGroceriesByKey.get(itemKey);
+      if (hit) return hit;
+    }
+    return null;
+  };
+
+  const allRemovedGroceries = Array.from(inlineDiffByRecipeId.values()).flatMap(
+    (diff) => diff.removedGroceries
+  );
   const isExactOnShoppingList =
     Boolean(existingShoppingEntry) &&
     existingShoppingEntry!.personen === state.personen &&
@@ -681,7 +883,7 @@ export function RecipeDetailPage() {
 
   return (
     <>
-      <div className="screen-only">
+      <div className="screen-only recipe-detail-screen">
         <div className="back-row">
           <Link to={{ pathname: '/', search: fromSearch }} className="back-link">
             <ArrowLeft size={18} aria-hidden="true" />
@@ -784,6 +986,217 @@ export function RecipeDetailPage() {
             </div>
           )}
         </section>
+
+        {(primaryInlineDiff?.hasUnpublishedBodyChanges ||
+          primaryInlineDiff?.isPublishedPendingBuild ||
+          overrideStatusMessage) && (
+          <section
+            className={`recipe-draft-banner${
+              primaryInlineDiff?.isPublishedPendingBuild
+                ? ' recipe-draft-banner--published'
+                : ''
+            }`}
+            aria-label="Status receptaanpassingen"
+          >
+            {overrideStatusMessage && (
+              <div
+                className="status-banner shopping-status-banner recipe-override-status"
+                role="status"
+                aria-live="polite"
+              >
+                <span>{overrideStatusMessage}</span>
+                <div className="recipe-override-status-actions">
+                  {canUndoRecipeOverride && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary shopping-undo-btn"
+                      onClick={() => {
+                        undoLastRecipeOverrideAction();
+                        setOverrideStatusMessage('Aanpassing ongedaan gemaakt.');
+                      }}
+                    >
+                      <Undo2 size={15} aria-hidden="true" />
+                      <span>Ongedaan maken</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-icon recipe-override-dismiss-btn"
+                    onClick={() => setOverrideStatusMessage(null)}
+                    aria-label="Sluit melding"
+                  >
+                    <X size={17} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {primaryInlineDiff?.isPublishedPendingBuild ? (
+              <div className="recipe-draft-main">
+                <div className="recipe-draft-copy">
+                  <strong className="recipe-draft-title">
+                    <Check size={16} aria-hidden="true" />
+                    <span>Definitief opgeslagen in je receptenboek</span>
+                  </strong>
+                  <p className="recipe-draft-text">
+                    Je ziet nu direct de nieuwe versie. Zodra GitHub Pages (~1
+                    minuut) is bijgewerkt, wordt dit automatisch het vaste
+                    origineel.
+                  </p>
+                </div>
+              </div>
+            ) : primaryInlineDiff?.hasUnpublishedBodyChanges ? (
+              <>
+                <div className="recipe-draft-main">
+                  <div className="recipe-draft-copy">
+                    <strong className="recipe-draft-title">
+                      <History size={16} aria-hidden="true" />
+                      <span>
+                        Aangepast recept — nog niet het origineel (
+                        {primaryInlineDiff.summaryItems.length > 0
+                          ? `${primaryInlineDiff.summaryItems.length} ${
+                              primaryInlineDiff.summaryItems.length === 1
+                                ? 'wijziging'
+                                : 'wijzigingen'
+                            }`
+                          : 'andere uitvoering aangepast'}
+                        )
+                      </span>
+                    </strong>
+                    <p className="recipe-draft-text">
+                      Jij en je partner zien deze versie direct op alle gesyncte
+                      apparaten. Bevalt hij? Maak hem definitief of zet het origineel
+                      terug.
+                    </p>
+                  </div>
+
+                  {!confirmPublish && !confirmResetOverride && (
+                    <div className="recipe-draft-actions">
+                      {canPublishToGitHub ? (
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={() => {
+                            setConfirmPublish(true);
+                            setPublishError(null);
+                          }}
+                        >
+                          <GitCommitHorizontal size={17} aria-hidden="true" />
+                          <span>Definitief opslaan in receptenboek</span>
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={() =>
+                              openPantryDrawer({ initialView: 'ai' })
+                            }
+                          >
+                            <GitCommitHorizontal size={17} aria-hidden="true" />
+                            <span>Definitief opslaan instellen</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-secondary"
+                            onClick={() => void handleCopyRecipeJson()}
+                          >
+                            {copiedJsonJustNow ? (
+                              <Check size={16} aria-hidden="true" />
+                            ) : (
+                              <Copy size={16} aria-hidden="true" />
+                            )}
+                            <span>
+                              {copiedJsonJustNow
+                                ? 'JSON gekopieerd!'
+                                : 'Kopieer recept-JSON'}
+                            </span>
+                          </button>
+                        </>
+                      )}
+
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        onClick={() => setConfirmResetOverride(true)}
+                      >
+                        <RotateCcw size={16} aria-hidden="true" />
+                        <span>Herstel origineel</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {confirmPublish && (
+                  <div className="recipe-draft-confirm">
+                    <p>
+                      Weet je het zeker? Dit werkt het vaste receptbestand{' '}
+                      <code>data/recepten/{recipe.id}.json</code> op GitHub bij en
+                      maakt deze versie het nieuwe origineel.
+                    </p>
+                    <div className="recipe-draft-actions">
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        disabled={isPublishing}
+                        onClick={() => void handlePublishToGitHub()}
+                      >
+                        <GitCommitHorizontal size={16} aria-hidden="true" />
+                        <span>
+                          {isPublishing
+                            ? 'Definitief opslaan…'
+                            : 'Ja, definitief opslaan'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        disabled={isPublishing}
+                        onClick={() => setConfirmPublish(false)}
+                      >
+                        Annuleren
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {confirmResetOverride && (
+                  <div className="recipe-draft-confirm">
+                    <p>
+                      Terug naar het originele recept? Je persoonlijke kooknotities
+                      blijven gewoon bewaard.
+                    </p>
+                    <div className="recipe-draft-actions">
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={handleResetToOriginal}
+                      >
+                        Ja, herstel origineel
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => setConfirmResetOverride(false)}
+                      >
+                        Annuleren
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {publishError && (
+                  <div
+                    className="status-banner status-banner--error"
+                    role="alert"
+                  >
+                    {publishError}
+                  </div>
+                )}
+              </>
+            ) : null}
+          </section>
+        )}
 
         {variantResolution.hasVariants && (
           <section className="variant-card" aria-label={variantResolution.sectionLabel}>
@@ -1223,9 +1636,43 @@ export function RecipeDetailPage() {
                     <ul className="check-list">
                       {group.items.map((item) => {
                         const isChecked = checkedGroceriesSet.has(item.key);
+                        const groceryChange = getGroceryInlineChange(item.key);
+                        const groceryDiffKey = `grocery:${item.key}`;
+                        const isOriginalShown =
+                          revealedOriginals.has(groceryDiffKey);
 
                         return (
-                          <li key={item.key}>
+                          <li
+                            key={item.key}
+                            className={
+                              groceryChange
+                                ? 'inline-modified-item'
+                                : undefined
+                            }
+                          >
+                            {groceryChange && (
+                              <div className="inline-modified-bar">
+                                <span className="inline-modified-badge">
+                                  {groceryChange.status === 'added'
+                                    ? 'Toegevoegd'
+                                    : 'Aangepast'}
+                                </span>
+                                {groceryChange.originalLine && (
+                                  <button
+                                    type="button"
+                                    className="inline-original-toggle"
+                                    aria-expanded={isOriginalShown}
+                                    onClick={() =>
+                                      toggleRevealOriginal(groceryDiffKey)
+                                    }
+                                  >
+                                    {isOriginalShown
+                                      ? 'Verberg'
+                                      : 'Toon origineel'}
+                                  </button>
+                                )}
+                              </div>
+                            )}
                             <label
                               className={`check-row${
                                 isChecked ? ' check-row--checked' : ''
@@ -1268,12 +1715,32 @@ export function RecipeDetailPage() {
                                 </span>
                               </span>
                             </label>
+                            {groceryChange?.originalLine && isOriginalShown && (
+                              <p className="inline-original-box">
+                                <strong>Origineel:</strong>{' '}
+                                {groceryChange.originalLine}
+                              </p>
+                            )}
                           </li>
                         );
                       })}
                     </ul>
                   </div>
                 ))
+              )}
+              {allRemovedGroceries.length > 0 && (
+                <details className="inline-removed-details">
+                  <summary>
+                    Verwijderd uit origineel ({allRemovedGroceries.length})
+                  </summary>
+                  <ul>
+                    {allRemovedGroceries.map((rem, idx) => (
+                      <li key={idx}>
+                        {rem.line} ({rem.afdeling})
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               )}
             </section>
 
@@ -1319,10 +1786,44 @@ export function RecipeDetailPage() {
                   )}
 
                   <ul className="check-list">
-                    {section.items.map((prep) => {
+                    {section.items.map((prep, prepIdx) => {
                       const isChecked = checkedMiseSet.has(prep.key);
+                      const secDiff = inlineDiffByRecipeId.get(section.recipeId);
+                      const miseChange =
+                        secDiff?.changedMiseByIndex.get(prepIdx) ?? null;
+                      const miseDiffKey = `mise:${section.recipeId}:${prepIdx}`;
+                      const isOriginalShown =
+                        revealedOriginals.has(miseDiffKey);
                       return (
-                        <li key={prep.key}>
+                        <li
+                          key={prep.key}
+                          className={
+                            miseChange ? 'inline-modified-item' : undefined
+                          }
+                        >
+                          {miseChange && (
+                            <div className="inline-modified-bar">
+                              <span className="inline-modified-badge">
+                                {miseChange.status === 'added'
+                                  ? 'Toegevoegd'
+                                  : 'Aangepast'}
+                              </span>
+                              {miseChange.originalText && (
+                                <button
+                                  type="button"
+                                  className="inline-original-toggle"
+                                  aria-expanded={isOriginalShown}
+                                  onClick={() =>
+                                    toggleRevealOriginal(miseDiffKey)
+                                  }
+                                >
+                                  {isOriginalShown
+                                    ? 'Verberg'
+                                    : 'Toon origineel'}
+                                </button>
+                              )}
+                            </div>
+                          )}
                           <label
                             className={`check-row${
                               isChecked ? ' check-row--checked' : ''
@@ -1336,10 +1837,36 @@ export function RecipeDetailPage() {
                             />
                             <span className="check-text">{prep.text}</span>
                           </label>
+                          {miseChange?.originalText && isOriginalShown && (
+                            <p className="inline-original-box">
+                              <strong>Origineel:</strong>{' '}
+                              {miseChange.originalText}
+                            </p>
+                          )}
                         </li>
                       );
                     })}
                   </ul>
+                  {(inlineDiffByRecipeId.get(section.recipeId)?.removedMise
+                    .length ?? 0) > 0 && (
+                    <details className="inline-removed-details">
+                      <summary>
+                        Verwijderd uit originele mise-en-place (
+                        {
+                          inlineDiffByRecipeId.get(section.recipeId)!
+                            .removedMise.length
+                        }
+                        )
+                      </summary>
+                      <ul>
+                        {inlineDiffByRecipeId
+                          .get(section.recipeId)!
+                          .removedMise.map((txt, i) => (
+                            <li key={i}>{txt}</li>
+                          ))}
+                      </ul>
+                    </details>
+                  )}
                 </div>
               ))}
             </section>
@@ -1372,13 +1899,42 @@ export function RecipeDetailPage() {
                   <ol className="steps-list">
                     {section.steps.map((step) => {
                       const isDone = checkedStepsSet.has(step.key);
+                      const secDiff = inlineDiffByRecipeId.get(section.recipeId);
+                      const stepChange =
+                        secDiff?.changedStepsByNumber.get(step.stap) ?? null;
+                      const stepDiffKey = `step:${section.recipeId}:${step.stap}`;
+                      const isOriginalShown =
+                        revealedOriginals.has(stepDiffKey);
                       return (
                         <li
                           key={step.key}
                           className={`step-card${
                             isDone ? ' step-card--done' : ''
-                          }`}
+                          }${stepChange ? ' step-card--modified' : ''}`}
                         >
+                          {stepChange && (
+                            <div className="inline-modified-bar inline-modified-bar--step">
+                              <span className="inline-modified-badge">
+                                {stepChange.status === 'added'
+                                  ? 'Nieuwe stap'
+                                  : 'Aangepast'}
+                              </span>
+                              {stepChange.originalStep && (
+                                <button
+                                  type="button"
+                                  className="inline-original-toggle"
+                                  aria-expanded={isOriginalShown}
+                                  onClick={() =>
+                                    toggleRevealOriginal(stepDiffKey)
+                                  }
+                                >
+                                  {isOriginalShown
+                                    ? 'Verberg'
+                                    : 'Toon origineel'}
+                                </button>
+                              )}
+                            </div>
+                          )}
                           <label className="step-label">
                             <input
                               type="checkbox"
@@ -1402,12 +1958,127 @@ export function RecipeDetailPage() {
                               <span className="step-text">{step.tekst}</span>
                             </span>
                           </label>
+                          {stepChange?.originalStep && isOriginalShown && (
+                            <div className="inline-original-box inline-original-box--step">
+                              <strong>
+                                Originele stap {stepChange.originalStep.stap}:{' '}
+                                {stepChange.originalStep.titel}
+                              </strong>
+                              <p>{stepChange.originalStep.tekst}</p>
+                            </div>
+                          )}
                         </li>
                       );
                     })}
                   </ol>
+                  {(inlineDiffByRecipeId.get(section.recipeId)?.removedSteps
+                    .length ?? 0) > 0 && (
+                    <details className="inline-removed-details">
+                      <summary>
+                        Verwijderde originele stappen (
+                        {
+                          inlineDiffByRecipeId.get(section.recipeId)!
+                            .removedSteps.length
+                        }
+                        )
+                      </summary>
+                      <ul>
+                        {inlineDiffByRecipeId
+                          .get(section.recipeId)!
+                          .removedSteps.map((rs) => (
+                            <li key={rs.stap}>
+                              <strong>
+                                Stap {rs.stap} — {rs.titel}:
+                              </strong>{' '}
+                              {rs.tekst}
+                            </li>
+                          ))}
+                      </ul>
+                    </details>
+                  )}
                 </div>
               ))}
+
+              <div className="cooking-notes-box">
+                <div className="cooking-notes-head">
+                  <span className="cooking-notes-title">
+                    <StickyNote size={16} aria-hidden="true" />
+                    <span>
+                      Persoonlijke kooknotities
+                      {primaryNotes.length > 0 ? ` (${primaryNotes.length})` : ''}
+                    </span>
+                  </span>
+                  {!showNoteForm && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost cooking-notes-add-btn"
+                      onClick={() => setShowNoteForm(true)}
+                    >
+                      <Plus size={15} aria-hidden="true" />
+                      <span>Notitie toevoegen</span>
+                    </button>
+                  )}
+                </div>
+
+                {primaryNotes.length > 0 && (
+                  <ul className="cooking-notes-list">
+                    {primaryNotes.map((note) => (
+                      <li key={note.id} className="cooking-note-row">
+                        <span className="cooking-note-text">{note.text}</span>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-icon cooking-note-del"
+                          onClick={() =>
+                            removeRecipeCookingNote(recipe.id, note.id)
+                          }
+                          aria-label={`Verwijder kooknotitie: ${note.text}`}
+                        >
+                          <Trash2 size={15} aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {showNoteForm && (
+                  <form
+                    className="cooking-note-form"
+                    onSubmit={handleAddManualNote}
+                  >
+                    <label htmlFor="manual-cooking-note" className="sr-only">
+                      Persoonlijke kooknotitie voor dit recept
+                    </label>
+                    <input
+                      id="manual-cooking-note"
+                      type="text"
+                      className="sync-input"
+                      maxLength={MAX_COOKING_NOTE_LENGTH}
+                      placeholder="Bijv. Oven op 190 °C, 5 min langer voor extra krokante korst"
+                      value={noteDraft}
+                      onChange={(e) => setNoteDraft(e.target.value)}
+                    />
+                    <div className="cooking-note-form-actions">
+                      <button
+                        type="submit"
+                        className="btn btn-primary"
+                        disabled={noteDraft.trim().length === 0}
+                      >
+                        Opslaan
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        onClick={() => {
+                          setShowNoteForm(false);
+                          setNoteDraft('');
+                        }}
+                      >
+                        Annuleren
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
 
               <div
                 className={`post-cook-card${
@@ -1424,22 +2095,40 @@ export function RecipeDetailPage() {
                       : 'Ook handig als je vanaf de A4-printkaart kookt: werk in 10 seconden bij wat nu op is.'}
                   </p>
                 </div>
-                <button
-                  ref={cookedTriggerRef}
-                  type="button"
-                  className={`btn ${
-                    allStepsDone ? 'btn-primary' : 'btn-secondary'
-                  } post-cook-btn`}
-                  aria-haspopup="dialog"
-                  onClick={() => setShowCookedDrawer(true)}
-                >
-                  <Utensils size={17} aria-hidden="true" />
-                  <span>
-                    {allStepsDone
-                      ? 'Gekookt! Voorraad bijwerken'
-                      : 'Gekookt — voorraad bijwerken'}
-                  </span>
-                </button>
+                <div className="post-cook-actions">
+                  <button
+                    ref={cookedTriggerRef}
+                    type="button"
+                    className={`btn ${
+                      allStepsDone ? 'btn-primary' : 'btn-secondary'
+                    } post-cook-btn`}
+                    aria-haspopup="dialog"
+                    onClick={() => setShowCookedDrawer(true)}
+                  >
+                    <Utensils size={17} aria-hidden="true" />
+                    <span>
+                      {allStepsDone
+                        ? 'Gekookt! Voorraad bijwerken'
+                        : 'Gekookt — voorraad bijwerken'}
+                    </span>
+                  </button>
+                  <button
+                    ref={postCookRefineRef}
+                    type="button"
+                    className="btn btn-ghost post-cook-refine-btn"
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      activeAssistantTriggerRef.current = postCookRefineRef;
+                      setAssistantInitialPrompt(
+                        'Ik heb dit recept net gemaakt en wil iets aanpassen voor de volgende keer: '
+                      );
+                      setShowAssistantDrawer(true);
+                    }}
+                  >
+                    <Sparkles size={15} aria-hidden="true" />
+                    <span>Iets aanpassen voor volgende keer?</span>
+                  </button>
+                </div>
               </div>
 
               {localCycleBanner?.area === 'post-cook' && (
@@ -1478,6 +2167,22 @@ export function RecipeDetailPage() {
             </section>
           </div>
         </div>
+
+        <button
+          ref={assistantFabRef}
+          type="button"
+          className="cook-assistant-fab"
+          aria-haspopup="dialog"
+          aria-label={`Kookhulp — open kookassistent (${cookingContext.phaseLabel})`}
+          title={`Kookhulp (${cookingContext.phaseLabel})`}
+          onClick={() => {
+            activeAssistantTriggerRef.current = assistantFabRef;
+            setShowAssistantDrawer(true);
+          }}
+        >
+          <Sparkles size={19} aria-hidden="true" />
+          <span className="cook-assistant-fab-label">Kookhulp</span>
+        </button>
       </div>
 
       {/* Verborgen op scherm; wordt exact de 1-pagina A4-printkaart onder @media print */}
@@ -1533,6 +2238,34 @@ export function RecipeDetailPage() {
         mode="recipe"
         onConfirm={handleConfirmRecipeToPantry}
         returnFocusRef={recipeToPantryTriggerRef}
+      />
+
+      <CookingAssistantDrawer
+        isOpen={showAssistantDrawer}
+        onClose={closeAssistantDrawer}
+        context={cookingContext}
+        activeRecipe={recipe}
+        onOpenAiSettings={() =>
+          openPantryDrawer({
+            initialView: 'ai',
+            returnFocusRef: activeAssistantTriggerRef.current,
+          })
+        }
+        onOpenPrintPreview={() => setShowPrintPreview(true)}
+        onProposalApplied={(summary) => {
+          const formatted =
+            /^(toegepast|recept|persoonlijke|origineel|definitief)/i.test(
+              summary.trim()
+            )
+              ? summary
+              : `Toegepast: ${summary}`;
+          setOverrideStatusMessage(formatted);
+          setConfirmPublish(false);
+          setConfirmResetOverride(false);
+        }}
+        initialPrompt={assistantInitialPrompt}
+        onConsumeInitialPrompt={consumeAssistantInitialPrompt}
+        returnFocusRef={activeAssistantTriggerRef.current}
       />
     </>
   );

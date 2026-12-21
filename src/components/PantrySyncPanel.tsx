@@ -33,6 +33,8 @@ export function PantrySyncPanel() {
     connectExistingGist,
     updateSyncToken,
     disconnectSync,
+    aiConfig,
+    isAiConfigured,
   } = usePantry();
 
   const [tokenInput, setTokenInput] = useState('');
@@ -46,6 +48,7 @@ export function PantrySyncPanel() {
 
   const [showQr, setShowQr] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [includeAiInQr, setIncludeAiInQr] = useState(true);
   const [copiedLink, setCopiedLink] = useState(false);
 
   const [showTokenRefresh, setShowTokenRefresh] = useState(false);
@@ -62,7 +65,14 @@ export function PantrySyncPanel() {
     }
 
     let cancelled = false;
-    const pairingUrl = buildSyncPairingUrl(syncConfig.gistId, syncConfig.token);
+    const pairingUrl = buildSyncPairingUrl(
+      syncConfig.gistId,
+      syncConfig.token,
+      undefined,
+      includeAiInQr && isAiConfigured && aiConfig?.geminiApiKey
+        ? { aiApiKey: aiConfig.geminiApiKey, aiModel: aiConfig.model }
+        : undefined
+    );
 
     import('qrcode')
       .then((QRCode) =>
@@ -86,7 +96,7 @@ export function PantrySyncPanel() {
     return () => {
       cancelled = true;
     };
-  }, [showQr, syncConfig]);
+  }, [showQr, syncConfig, includeAiInQr, isAiConfigured, aiConfig]);
 
   // Open token-vernieuw formulier automatisch als een 401/403 tokenfout optreedt
   useEffect(() => {
@@ -179,7 +189,14 @@ export function PantrySyncPanel() {
 
   const handleCopyPairingLink = async () => {
     if (!syncConfig) return;
-    const pairingUrl = buildSyncPairingUrl(syncConfig.gistId, syncConfig.token);
+    const pairingUrl = buildSyncPairingUrl(
+      syncConfig.gistId,
+      syncConfig.token,
+      undefined,
+      includeAiInQr && isAiConfigured && aiConfig?.geminiApiKey
+        ? { aiApiKey: aiConfig.geminiApiKey, aiModel: aiConfig.model }
+        : undefined
+    );
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(pairingUrl);
@@ -457,6 +474,19 @@ export function PantrySyncPanel() {
           Scan eenmalig de QR-code met je telefooncamera om zonder overtypen aan
           dezelfde privé-Gist te koppelen.
         </p>
+
+        {isAiConfigured && (
+          <div className="ai-qr-options">
+            <label className="cycle-footer-check">
+              <input
+                type="checkbox"
+                checked={includeAiInQr}
+                onChange={(e) => setIncludeAiInQr(e.target.checked)}
+              />
+              <span>Neem Kookassistent (Gemini Auth Key) mee in QR</span>
+            </label>
+          </div>
+        )}
 
         <div className="sync-action-row">
           <button

@@ -95,6 +95,7 @@ test('alle kernroutes renderen zonder JS-fouten en zonder horizontale overflow',
 test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld gerecht, afgevinkte staat en dialogs', async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   for (const route of CORE_ROUTES) {
     await page.goto(route.url, { waitUntil: 'domcontentloaded' });
     await page.locator(route.readySelector).first().waitFor({ state: 'visible' });
@@ -149,6 +150,123 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await page.getByRole('dialog', { name: /a4-voorbeeld/i }).waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'Live A4-voorbeeld modal (samengesteld)');
   await page.keyboard.press('Escape');
+
+  // AI-Kookassistent drawer (met pending/dismissed voorstelkaart + inline "Toon origineel" + AI-instellingen) in Light & Dark
+  await page.route('https://generativelanguage.googleapis.com/v1/interactions', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        steps: [
+          {
+            type: 'model_output',
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({
+                  reply: 'Korte keukentip met voorstel.',
+                  quickReplies: ['Ja', 'Nog een tip'],
+                  recipeProposal: {
+                    targetRecipeId: 'hutspot',
+                    targetVariantId: null,
+                    summary: 'Kleine tweak voor stap 2',
+                    operations: [
+                      {
+                        type: 'update_step',
+                        stap: 2,
+                        tekst: 'Bak de uien rustig zacht en licht goudbruin.',
+                      },
+                    ],
+                  },
+                }),
+              },
+            ],
+          },
+        ],
+      }),
+    });
+  });
+
+  await page.evaluate(() => {
+    window.localStorage.setItem(
+      'receptenboek:v1:ai-config',
+      JSON.stringify({ version: 1, geminiApiKey: 'AIzaAxeTestKey', model: 'gemini-4-hydrogen' })
+    );
+    window.localStorage.setItem(
+      'receptenboek:v1:recipe-overrides',
+      JSON.stringify({
+        version: 1,
+        byRecipeId: {
+          hutspot: {
+            recipeId: 'hutspot',
+            base: {
+              bereidingswijze: [
+                {
+                  stap: 1,
+                  titel: 'Groenten en aardappelen koken',
+                  tekst: 'Doe de aardappelen, winterpeen en uien met water en wat zout in de pan en kook rustig gaar.',
+                },
+                {
+                  stap: 2,
+                  titel: 'Smeuïg stampen',
+                  tekst: 'Giet af, bewaar wat kookvocht en stamp smeuïg met extra roomboter en warme melk.',
+                },
+                {
+                  stap: 3,
+                  titel: 'Op smaak brengen',
+                  tekst: 'Proef en breng op smaak met zout, zwarte peper en vers geraspte nootmuskaat.',
+                },
+              ],
+            },
+            notes: [
+              { id: 'axe-note', text: 'Extra klontje boter op het laatst', createdAt: '2026-12-21T12:00:00Z' },
+            ],
+            updatedAt: '2026-12-21T12:00:00Z',
+          },
+        },
+      })
+    );
+  });
+  await page.goto('/recept/hutspot', { waitUntil: 'domcontentloaded' });
+  await page.locator('h1').waitFor({ state: 'visible' });
+  await page.locator('.step-card--modified').first().getByRole('button', { name: /toon origineel/i }).click();
+  await assertNoBlockingAxeViolations(page, 'Light Mode — Aangepast recept met inline Toon origineel');
+
+  await page.getByRole('button', { name: /open kookassistent/i }).click();
+  const axeAssistantDlg = page.getByRole('dialog', { name: /kookassistent/i });
+  await axeAssistantDlg.waitFor({ state: 'visible' });
+  await axeAssistantDlg.locator('#cooking-assistant-input').fill('Geef voorstel voor stap 2');
+  await axeAssistantDlg.getByRole('button', { name: /verstuur vraag/i }).click();
+  await axeAssistantDlg.getByRole('button', { name: /pas aan om uit te proberen/i }).waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'Light Mode — CookingAssistantDrawer met pending voorstelkaart');
+  await axeAssistantDlg.getByRole('button', { name: /^negeer$/i }).click();
+  await assertNoBlockingAxeViolations(page, 'Light Mode — CookingAssistantDrawer met genegeerde voorstelkaart');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
+  await page.getByRole('dialog').locator('.pantry-sync-btn').click();
+  await page.getByRole('tab', { name: /kookassistent/i }).click();
+  await assertNoBlockingAxeViolations(page, 'Light Mode — AiSettingsPanel');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: /schakel naar donkere modus/i }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.waitForTimeout(240);
+  await assertNoBlockingAxeViolations(page, 'Dark Mode — Aangepast recept met inline Toon origineel');
+  await page.getByRole('button', { name: /open kookassistent/i }).click();
+  await axeAssistantDlg.waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'Dark Mode — CookingAssistantDrawer met voorstelkaart');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: /schakel naar lichte modus/i }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.waitForTimeout(240);
+  await page.unroute('https://generativelanguage.googleapis.com/v1/interactions');
+  await page.evaluate(() => {
+    window.localStorage.removeItem('receptenboek:v1:ai-config');
+    window.localStorage.removeItem('receptenboek:v1:recipe-overrides');
+    window.sessionStorage.clear();
+  });
 
   // Koppel-bevestigingsmodal via #sync-setup hash
   const encodedPairing = Buffer.from(
@@ -301,6 +419,22 @@ test('laptop-viewport (1280×768) toont geen horizontale overflow op kernroutes'
       overflow.docScrollWidth,
       `Horizontale overflow op 1280×768 (${route.url}): ${overflow.docScrollWidth} > ${overflow.innerWidth}`
     ).toBeLessThanOrEqual(overflow.innerWidth + 1);
+
+    // Controleer op receptpagina's dat de zwevende Kookhulp-FAB op 1280×768 de rechterkolom nooit overlapt
+    if (route.url.startsWith('/recept/')) {
+      const fabCheck = await page.evaluate(() => {
+        const fab = document.querySelector('.cook-assistant-fab')?.getBoundingClientRect();
+        const mainCol = document.querySelector('.recipe-main-col')?.getBoundingClientRect();
+        if (!fab || !mainCol) return null;
+        return { fabLeft: Math.round(fab.left), mainRight: Math.round(mainCol.right) };
+      });
+      if (fabCheck) {
+        expect(
+          fabCheck.fabLeft,
+          `Kookhulp-FAB overlapt rechterkolom op 1280×768 (${route.url}): fabLeft ${fabCheck.fabLeft} < mainRight ${fabCheck.mainRight}`
+        ).toBeGreaterThanOrEqual(fabCheck.mainRight);
+      }
+    }
   }
 });
 
@@ -647,6 +781,15 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op al
     await page.getByRole('button', { name: /voorbeeld/i }).click();
     await page.getByRole('dialog', { name: /a4-voorbeeld/i }).waitFor({ state: 'visible' });
     await assertZeroMobileOverflow(`${width}px PrintPreviewModal`);
+    await page.keyboard.press('Escape');
+
+    // Kookassistent drawer & AI-instellingen op 360px/390px smal mobiel
+    await page.getByRole('button', { name: /open kookassistent/i }).click();
+    await page.getByRole('dialog', { name: /kookassistent/i }).waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`${width}px CookingAssistantDrawer`);
+    await page.getByRole('button', { name: /kookassistent instellen/i }).click();
+    await page.getByRole('dialog', { name: /kookassistent \(ai\)/i }).waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`${width}px AiSettingsPanel`);
     await page.keyboard.press('Escape');
   }
 

@@ -325,6 +325,31 @@ test('mobiele primaire knoppen en velden voldoen aan touch-target >= 44px', asyn
     'Te kleine touch-targets (< 44px) in CookedPantryDrawer'
   ).toEqual([]);
   await page.keyboard.press('Escape');
+
+  // Touch-targets in CookingAssistantDrawer (gevuld), AiSettingsPanel en aangepast recept
+  await page.evaluate(() => {
+    window.localStorage.setItem(
+      'receptenboek:v1:ai-config',
+      JSON.stringify({ version: 1, geminiApiKey: 'AIzaTouchTest', model: 'gemini-4-hydrogen' })
+    );
+  });
+  await page.goto('/recept/hutspot', { waitUntil: 'domcontentloaded' });
+  await page.locator('h1').waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: /open kookassistent/i }).click();
+  await page.getByRole('dialog', { name: /kookassistent/i }).waitFor({ state: 'visible' });
+  expect(
+    await collectDialogTooSmall(),
+    'Te kleine touch-targets (< 44px) in CookingAssistantDrawer'
+  ).toEqual([]);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
+  await page.getByRole('dialog').locator('.pantry-sync-btn').click();
+  await page.getByRole('tab', { name: /kookassistent/i }).click();
+  expect(
+    await collectDialogTooSmall(),
+    'Te kleine touch-targets (< 44px) in AiSettingsPanel'
+  ).toEqual([]);
   await page.keyboard.press('Escape');
 });
 
@@ -1540,6 +1565,280 @@ test('voorraad-kringloop: Klaar met winkelen (incl. Overig & Undo), Home quickba
   await page.getByRole('button', { name: /ongedaan maken/i }).click();
   await expect(page.getByRole('button', { name: /^voorraad \(26\)$/i })).toBeVisible();
   await expect(stepChecks.first()).toBeChecked();
+
+  expect(errors.pageErrors).toEqual([]);
+  expect(errors.consoleErrors).toEqual([]);
+});
+
+test('AI-Kookassistent: live kookcontext, validatieblokkade, 2-traps aanpassing (Niet het origineel + Toon origineel), doorwerking & Definitief opslaan naar GitHub', async ({
+  page,
+}) => {
+  const errors = attachErrorCollectors(page);
+  let geminiCallCount = 0;
+  let publishedPutCount = 0;
+
+  // Mock Gemini Interactions API
+  await page.route('https://generativelanguage.googleapis.com/v1/interactions', async (route) => {
+    geminiCallCount++;
+    const reqBody = route.request().postDataJSON() as {
+      system_instruction?: string;
+      input?: Array<{ content?: Array<{ text?: string }> }>;
+    };
+    const lastText = reqBody?.input?.at(-1)?.content?.[0]?.text ?? '';
+
+    // Testverbinding vanuit Sync & AI instellingen
+    if (lastText.includes('"reply":"OK"')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          steps: [
+            {
+              type: 'model_output',
+              content: [{ type: 'text', text: JSON.stringify({ reply: 'OK', quickReplies: [], recipeProposal: null }) }],
+            },
+          ],
+        }),
+      });
+      return;
+    }
+
+    // 1e echte vraag: stuur bewust ongeldig voorstel met vaste hoeveelheid ("500 gram") om validatieblokkade te testen
+    if (lastText.includes('ongeldig voorstel')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          steps: [
+            {
+              type: 'model_output',
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify({
+                    reply: 'Ik heb stap 2 aangepast met extra boter.',
+                    quickReplies: [],
+                    recipeProposal: {
+                      targetRecipeId: 'hutspot',
+                      targetVariantId: null,
+                      summary: 'Fout voorstel met grammen in tekst',
+                      operations: [
+                        {
+                          type: 'update_step',
+                          stap: 2,
+                          tekst: 'Stamp met 500 gram boter tot een gladde hutspot.',
+                        },
+                      ],
+                    },
+                  }),
+                },
+              ],
+            },
+          ],
+        }),
+      });
+      return;
+    }
+
+    // Hersteld / geldig voorstel (stap 2 + uien hoeveelheid aanpassen op basisPersonen)
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        steps: [
+          {
+            type: 'model_output',
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({
+                  reply:
+                    'Ik heb je hutspot iets smeuïger gemaakt met extra ui (teruggeschaald naar basis) en een duidelijke stap 2 zonder vaste maten.',
+                  quickReplies: ['Top, dankje!', 'Sla ook een tip op'],
+                  recipeProposal: {
+                    targetRecipeId: 'hutspot',
+                    targetVariantId: null,
+                    summary: 'Extra uien en smeuïgere stamptip in stap 2',
+                    operations: [
+                      {
+                        type: 'update_ingredient',
+                        matchName: 'uien',
+                        amount: 4,
+                        unit: 'stuks',
+                        scalable: true,
+                      },
+                      {
+                        type: 'update_step',
+                        stap: 2,
+                        tekst:
+                          'Giet af, vang een beetje kookvocht op en stamp smeuïg met extra roomboter en warme melk.',
+                      },
+                    ],
+                  },
+                }),
+              },
+            ],
+          },
+        ],
+      }),
+    });
+  });
+
+  // Mock GitHub Contents API voor "Definitief opslaan in receptenboek"
+  await page.route(
+    'https://api.github.com/repos/remcovolkers/v0lky1-receptenboek/contents/**',
+    async (route) => {
+      const url = route.request().url();
+      const method = route.request().method();
+      if (method === 'GET' && url.includes('hutspot.json')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ sha: 'mock-hutspot-sha' }),
+        });
+        return;
+      }
+      if (method === 'GET' && url.includes('index.json')) {
+        const indexBody = {
+          version: 1,
+          recepten: [
+            {
+              id: 'hutspot',
+              bestand: 'hutspot.json',
+              titel: 'Klassieke smeuïge Hutspot',
+              categorie: 'Stoof, Oven & Comfort',
+              effort: 'Laag',
+              rol: 'hoofdgerecht',
+              basisPersonen: 4,
+              bereidingstijd: 'ca. 30 minuten',
+              extraKostenSchatting: 3.5,
+            },
+          ],
+        };
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            sha: 'mock-index-sha',
+            content: Buffer.from(JSON.stringify(indexBody), 'utf8').toString('base64'),
+          }),
+        });
+        return;
+      }
+      if (method === 'PUT' && url.includes('hutspot.json')) {
+        publishedPutCount++;
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            commit: {
+              sha: 'mockcommit123',
+              html_url: 'https://github.com/remcovolkers/v0lky1-receptenboek/commit/mockcommit123',
+            },
+          }),
+        });
+        return;
+      }
+      await route.continue();
+    }
+  );
+
+  // 1. Open Hutspot (6 pers., stap 1 al afgevinkt) met lege localStorage -> onboarding Kookhulp
+  await page.goto('/recept/hutspot', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  await page.getByRole('button', { name: 'Meer personen' }).click();
+  await page.getByRole('button', { name: 'Meer personen' }).click();
+  await page.locator('.steps-list input[type="checkbox"]').first().check();
+
+  // Offline / handmatige kooknotitie zonder AI
+  await page.getByRole('button', { name: /notitie toevoegen/i }).click();
+  await page.locator('#manual-cooking-note').fill('Nootmuskaat vers raspen op het eind');
+  await page.locator('.cooking-note-form').getByRole('button', { name: /^opslaan$/i }).click();
+  await expect(page.locator('.cooking-notes-list')).toContainText('Nootmuskaat vers raspen');
+
+  // Open zwevende Kookhulp-knop -> toont onboarding + live context (Stap 2 · 6 pers.)
+  await page.getByRole('button', { name: /open kookassistent/i }).click();
+  const assistantDialog = page.getByRole('dialog', { name: /kookassistent/i });
+  await expect(assistantDialog).toBeVisible();
+  await expect(assistantDialog).toContainText('Stap 2');
+  await expect(assistantDialog).toContainText('6 pers.');
+
+  // Klik "Kookassistent instellen" -> opent direct AI-instellingen tab in PantryDrawer
+  await assistantDialog.getByRole('button', { name: /kookassistent instellen/i }).click();
+  const settingsDialog = page.getByRole('dialog', { name: /kookassistent \(ai\)/i });
+  await expect(settingsDialog).toBeVisible();
+  await settingsDialog.locator('#ai-gemini-key-input').fill('AIzaTestBrowserKey123');
+  await settingsDialog.getByRole('button', { name: /opslaan & testen/i }).click();
+  await expect(settingsDialog).toContainText('Kookassistent verbonden');
+
+  // Koppel ook GitHub recept-schrijftoken voor 2e trap "Definitief opslaan"
+  await settingsDialog.locator('#ai-repo-token-input').fill('github_pat_recipe_write');
+  await settingsDialog.getByRole('button', { name: /recept-token opslaan/i }).click();
+  await expect(settingsDialog).toContainText('GitHub recept-token opgeslagen');
+  await page.keyboard.press('Escape');
+
+  // 2. Open Kookhulp opnieuw -> fasebewuste start-chips + validatieblokkade testen
+  await page.getByRole('button', { name: /open kookassistent/i }).click();
+  await expect(assistantDialog).toBeVisible();
+  await expect(assistantDialog.getByRole('button', { name: /hulp bij stap 2/i })).toBeVisible();
+
+  const chatInput = assistantDialog.locator('#cooking-assistant-input');
+  await chatInput.fill('Stuur even een ongeldig voorstel met grammen in stap 2');
+  await assistantDialog.getByRole('button', { name: /verstuur vraag/i }).click();
+  await expect(assistantDialog).toContainText('Voorstel geblokkeerd');
+  await expect(assistantDialog).toContainText('500 gram');
+
+  // 3. Klik "Laat assistent herstellen" -> geldig Was -> Wordt voorstel met geschaalde hint
+  await assistantDialog.getByRole('button', { name: /laat assistent herstellen/i }).click();
+  await expect(assistantDialog).toContainText('Voldoet aan recept- & schaalregels');
+  await expect(assistantDialog).toContainText('Voor jouw 6 pers.: 6 stuks uien');
+  await assistantDialog.getByRole('button', { name: /pas aan om uit te proberen/i }).click();
+  await expect(assistantDialog).toContainText('Toegepast op het recept');
+  await page.keyboard.press('Escape');
+
+  // 4. Controleer inline "Aangepast" + "Toon origineel" toggle op het recept
+  await expect(page.locator('.recipe-draft-banner')).toContainText('Aangepast recept — nog niet het origineel');
+  const modifiedStep = page.locator('.step-card--modified').first();
+  await expect(modifiedStep).toContainText('Aangepast');
+  await expect(modifiedStep).toContainText('vang een beetje kookvocht op');
+  await modifiedStep.getByRole('button', { name: /toon origineel/i }).click();
+  await expect(modifiedStep.locator('.inline-original-box')).toBeVisible();
+  await modifiedStep.getByRole('button', { name: /^verberg$/i }).click();
+
+  // Controleer dat stap 1-vinkje behouden bleef na live toepassen
+  await expect(page.locator('.steps-list input[type="checkbox"]').first()).toBeChecked();
+
+  // 5. Doorwerking op Home (Aangepast-pill) én terug naar Hutspot -> Definitief opslaan in receptenboek
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const hutspotCard = page
+    .locator('.recipe-card')
+    .filter({ has: page.getByRole('heading', { name: 'Klassieke smeuïge Hutspot' }) });
+  await expect(hutspotCard).toContainText('Aangepast');
+
+  await page.goto('/recept/hutspot', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /definitief opslaan in receptenboek/i }).click();
+  await page.getByRole('button', { name: /ja, definitief opslaan/i }).click();
+
+  await expect(page.locator('.recipe-draft-banner--published')).toContainText(
+    'Definitief opgeslagen in je receptenboek'
+  );
+  // Inline "Niet het origineel"-labels zijn nu direct weg!
+  await expect(page.locator('.step-card--modified')).toHaveCount(0);
+  expect(publishedPutCount).toBe(1);
+  expect(geminiCallCount).toBeGreaterThanOrEqual(3);
+
+  // 6. Verifieer 2-staps bevestiging bij destructief "Wissen" in AiSettingsPanel
+  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
+  const pantryDlg = page.getByRole('dialog');
+  await pantryDlg.locator('.pantry-sync-btn').click();
+  await pantryDlg.getByRole('tab', { name: /kookassistent/i }).click();
+  await pantryDlg.getByRole('button', { name: /^wissen$/i }).first().click();
+  await expect(pantryDlg.getByRole('button', { name: /ja, sleutel wissen/i })).toBeVisible();
+  await pantryDlg.getByRole('button', { name: /annuleren/i }).click();
+  await expect(pantryDlg).toContainText('Kookassistent actief');
+  await page.keyboard.press('Escape');
 
   expect(errors.pageErrors).toEqual([]);
   expect(errors.consoleErrors).toEqual([]);

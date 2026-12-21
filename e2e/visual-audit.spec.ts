@@ -447,4 +447,112 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
     path.join(outDir, '30-cooked-pantry-drawer-dark.png')
   );
   await page.keyboard.press('Escape');
+
+  // 31, 32, 33, 34. Kookassistent-drawer (light + dark met Was -> Wordt voorstel), inline "Niet het origineel" + Toon origineel, en Sync & AI instellingen
+  await page.route('https://generativelanguage.googleapis.com/v1/interactions', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        steps: [
+          {
+            type: 'model_output',
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({
+                  reply:
+                    'Voeg een extra scheutje warme melk en roomboter toe bij het stampen. Ik heb direct een blijvend voorstel klaargezet voor stap 2.',
+                  quickReplies: ['Gelukt!', 'Ook meer peper?'],
+                  recipeProposal: {
+                    targetRecipeId: 'hutspot',
+                    targetVariantId: null,
+                    summary: 'Smeuïger stampen met opgevangen kookvocht',
+                    operations: [
+                      {
+                        type: 'update_ingredient',
+                        matchName: 'uien',
+                        amount: 4,
+                        unit: 'stuks',
+                        scalable: true,
+                      },
+                      {
+                        type: 'update_step',
+                        stap: 2,
+                        tekst:
+                          'Giet af, bewaar wat kookvocht en stamp smeuïg met extra roomboter en warme melk.',
+                      },
+                    ],
+                  },
+                }),
+              },
+            ],
+          },
+        ],
+      }),
+    });
+  });
+
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = 'light';
+    window.localStorage.setItem('receptenboek:v1:theme', 'light');
+    window.localStorage.setItem(
+      'receptenboek:v1:ai-config',
+      JSON.stringify({
+        version: 1,
+        geminiApiKey: 'AIzaVisualAuditKey',
+        model: 'gemini-4-hydrogen',
+        repoWriteToken: 'github_pat_visual_audit',
+      })
+    );
+  });
+
+  await page.goto('/recept/hutspot', { waitUntil: 'domcontentloaded' });
+  await page.locator('h1').first().waitFor({ state: 'visible' });
+  await page.locator('.steps-list input[type="checkbox"]').first().check();
+
+  await page.getByRole('button', { name: /open kookassistent/i }).click();
+  const assistantDlg = page.getByRole('dialog', { name: /kookassistent/i });
+  await assistantDlg.waitFor({ state: 'visible' });
+  await assistantDlg.locator('#cooking-assistant-input').fill('Maak stap 2 voortaan smeuïger met kookvocht');
+  await assistantDlg.getByRole('button', { name: /verstuur vraag/i }).click();
+  await assistantDlg.getByRole('button', { name: /pas aan om uit te proberen/i }).waitFor({ state: 'visible' });
+  await settleAndCapture(
+    page,
+    path.join(outDir, '31-cooking-assistant-drawer-light.png')
+  );
+
+  // Pas voorstel toe -> sluit -> bekijk inline "Niet het origineel" + opengeklapte "Toon origineel"
+  await assistantDlg.getByRole('button', { name: /pas aan om uit te proberen/i }).click();
+  await page.keyboard.press('Escape');
+  const modStep = page.locator('.step-card--modified').first();
+  await modStep.getByRole('button', { name: /toon origineel/i }).click();
+  await modStep.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await settleAndCapture(
+    page,
+    path.join(outDir, '33-recipe-inline-modified-original.png')
+  );
+
+  // Dark mode Kookassistent-drawer
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByRole('button', { name: /schakel naar donkere modus/i }).click();
+  await page.getByRole('button', { name: /open kookassistent/i }).click();
+  await assistantDlg.waitFor({ state: 'visible' });
+  await settleAndCapture(
+    page,
+    path.join(outDir, '32-cooking-assistant-drawer-dark.png')
+  );
+  await page.keyboard.press('Escape');
+
+  // AI-instellingenpaneel (light mode)
+  await page.getByRole('button', { name: /schakel naar lichte modus/i }).click();
+  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
+  await page.getByRole('dialog').locator('.pantry-sync-btn').click();
+  await page.getByRole('tab', { name: /kookassistent/i }).click();
+  await settleAndCapture(
+    page,
+    path.join(outDir, '34-ai-settings-panel.png')
+  );
+  await page.keyboard.press('Escape');
+  await page.unroute('https://generativelanguage.googleapis.com/v1/interactions');
 });

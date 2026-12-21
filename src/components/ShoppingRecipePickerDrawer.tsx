@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Pin, Plus, Search, X } from 'lucide-react';
 import { usePantry } from '../context/PantryContext';
-import { getAllRecipes, getRecipeRole } from '../data/recipes';
+import { getRecipeRole } from '../data/recipes';
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 import {
   formatOverviewCostDisplay,
@@ -22,8 +22,8 @@ export function ShoppingRecipePickerDrawer({
   returnFocusRef,
 }: ShoppingRecipePickerDrawerProps) {
   const [query, setQuery] = useState('');
-  const allRecipes = useMemo(() => getAllRecipes(), []);
   const {
+    effectiveRecipes: allRecipes,
     catalog,
     activePantryIds,
     pinnedIds,

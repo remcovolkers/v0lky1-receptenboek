@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Plus, Search, X } from 'lucide-react';
 import { usePantry } from '../context/PantryContext';
-import { getAllRecipes, getRecipeRole } from '../data/recipes';
+import { getRecipeRole } from '../data/recipes';
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 import { Recipe } from '../types/recipe';
 import { MAX_ADDONS } from '../utils/compose';
@@ -28,7 +28,7 @@ export function AddOnPickerDrawer({
   returnFocusRef,
 }: AddOnPickerDrawerProps) {
   const [query, setQuery] = useState('');
-  const { catalog, activePantryIds, pinnedIdSet } = usePantry();
+  const { effectiveRecipes, catalog, activePantryIds, pinnedIdSet } = usePantry();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -59,7 +59,7 @@ export function AddOnPickerDrawer({
 
   const candidates = useMemo(() => {
     const normalized = query.trim().toLowerCase();
-    return getAllRecipes()
+    return effectiveRecipes
       .filter((r) => r.id !== primaryRecipe.id)
       .filter((r) => {
         if (!normalized) return true;
@@ -84,7 +84,7 @@ export function AddOnPickerDrawer({
         const bSide = getRecipeRole(b) !== 'hoofdgerecht' ? 0 : 1;
         return aSide - bSide;
       });
-  }, [primaryRecipe.id, query, recommendedSet, pinnedIdSet]);
+  }, [effectiveRecipes, primaryRecipe.id, query, recommendedSet, pinnedIdSet]);
 
   if (!isOpen) return null;
 

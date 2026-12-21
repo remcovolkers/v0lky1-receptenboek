@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { AlertCircle, Cloud, ShieldCheck, X } from 'lucide-react';
+import { AlertCircle, Cloud, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { usePantry } from '../context/PantryContext';
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 import { GistSyncError } from '../utils/gistSync';
@@ -35,12 +35,29 @@ export function SyncPairingModal() {
 
   if (!pendingPairing) return null;
 
-  const shortGistId =
-    pendingPairing.gistId.length > 10
+  const hasGist = Boolean(pendingPairing.gistId && pendingPairing.token);
+  const hasAi = Boolean(pendingPairing.aiApiKey);
+  const hasRepoToken = Boolean(pendingPairing.repoWriteToken);
+
+  const shortGistId = pendingPairing.gistId
+    ? pendingPairing.gistId.length > 10
       ? `${pendingPairing.gistId.slice(0, 10)}…`
-      : pendingPairing.gistId;
+      : pendingPairing.gistId
+    : '';
   const replacingDifferentGist =
-    Boolean(syncConfig) && syncConfig?.gistId !== pendingPairing.gistId;
+    hasGist && Boolean(syncConfig) && syncConfig?.gistId !== pendingPairing.gistId;
+
+  const titleText =
+    hasGist && hasAi
+      ? 'Sync & Kookassistent koppelen?'
+      : hasAi
+      ? 'Kookassistent koppelen?'
+      : 'Voorraad-sync koppelen?';
+
+  const subtitleParts: string[] = [];
+  if (hasGist) subtitleParts.push(`Privé GitHub Gist (${shortGistId})`);
+  if (hasAi) subtitleParts.push('Gemini Kookassistent');
+  if (hasRepoToken) subtitleParts.push('Definitief opslaan in repo');
 
   const handleConfirm = async () => {
     setIsConnecting(true);
@@ -78,15 +95,15 @@ export function SyncPairingModal() {
       >
         <div className="drawer-header">
           <div className="drawer-title-group">
-            <h2 id="sync-pairing-modal-title">Voorraad-sync koppelen?</h2>
-            <span className="drawer-subtitle">Privé GitHub Gist ({shortGistId})</span>
+            <h2 id="sync-pairing-modal-title">{titleText}</h2>
+            <span className="drawer-subtitle">{subtitleParts.join(' · ')}</span>
           </div>
           <button
             type="button"
             className="btn btn-ghost btn-icon"
             onClick={handleDismiss}
             disabled={isConnecting}
-            aria-label="Annuleer voorraad-sync koppelen"
+            aria-label="Annuleer koppelen"
           >
             <X size={20} aria-hidden="true" />
           </button>
@@ -94,15 +111,37 @@ export function SyncPairingModal() {
 
         <div className="pairing-modal-body">
           <p>
-            Je hebt een koppel-link geopend voor je persoonlijke voorraadkast. Wil je
-            dit apparaat koppelen aan GitHub Gist <code>{shortGistId}</code>?
+            Je hebt een koppel-link geopend voor dit receptenboek. Dit wordt op dit
+            apparaat ingesteld:
           </p>
+
+          <ul className="pairing-items-list">
+            {hasGist && (
+              <li>
+                <strong>Voorraad, boodschappen & aanpassingen</strong> via privé
+                GitHub Gist <code>{shortGistId}</code>
+              </li>
+            )}
+            {hasAi && (
+              <li>
+                <strong>AI-Kookassistent</strong> (gedeelde Gemini Auth Key)
+              </li>
+            )}
+            {hasRepoToken && (
+              <li>
+                <strong>Definitief opslaan</strong> (GitHub recept-schrijftoken)
+              </li>
+            )}
+          </ul>
 
           <p className="sync-privacy-note">
             <ShieldCheck size={16} aria-hidden="true" />
             <span>
-              Je huidige voorraad op dit apparaat wordt veilig samengevoegd — er gaat
-              niets verloren. De koppel-sleutel is al uit je adresbalk gewist.
+              {hasGist
+                ? 'Je lokale voorraad wordt veilig samengevoegd — er gaat niets verloren. '
+                : ''}
+              Alle sleutels blijven uitsluitend lokaal op dit apparaat en zijn al uit
+              je adresbalk gewist.
             </span>
           </p>
 
@@ -139,9 +178,17 @@ export function SyncPairingModal() {
             onClick={() => void handleConfirm()}
             disabled={isConnecting}
           >
-            <Cloud size={18} aria-hidden="true" />
+            {hasGist ? (
+              <Cloud size={18} aria-hidden="true" />
+            ) : (
+              <Sparkles size={18} aria-hidden="true" />
+            )}
             <span>
-              {isConnecting ? 'Koppelen…' : 'Koppelen & synchroniseren'}
+              {isConnecting
+                ? 'Koppelen…'
+                : hasGist
+                ? 'Koppelen & synchroniseren'
+                : 'Kookassistent koppelen'}
             </span>
           </button>
         </div>

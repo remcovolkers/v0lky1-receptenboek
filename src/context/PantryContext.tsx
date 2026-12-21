@@ -11,6 +11,14 @@ import {
 import { getAllRecipes } from '../data/recipes';
 import { Recipe, SupermarketSection } from '../types/recipe';
 import {
+  AiAssistantConfig,
+  clearAiConfig,
+  DEFAULT_AI_MODEL,
+  loadAiConfig,
+  sanitizeModelName,
+  saveAiConfig,
+} from '../utils/aiAssistant';
+import {
   clearSyncConfig,
   clearSyncPairingHashFromUrl,
   createPantryGist,
@@ -27,6 +35,7 @@ import {
   SyncPairingPayload,
   updatePantryGist,
 } from '../utils/gistSync';
+import { publishRecipeToGitHub, PublishRecipeResult } from '../utils/githubPublish';
 import {
   applyPantryBatchUpdateState,
   buildPantryCatalogIndex,
@@ -49,6 +58,25 @@ import {
   savePinnedRecipesState,
   togglePinnedRecipeState,
 } from '../utils/pins';
+import {
+  addManualCookingNoteState,
+  applyAllRecipeOverrides,
+  applyValidatedProposalToOverridesState,
+  computeRecipeSignature,
+  hasEffectiveBodyOverride,
+  isEntryPublishedPendingBuild,
+  loadRecipeOverridesState,
+  markRecipeOverridePublishedState,
+  mergeRecipeOverridesStates,
+  PreviewProposalResult,
+  prunePublishedOverridesState,
+  RecipeOverrideEntry,
+  RecipeOverridesState,
+  removeCookingNoteState,
+  resetRecipeBodyOverrideState,
+  restoreRecipeOverrideSnapshotState,
+  saveRecipeOverridesState,
+} from '../utils/recipeOverrides';
 import {
   addCustomShoppingItemState,
   buildShoppingList,
@@ -74,7 +102,7 @@ import {
 } from '../utils/shoppingList';
 
 export type PantryDrawerFilter = 'all' | 'in' | 'out' | 'recipe';
-export type PantryDrawerView = 'list' | 'sync';
+export type PantryDrawerView = 'list' | 'sync' | 'ai';
 
 export interface ActiveRecipePantryContext {
   title: string;
@@ -137,7 +165,43 @@ export interface PantryCycleUndoInfo {
   summary: string;
 }
 
+export interface RecipeOverrideUndoInfo {
+  id: number;
+  recipeId: string;
+  summary: string;
+}
+
 export interface PantryContextValue {
+  // Centrale effectieve recepten (originele recepten + eventuele lokale/Gist receptaanpassingen)
+  baseRecipes: Recipe[];
+  effectiveRecipes: Recipe[];
+  getBaseRecipeById: (id: string) => Recipe | undefined;
+  getEffectiveRecipeById: (id: string) => Recipe | undefined;
+  recipeOverridesState: RecipeOverridesState;
+  getRecipeOverrideEntry: (recipeId: string) => RecipeOverrideEntry | undefined;
+  hasRecipeDraftChanges: (recipeId: string) => boolean;
+  applyRecipeProposalOverride: (
+    recipeId: string,
+    preview: PreviewProposalResult,
+    summaryLabel?: string
+  ) => { undoId: number; summary: string };
+  addRecipeCookingNote: (recipeId: string, text: string) => void;
+  removeRecipeCookingNote: (recipeId: string, noteId: string) => void;
+  resetRecipeBodyOverride: (
+    recipeId: string,
+    options?: { keepNotes?: boolean }
+  ) => { undoId: number; summary: string } | null;
+  publishRecipeOverrideToGitHub: (
+    recipeId: string,
+    commitMessage?: string
+  ) => Promise<PublishRecipeResult>;
+  lastRecipeOverrideUndo: RecipeOverrideUndoInfo | null;
+  undoLastRecipeOverrideAction: () => boolean;
+  // AI-kookassistent configuratie (lokaal op apparaat, nooit in Gist)
+  aiConfig: AiAssistantConfig | null;
+  isAiConfigured: boolean;
+  canPublishToGitHub: boolean;
+  updateAiConfig: (next: AiAssistantConfig | null) => void;
   catalog: PantryCatalogIndex;
   storage: PantryStorageState;
   activePantryIds: Set<string>;
@@ -249,11 +313,45 @@ function isBrowserOnline(): boolean {
 }
 
 export function PantryProvider({ children }: { children: ReactNode }) {
-  const allRecipes = useMemo(() => getAllRecipes(), []);
-  const validRecipeIds = useMemo(
-    () => new Set(allRecipes.map((recipe) => recipe.id)),
-    [allRecipes]
+  const baseRecipes = useMemo(() => getAllRecipes(), []);
+  const baseRecipeMap = useMemo(
+    () => new Map<string, Recipe>(baseRecipes.map((r) => [r.id, r])),
+    [baseRecipes]
   );
+  const validRecipeIds = useMemo(
+    () => new Set(baseRecipes.map((recipe) => recipe.id)),
+    [baseRecipes]
+  );
+
+  const [recipeOverridesState, setRecipeOverridesState] =
+    useState<RecipeOverridesState>(() => {
+      const loaded = loadRecipeOverridesState();
+      const pruned = prunePublishedOverridesState(
+        loaded,
+        baseRecipes,
+        new Date().toISOString()
+      );
+      return pruned.state;
+    });
+  const [recipeOverrideUndoRecord, setRecipeOverrideUndoRecord] = useState<{
+    id: number;
+    recipeId: string;
+    summary: string;
+    snapshot: RecipeOverridesState;
+  } | null>(null);
+  const [aiConfig, setAiConfig] = useState<AiAssistantConfig | null>(() =>
+    loadAiConfig()
+  );
+
+  const effectiveRecipes = useMemo(
+    () => applyAllRecipeOverrides(baseRecipes, recipeOverridesState),
+    [baseRecipes, recipeOverridesState]
+  );
+  const effectiveRecipeMap = useMemo(
+    () => new Map<string, Recipe>(effectiveRecipes.map((r) => [r.id, r])),
+    [effectiveRecipes]
+  );
+  const allRecipes = effectiveRecipes;
 
   const [storage, setStorage] = useState<PantryStorageState>(() =>
     loadPantryStorageState()
@@ -315,6 +413,12 @@ export function PantryProvider({ children }: { children: ReactNode }) {
   const shoppingListStateRef = useRef(shoppingListState);
   shoppingListStateRef.current = shoppingListState;
 
+  const recipeOverridesStateRef = useRef(recipeOverridesState);
+  recipeOverridesStateRef.current = recipeOverridesState;
+
+  const aiConfigRef = useRef(aiConfig);
+  aiConfigRef.current = aiConfig;
+
   const syncConfigRef = useRef(syncConfig);
   syncConfigRef.current = syncConfig;
 
@@ -335,6 +439,31 @@ export function PantryProvider({ children }: { children: ReactNode }) {
     saveShoppingListState(shoppingListState);
   }, [shoppingListState]);
 
+  useEffect(() => {
+    saveRecipeOverridesState(recipeOverridesState);
+  }, [recipeOverridesState]);
+
+  const updateAiConfig = useCallback((next: AiAssistantConfig | null) => {
+    const cleaned =
+      next && (next.geminiApiKey.trim() || next.repoWriteToken?.trim())
+        ? {
+            version: 1 as const,
+            geminiApiKey: next.geminiApiKey.trim(),
+            model: sanitizeModelName(next.model),
+            ...(next.repoWriteToken?.trim()
+              ? { repoWriteToken: next.repoWriteToken.trim() }
+              : {}),
+          }
+        : null;
+    aiConfigRef.current = cleaned;
+    setAiConfig(cleaned);
+    if (cleaned) {
+      saveAiConfig(cleaned);
+    } else {
+      clearAiConfig();
+    }
+  }, []);
+
   const persistSyncConfig = useCallback((next: GistSyncConfig | null) => {
     syncConfigRef.current = next;
     setSyncConfig(next);
@@ -346,9 +475,12 @@ export function PantryProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const markLocalMutation = useCallback(
-    (options?: { preserveCycleUndo?: boolean }) => {
+    (options?: { preserveCycleUndo?: boolean; preserveRecipeUndo?: boolean }) => {
       if (!options?.preserveCycleUndo) {
         setPantryCycleUndoRecord(null);
+      }
+      if (!options?.preserveRecipeUndo) {
+        setRecipeOverrideUndoRecord(null);
       }
       setLocalMutationVersion((v) => v + 1);
       const current = syncConfigRef.current;
@@ -357,6 +489,162 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       }
     },
     [persistSyncConfig]
+  );
+
+  const getBaseRecipeById = useCallback(
+    (id: string) => baseRecipeMap.get(id),
+    [baseRecipeMap]
+  );
+
+  const getEffectiveRecipeById = useCallback(
+    (id: string) => effectiveRecipeMap.get(id),
+    [effectiveRecipeMap]
+  );
+
+  const getRecipeOverrideEntry = useCallback(
+    (recipeId: string) => recipeOverridesState.byRecipeId[recipeId],
+    [recipeOverridesState]
+  );
+
+  const hasRecipeDraftChanges = useCallback(
+    (recipeId: string) => {
+      const base = baseRecipeMap.get(recipeId);
+      const entry = recipeOverridesState.byRecipeId[recipeId];
+      if (!base || !entry) return false;
+      if (isEntryPublishedPendingBuild(base, entry)) return false;
+      return hasEffectiveBodyOverride(base, entry);
+    },
+    [baseRecipeMap, recipeOverridesState]
+  );
+
+  const applyRecipeProposalOverride = useCallback(
+    (
+      recipeId: string,
+      preview: PreviewProposalResult,
+      summaryLabel?: string
+    ): { undoId: number; summary: string } => {
+      const now = new Date().toISOString();
+      const prevSnapshot = recipeOverridesStateRef.current;
+      const nextState = applyValidatedProposalToOverridesState(
+        prevSnapshot,
+        recipeId,
+        preview,
+        now
+      );
+      undoSeqRef.current += 1;
+      const undoId = undoSeqRef.current;
+      const summary =
+        summaryLabel?.trim() ||
+        (preview.hasBodyChanges
+          ? 'Recept aangepast (uitproberen actief — nog niet definitief in receptenboek).'
+          : 'Persoonlijke kooknotitie opgeslagen.');
+
+      recipeOverridesStateRef.current = nextState;
+      setRecipeOverridesState(nextState);
+      setRecipeOverrideUndoRecord({
+        id: undoId,
+        recipeId,
+        summary,
+        snapshot: prevSnapshot,
+      });
+      markLocalMutation({ preserveRecipeUndo: true });
+      return { undoId, summary };
+    },
+    [markLocalMutation]
+  );
+
+  const addRecipeCookingNote = useCallback(
+    (recipeId: string, text: string) => {
+      if (!validRecipeIds.has(recipeId) || !text.trim()) return;
+      const now = new Date().toISOString();
+      setRecipeOverridesState((prev) =>
+        addManualCookingNoteState(prev, recipeId, text, now)
+      );
+      markLocalMutation();
+    },
+    [validRecipeIds, markLocalMutation]
+  );
+
+  const removeRecipeCookingNote = useCallback(
+    (recipeId: string, noteId: string) => {
+      const now = new Date().toISOString();
+      setRecipeOverridesState((prev) =>
+        removeCookingNoteState(prev, recipeId, noteId, now)
+      );
+      markLocalMutation();
+    },
+    [markLocalMutation]
+  );
+
+  const resetRecipeBodyOverride = useCallback(
+    (
+      recipeId: string,
+      options?: { keepNotes?: boolean }
+    ): { undoId: number; summary: string } | null => {
+      const prevSnapshot = recipeOverridesStateRef.current;
+      if (!prevSnapshot.byRecipeId[recipeId]) return null;
+      const now = new Date().toISOString();
+      const nextState = resetRecipeBodyOverrideState(
+        prevSnapshot,
+        recipeId,
+        now,
+        options
+      );
+      undoSeqRef.current += 1;
+      const undoId = undoSeqRef.current;
+      const summary = 'Origineel recept hersteld.';
+
+      recipeOverridesStateRef.current = nextState;
+      setRecipeOverridesState(nextState);
+      setRecipeOverrideUndoRecord({
+        id: undoId,
+        recipeId,
+        summary,
+        snapshot: prevSnapshot,
+      });
+      markLocalMutation({ preserveRecipeUndo: true });
+      return { undoId, summary };
+    },
+    [markLocalMutation]
+  );
+
+  const undoLastRecipeOverrideAction = useCallback((): boolean => {
+    if (!recipeOverrideUndoRecord) return false;
+    const rec = recipeOverrideUndoRecord;
+    const now = new Date().toISOString();
+    setRecipeOverrideUndoRecord(null);
+    setRecipeOverridesState((prev) =>
+      restoreRecipeOverrideSnapshotState(prev, rec.snapshot, rec.recipeId, now)
+    );
+    markLocalMutation();
+    return true;
+  }, [recipeOverrideUndoRecord, markLocalMutation]);
+
+  const publishRecipeOverrideToGitHub = useCallback(
+    async (
+      recipeId: string,
+      commitMessage?: string
+    ): Promise<PublishRecipeResult> => {
+      const token = aiConfigRef.current?.repoWriteToken?.trim() ?? '';
+      const effective = effectiveRecipeMap.get(recipeId);
+      if (!effective) {
+        throw new Error('Recept niet gevonden.');
+      }
+      const result = await publishRecipeToGitHub({
+        token,
+        recipe: effective,
+        commitMessage,
+      });
+      const now = new Date().toISOString();
+      const signature = computeRecipeSignature(effective);
+      setRecipeOverridesState((prev) =>
+        markRecipeOverridePublishedState(prev, recipeId, signature, now)
+      );
+      setRecipeOverrideUndoRecord(null);
+      markLocalMutation();
+      return result;
+    },
+    [effectiveRecipeMap, markLocalMutation]
   );
 
   const catalog = useMemo(
@@ -1001,6 +1289,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
         const latestLocalPantry = storageRef.current;
         const latestLocalPins = pinnedStateRef.current;
         const latestLocalShopping = shoppingListStateRef.current;
+        const latestLocalOverrides = recipeOverridesStateRef.current;
 
         if (fetched.notModified) {
           if (activeConfig.pendingPush) {
@@ -1009,7 +1298,8 @@ export function PantryProvider({ children }: { children: ReactNode }) {
               latestLocalPantry,
               fetch,
               latestLocalPins,
-              latestLocalShopping
+              latestLocalShopping,
+              latestLocalOverrides
             );
             nextEtag = pushed.etag ?? nextEtag;
           }
@@ -1055,10 +1345,34 @@ export function PantryProvider({ children }: { children: ReactNode }) {
             shoppingNeedsPush = true;
           }
 
+          let nextOverrides = latestLocalOverrides;
+          let overridesNeedPush = false;
+          if (fetched.recipeOverrides) {
+            const overridesMerge = mergeRecipeOverridesStates(
+              latestLocalOverrides,
+              fetched.recipeOverrides
+            );
+            const pruned = prunePublishedOverridesState(
+              overridesMerge.merged,
+              baseRecipes,
+              new Date().toISOString()
+            );
+            nextOverrides = pruned.state;
+            overridesNeedPush =
+              overridesMerge.needsRemotePush || pruned.prunedIds.length > 0;
+            if (overridesMerge.changedLocally || pruned.prunedIds.length > 0) {
+              recipeOverridesStateRef.current = pruned.state;
+              setRecipeOverridesState(pruned.state);
+            }
+          } else if (Object.keys(latestLocalOverrides.byRecipeId).length > 0) {
+            overridesNeedPush = true;
+          }
+
           if (
             pantryMerge.needsRemotePush ||
             pinsNeedPush ||
             shoppingNeedsPush ||
+            overridesNeedPush ||
             activeConfig.pendingPush
           ) {
             const pantryToPush =
@@ -1076,12 +1390,21 @@ export function PantryProvider({ children }: { children: ReactNode }) {
                     fetched.shoppingList
                   ).merged
                 : nextShopping;
+            const overridesToPush =
+              fetched.recipeOverrides &&
+              recipeOverridesStateRef.current !== nextOverrides
+                ? mergeRecipeOverridesStates(
+                    recipeOverridesStateRef.current,
+                    fetched.recipeOverrides
+                  ).merged
+                : nextOverrides;
             const pushed = await updatePantryGist(
               activeConfig,
               pantryToPush,
               fetch,
               pinsToPush,
-              shoppingToPush
+              shoppingToPush,
+              overridesToPush
             );
             nextEtag = pushed.etag ?? nextEtag;
           }
@@ -1141,12 +1464,17 @@ export function PantryProvider({ children }: { children: ReactNode }) {
           ...shoppingListStateRef.current,
           updatedAt: shoppingListStateRef.current.updatedAt ?? now,
         };
+        const overridesSnapshot: RecipeOverridesState = {
+          ...recipeOverridesStateRef.current,
+          updatedAt: recipeOverridesStateRef.current.updatedAt ?? now,
+        };
         const created = await createPantryGist(
           cleanToken,
           pantrySnapshot,
           fetch,
           pinsSnapshot,
-          shoppingSnapshot
+          shoppingSnapshot,
+          overridesSnapshot
         );
         const nextConfig: GistSyncConfig = {
           version: 1,
@@ -1244,17 +1572,42 @@ export function PantryProvider({ children }: { children: ReactNode }) {
             shoppingNeedsPush = true;
           }
 
+          let mergedOverrides = recipeOverridesStateRef.current;
+          let overridesNeedPush = false;
+          if (fetched.recipeOverrides) {
+            const overridesMerge = mergeRecipeOverridesStates(
+              recipeOverridesStateRef.current,
+              fetched.recipeOverrides
+            );
+            const pruned = prunePublishedOverridesState(
+              overridesMerge.merged,
+              baseRecipes,
+              new Date().toISOString()
+            );
+            mergedOverrides = pruned.state;
+            overridesNeedPush =
+              overridesMerge.needsRemotePush || pruned.prunedIds.length > 0;
+            if (overridesMerge.changedLocally || pruned.prunedIds.length > 0) {
+              recipeOverridesStateRef.current = pruned.state;
+              setRecipeOverridesState(pruned.state);
+            }
+          } else if (Object.keys(recipeOverridesStateRef.current.byRecipeId).length > 0) {
+            overridesNeedPush = true;
+          }
+
           if (
             pantryMerge.needsRemotePush ||
             pinsNeedPush ||
-            shoppingNeedsPush
+            shoppingNeedsPush ||
+            overridesNeedPush
           ) {
             const pushed = await updatePantryGist(
               { gistId: cleanGistId, token: cleanToken },
               pantryMerge.merged,
               fetch,
               mergedPins,
-              mergedShopping
+              mergedShopping,
+              mergedOverrides
             );
             nextEtag = pushed.etag ?? nextEtag;
           }
@@ -1303,9 +1656,27 @@ export function PantryProvider({ children }: { children: ReactNode }) {
 
   const acceptPendingPairing = useCallback(async () => {
     if (!pendingPairing) return;
-    await connectExistingGist(pendingPairing.gistId, pendingPairing.token);
+    if (pendingPairing.gistId && pendingPairing.token) {
+      await connectExistingGist(pendingPairing.gistId, pendingPairing.token);
+    }
+    if (pendingPairing.aiApiKey || pendingPairing.repoWriteToken) {
+      const existing = aiConfigRef.current;
+      updateAiConfig({
+        version: 1,
+        geminiApiKey: pendingPairing.aiApiKey ?? existing?.geminiApiKey ?? '',
+        model: sanitizeModelName(
+          pendingPairing.aiModel ?? existing?.model ?? DEFAULT_AI_MODEL
+        ),
+        ...(pendingPairing.repoWriteToken ?? existing?.repoWriteToken
+          ? {
+              repoWriteToken:
+                pendingPairing.repoWriteToken ?? existing?.repoWriteToken,
+            }
+          : {}),
+      });
+    }
     setPendingPairing(null);
-  }, [pendingPairing, connectExistingGist]);
+  }, [pendingPairing, connectExistingGist, updateAiConfig]);
 
   const dismissPendingPairing = useCallback(() => {
     setPendingPairing(null);
@@ -1428,6 +1799,30 @@ export function PantryProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<PantryContextValue>(
     () => ({
+      baseRecipes,
+      effectiveRecipes,
+      getBaseRecipeById,
+      getEffectiveRecipeById,
+      recipeOverridesState,
+      getRecipeOverrideEntry,
+      hasRecipeDraftChanges,
+      applyRecipeProposalOverride,
+      addRecipeCookingNote,
+      removeRecipeCookingNote,
+      resetRecipeBodyOverride,
+      publishRecipeOverrideToGitHub,
+      lastRecipeOverrideUndo: recipeOverrideUndoRecord
+        ? {
+            id: recipeOverrideUndoRecord.id,
+            recipeId: recipeOverrideUndoRecord.recipeId,
+            summary: recipeOverrideUndoRecord.summary,
+          }
+        : null,
+      undoLastRecipeOverrideAction,
+      aiConfig,
+      isAiConfigured: Boolean(aiConfig?.geminiApiKey?.trim()),
+      canPublishToGitHub: Boolean(aiConfig?.repoWriteToken?.trim()),
+      updateAiConfig,
       catalog,
       storage,
       activePantryIds,
@@ -1496,6 +1891,22 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       dismissPendingPairing,
     }),
     [
+      baseRecipes,
+      effectiveRecipes,
+      getBaseRecipeById,
+      getEffectiveRecipeById,
+      recipeOverridesState,
+      getRecipeOverrideEntry,
+      hasRecipeDraftChanges,
+      applyRecipeProposalOverride,
+      addRecipeCookingNote,
+      removeRecipeCookingNote,
+      resetRecipeBodyOverride,
+      publishRecipeOverrideToGitHub,
+      recipeOverrideUndoRecord,
+      undoLastRecipeOverrideAction,
+      aiConfig,
+      updateAiConfig,
       catalog,
       storage,
       activePantryIds,

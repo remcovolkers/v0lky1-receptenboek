@@ -319,4 +319,52 @@ describe('GitHub Gist voorraad-sync (gistSync.ts)', () => {
       'zoetzure-komkommersla',
     ]);
   });
+
+  it('ondersteunt recipeOverrides in Gist en optionele AI-sleutel in de koppel-QR URL', () => {
+    const url = buildSyncPairingUrl(
+      'deadbeef12345678',
+      'ghp_validtoken',
+      'https://remcovolkers.github.io/v0lky1-receptenboek/',
+      { aiApiKey: 'AIzaTestKey123', aiModel: 'gemini-4-hydrogen' }
+    );
+    const hash = url.slice(url.indexOf('#'));
+    const parsedPairing = parseSyncPairingHash(hash);
+    expect(parsedPairing).toEqual({
+      gistId: 'deadbeef12345678',
+      token: 'ghp_validtoken',
+      aiApiKey: 'AIzaTestKey123',
+      aiModel: 'gemini-4-hydrogen',
+    });
+
+    const aiOnlyUrl = buildSyncPairingUrl(
+      '',
+      '',
+      'https://remcovolkers.github.io/v0lky1-receptenboek/',
+      { aiApiKey: 'AIzaOnlyKey' }
+    );
+    expect(parseSyncPairingHash(aiOnlyUrl.slice(aiOnlyUrl.indexOf('#')))).toEqual({
+      aiApiKey: 'AIzaOnlyKey',
+    });
+
+    const parsedData = parseGistSyncData(
+      JSON.stringify({
+        app: 'v0lky1-receptenboek',
+        schemaVersion: 1,
+        pantry: getDefaultPantryStorageState(),
+        recipeOverrides: {
+          version: 1,
+          byRecipeId: {
+            hutspot: {
+              recipeId: 'hutspot',
+              notes: [{ id: 'n1', text: 'Extra melk', createdAt: '2026-12-21T10:00:00Z' }],
+              updatedAt: '2026-12-21T10:00:00Z',
+            },
+          },
+        },
+      })
+    );
+    expect(parsedData.recipeOverrides?.byRecipeId['hutspot']?.notes?.[0].text).toBe(
+      'Extra melk'
+    );
+  });
 });
