@@ -2,32 +2,28 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 're
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   Check,
-  Clock,
+  ChevronDown,
   Copy,
   Eye,
   EyeOff,
   FileText,
   GitCommitHorizontal,
   History,
-  Layers,
   Minus,
   PackagePlus,
   Pin,
   Plus,
   Printer,
   RotateCcw,
-  ShoppingBag,
-  ShoppingCart,
   SlidersHorizontal,
   Sparkles,
   StickyNote,
   Sun,
   Trash2,
   Undo2,
-  Users,
-  Utensils,
   X,
 } from 'lucide-react';
 import { AddOnPickerDrawer } from '../components/AddOnPickerDrawer';
@@ -36,11 +32,11 @@ import {
   CookedPantryDrawer,
 } from '../components/CookedPantryDrawer';
 import { CookingAssistantDrawer } from '../components/CookingAssistantDrawer';
-import { EffortBadge } from '../components/EffortBadge';
 import {
   FinishShoppingConfirmSelection,
   FinishShoppingDrawer,
 } from '../components/FinishShoppingDrawer';
+import { OverflowMenu, OverflowMenuItem } from '../components/OverflowMenu';
 import { PrintCard } from '../components/PrintCard';
 import { PrintPreviewModal } from '../components/PrintPreviewModal';
 import { usePantry } from '../context/PantryContext';
@@ -80,6 +76,12 @@ import { BASIS_VARIANT_ID, resolveRecipeVariant } from '../utils/variants';
 
 interface LocationState {
   fromSearch?: string;
+}
+
+type MobileRecipeTab = 'ingredienten' | 'bereiding';
+
+function formatStepNumeral(n: number): string {
+  return n < 10 ? `0${n}` : String(n);
 }
 
 export function RecipeDetailPage() {
@@ -122,6 +124,11 @@ export function RecipeDetailPage() {
       ? loadRecipeState(recipe.id, recipe.basisPersonen)
       : getDefaultRecipeState(4)
   );
+  const [mobileTab, setMobileTab] = useState<MobileRecipeTab>(() =>
+    state.checkedSteps.length > 0 || state.checkedMiseEnPlace.length > 0
+      ? 'bereiding'
+      : 'ingredienten'
+  );
   const [feedback, setFeedback] = useState<string | null>(null);
   const [copiedJustNow, setCopiedJustNow] = useState(false);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
@@ -129,9 +136,9 @@ export function RecipeDetailPage() {
   const [showCookedDrawer, setShowCookedDrawer] = useState(false);
   const [showRecipeToPantryDrawer, setShowRecipeToPantryDrawer] = useState(false);
   const [showAssistantDrawer, setShowAssistantDrawer] = useState(false);
-  const [assistantInitialPrompt, setAssistantInitialPrompt] = useState<string | null>(
-    null
-  );
+  const [assistantInitialPrompt, setAssistantInitialPrompt] = useState<
+    string | null
+  >(null);
   const [revealedOriginals, setRevealedOriginals] = useState<Set<string>>(
     () => new Set()
   );
@@ -142,9 +149,9 @@ export function RecipeDetailPage() {
   const [copiedJsonJustNow, setCopiedJsonJustNow] = useState(false);
   const [showNoteForm, setShowNoteForm] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
-  const [overrideStatusMessage, setOverrideStatusMessage] = useState<string | null>(
-    null
-  );
+  const [overrideStatusMessage, setOverrideStatusMessage] = useState<
+    string | null
+  >(null);
   const [localCycleBanner, setLocalCycleBanner] = useState<{
     area: 'post-cook' | 'recipe-to-pantry';
     message: string;
@@ -155,9 +162,8 @@ export function RecipeDetailPage() {
     >;
   } | null>(null);
 
-  const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const pickerTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const adjustPantryTriggerRef = useRef<HTMLButtonElement | null>(null);
   const cookedTriggerRef = useRef<HTMLButtonElement | null>(null);
   const recipeToPantryTriggerRef = useRef<HTMLButtonElement | null>(null);
   const assistantFabRef = useRef<HTMLButtonElement | null>(null);
@@ -175,7 +181,10 @@ export function RecipeDetailPage() {
     () => setShowRecipeToPantryDrawer(false),
     []
   );
-  const closeAssistantDrawer = useCallback(() => setShowAssistantDrawer(false), []);
+  const closeAssistantDrawer = useCallback(
+    () => setShowAssistantDrawer(false),
+    []
+  );
   const consumeAssistantInitialPrompt = useCallback(
     () => setAssistantInitialPrompt(null),
     []
@@ -250,7 +259,14 @@ export function RecipeDetailPage() {
             activeScopeId
           )
         : null,
-    [activeRecipe, selectedAddons, state.personen, state.hidePantry, pantryLookup, activeScopeId]
+    [
+      activeRecipe,
+      selectedAddons,
+      state.personen,
+      state.hidePantry,
+      pantryLookup,
+      activeScopeId,
+    ]
   );
 
   const recipePantryIds = useMemo(
@@ -277,7 +293,13 @@ export function RecipeDetailPage() {
     if (!id) return;
     const loaded = getEffectiveRecipeById(id);
     if (!loaded) return;
-    setState(loadRecipeState(loaded.id, loaded.basisPersonen));
+    const nextState = loadRecipeState(loaded.id, loaded.basisPersonen);
+    setState(nextState);
+    setMobileTab(
+      nextState.checkedSteps.length > 0 || nextState.checkedMiseEnPlace.length > 0
+        ? 'bereiding'
+        : 'ingredienten'
+    );
     setFeedback(null);
     setLocalCycleBanner(null);
     setShowCookedDrawer(false);
@@ -290,7 +312,6 @@ export function RecipeDetailPage() {
     setOverrideStatusMessage(null);
     setShowNoteForm(false);
     setNoteDraft('');
-    // Bewust alleen op route-id zodat live receptaanpassingen kookvinkjes niet resetten
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -364,7 +385,7 @@ export function RecipeDetailPage() {
 
   if (!recipe || !activeRecipe || !meal || !variantResolution) {
     return (
-      <section className="empty-state">
+      <section className="empty-state editorial-empty">
         <h1>Recept niet gevonden</h1>
         <p>
           Dit recept staat niet (meer) in je receptenboek. Ga terug naar het
@@ -393,8 +414,6 @@ export function RecipeDetailPage() {
 
   const isMultiSelectPairing = recipe.aanbevolenErbij?.selectie === 'meerdere';
 
-  // Bij selectie='meerdere' werkt elke chip als onafhankelijke toggle (tot MAX_ADDONS);
-  // bij selectie='een' (bijv. Hutspot met Gehaktballen OF Rookworst) blijft 1-tik wisselen actief.
   const selectRecommendedAddon = (addonId: string | null) => {
     const customIds = extraCustomAddons.map((a) => a.id);
     if (addonId === null) {
@@ -402,7 +421,9 @@ export function RecipeDetailPage() {
       return;
     }
     if (selectedAddonIds.includes(addonId)) {
-      setAddonIdsInUrl(selectedAddonIds.filter((existing) => existing !== addonId));
+      setAddonIdsInUrl(
+        selectedAddonIds.filter((existing) => existing !== addonId)
+      );
       return;
     }
     if (isMultiSelectPairing) {
@@ -413,7 +434,6 @@ export function RecipeDetailPage() {
       }
       return;
     }
-    // 1-tik wisselen als er 0 of 1 aanbevolen optie actief is (met behoud van evt. extra custom bijgerecht)
     if (activeRecommendedIds.length <= 1) {
       setAddonIdsInUrl([addonId, ...customIds].slice(0, MAX_ADDONS));
     } else {
@@ -421,10 +441,11 @@ export function RecipeDetailPage() {
     }
   };
 
-  // Vrij toevoegen/verwijderen vanuit "+ Ander recept" drawer
   const toggleAnyAddon = (addonId: string) => {
     if (selectedAddonIds.includes(addonId)) {
-      setAddonIdsInUrl(selectedAddonIds.filter((existing) => existing !== addonId));
+      setAddonIdsInUrl(
+        selectedAddonIds.filter((existing) => existing !== addonId)
+      );
     } else if (selectedAddonIds.length < MAX_ADDONS) {
       setAddonIdsInUrl([...selectedAddonIds, addonId]);
     }
@@ -457,11 +478,21 @@ export function RecipeDetailPage() {
       checkedGroceriesSet.has(makeGroceryBucketKey(afdeling, item))
   );
 
-  const allMiseKeys = meal.miseSections.flatMap((s) => s.items.map((i) => i.key));
-  const checkedMiseCount = allMiseKeys.filter((k) => checkedMiseSet.has(k)).length;
+  const allMiseKeys = meal.miseSections.flatMap((s) =>
+    s.items.map((i) => i.key)
+  );
+  const checkedMiseCount = allMiseKeys.filter((k) =>
+    checkedMiseSet.has(k)
+  ).length;
 
-  const allStepKeys = meal.stepSections.flatMap((s) => s.steps.map((st) => st.key));
-  const checkedStepsCount = allStepKeys.filter((k) => checkedStepsSet.has(k)).length;
+  const allStepKeys = meal.stepSections.flatMap((s) =>
+    s.steps.map((st) => st.key)
+  );
+  const checkedStepsCount = allStepKeys.filter((k) =>
+    checkedStepsSet.has(k)
+  ).length;
+  const firstUncheckedStepKey =
+    allStepKeys.find((k) => !checkedStepsSet.has(k)) ?? null;
 
   const totalProgressChecks =
     checkedVisibleCount + checkedMiseCount + checkedStepsCount;
@@ -532,26 +563,38 @@ export function RecipeDetailPage() {
     setFeedback('Alle vinkjes voor dit recept zijn gereset.');
   };
 
+  const copyTextSafely = async (text: string): Promise<boolean> => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // val terug op textarea copy
+    }
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return ok;
+    } catch {
+      return false;
+    }
+  };
+
   const handleCopyGroceries = async () => {
     const listText = buildComposedClipboardList(
       meal,
       state.personen,
       checkedGroceriesSet
     );
-
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(listText);
-      } else {
-        const textarea = document.createElement('textarea');
-        textarea.value = listText;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
-      }
+    const ok = await copyTextSafely(listText);
+    if (ok) {
       setCopiedJustNow(true);
       setFeedback(
         `Boodschappenlijst voor ${meal.titel} (${state.personen} ${
@@ -559,7 +602,7 @@ export function RecipeDetailPage() {
         }) gekopieerd.`
       );
       window.setTimeout(() => setCopiedJustNow(false), 2500);
-    } catch {
+    } else {
       setFeedback(
         'Kon niet automatisch kopiëren — kopieer de lijst eventueel handmatig.'
       );
@@ -573,7 +616,6 @@ export function RecipeDetailPage() {
     }, 60);
   };
 
-  const primaryShortTitle = getShortRecipeTitle(recipe.titel);
   const existingShoppingEntry = getShoppingListEntry(recipe.id);
   const activeVariantParam =
     variantResolution.hasVariants && !variantResolution.active.isBasis
@@ -679,14 +721,14 @@ export function RecipeDetailPage() {
 
   const handleCopyRecipeJson = async () => {
     const json = serializeCanonicalRecipeJson(recipe);
-    try {
-      await navigator.clipboard.writeText(json);
+    const ok = await copyTextSafely(json);
+    if (ok) {
       setCopiedJsonJustNow(true);
       setOverrideStatusMessage(
         `Volledige recept-JSON voor ${recipe.titel} gekopieerd naar je klembord.`
       );
       window.setTimeout(() => setCopiedJsonJustNow(false), 2500);
-    } catch {
+    } else {
       setOverrideStatusMessage('Kon recept-JSON niet kopiëren naar klembord.');
     }
   };
@@ -717,6 +759,7 @@ export function RecipeDetailPage() {
   const allRemovedGroceries = Array.from(inlineDiffByRecipeId.values()).flatMap(
     (diff) => diff.removedGroceries
   );
+
   const isExactOnShoppingList =
     Boolean(existingShoppingEntry) &&
     existingShoppingEntry!.personen === state.personen &&
@@ -881,103 +924,410 @@ export function RecipeDetailPage() {
     );
   };
 
+  const isPinned = isRecipePinned(recipe.id);
+
+  const overflowItems: OverflowMenuItem[] = [
+    {
+      id: 'print',
+      label: 'Print A4',
+      icon: <Printer size={16} />,
+      onSelect: triggerPrint,
+    },
+    {
+      id: 'preview',
+      label: 'A4-voorbeeld',
+      icon: <FileText size={16} />,
+      onSelect: () => setShowPrintPreview(true),
+    },
+    {
+      id: 'copy',
+      label: copiedJustNow ? 'Lijst gekopieerd!' : 'Kopieer ingrediënten',
+      icon: copiedJustNow ? <Check size={16} /> : <Copy size={16} />,
+      onSelect: () => void handleCopyGroceries(),
+    },
+    {
+      id: 'pantry',
+      label: 'Voorraad aanpassen',
+      icon: <SlidersHorizontal size={16} />,
+      onSelect: () =>
+        openPantryDrawer({
+          initialFilter: 'recipe',
+          returnFocusRef: menuTriggerRef,
+        }),
+    },
+    {
+      id: 'note',
+      label: 'Kooknotitie toevoegen',
+      icon: <StickyNote size={16} />,
+      onSelect: () => {
+        setMobileTab('bereiding');
+        setShowNoteForm(true);
+      },
+    },
+    ...(totalProgressChecks > 0
+      ? [
+          {
+            id: 'reset-all',
+            label: `Reset alle vinkjes (${totalProgressChecks})`,
+            icon: <RotateCcw size={16} />,
+            onSelect: resetAllChecks,
+          },
+        ]
+      : []),
+  ];
+
+  const compactTime = meal.timeDisplay
+    .replace(/^ca\.\s*/i, '')
+    .replace(/\bminuten\b/gi, 'min');
+
+  const metaCostText =
+    remainingToBuyCount === 0
+      ? 'Alles in huis'
+      : `~${formatEuro(liveCostSummary.estimatedCost)} extra`;
+
   return (
     <>
       <div className="screen-only recipe-detail-screen">
-        <div className="back-row">
-          <Link to={{ pathname: '/', search: fromSearch }} className="back-link">
-            <ArrowLeft size={18} aria-hidden="true" />
-            <span>Alle recepten</span>
+        {/* Focused top action bar (op mobiel vervangt dit de globale header) */}
+        <div className="recipe-top-bar">
+          <Link
+            to={{ pathname: '/', search: fromSearch }}
+            className="back-link"
+          >
+            <ArrowLeft size={17} strokeWidth={1.8} aria-hidden="true" />
+            <span className="back-link-mobile">Recepten</span>
+            <span className="back-link-desktop">Alle recepten</span>
           </Link>
-        </div>
 
-        <section className="recipe-header-card">
-          <div className="recipe-header-top">
-            <span className="category-eyebrow">
-              {recipe.categorie}
-              {meal.isComposed ? ' · Samengesteld gerecht' : ''}
-            </span>
-            <EffortBadge effort={meal.effort} showDescription />
-          </div>
-
-          <h1 className="recipe-detail-title">{meal.titel}</h1>
-
-          <div className="recipe-meta-bar">
-            <span className="meta-item">
-              <Clock size={17} aria-hidden="true" />
-              <span>{meal.timeDisplay}</span>
-            </span>
-            <span
-              className={`meta-item${
-                remainingToBuyCount === 0 ? ' meta-item--free' : ''
+          <div className="recipe-top-actions">
+            <button
+              type="button"
+              className={`recipe-top-btn${
+                isPinned ? ' recipe-top-btn--active' : ''
               }`}
-            >
-              <ShoppingBag size={17} aria-hidden="true" />
-              <span>
-                {remainingToBuyCount === 0 ? (
-                  '€ 0,00 — Alles in huis'
-                ) : (
-                  <>
-                    ~{formatEuro(liveCostSummary.estimatedCost)} extra
-                    {liveCostSummary.isAdjusted
-                      ? ` (normaal ~${formatEuro(liveCostSummary.baseCost)})`
-                      : isScaled
-                      ? ` (basis ${recipe.basisPersonen} pers.)`
-                      : ''}
-                  </>
-                )}
-              </span>
-            </span>
-            <span className="meta-item">
-              <Users size={17} aria-hidden="true" />
-              <span>Basis: {recipe.basisPersonen} pers.</span>
-            </span>
-          </div>
-
-          <div className="action-toolbar">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={triggerPrint}
-            >
-              <Printer size={18} aria-hidden="true" />
-              <span>Print A4</span>
-            </button>
-
-            <button
-              ref={previewTriggerRef}
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setShowPrintPreview(true)}
-              aria-haspopup="dialog"
-            >
-              <FileText size={18} aria-hidden="true" />
-              <span>Voorbeeld</span>
-            </button>
-
-            <button
-              type="button"
-              className="btn btn-secondary"
-              aria-pressed={wakeLock.isActive}
-              onClick={() => void wakeLock.toggle()}
-            >
-              <Sun size={18} aria-hidden="true" />
-              <span>{wakeLock.isActive ? 'Blijft aan' : 'Scherm aan'}</span>
-            </button>
-
-            <button
-              type="button"
-              className="btn btn-secondary"
-              aria-pressed={isRecipePinned(recipe.id)}
+              aria-pressed={isPinned}
+              aria-label={isPinned ? 'Vastgezet — losmaken' : 'Vastzetten'}
+              title={isPinned ? 'Vastgezet' : 'Vastzetten'}
               onClick={() => togglePinRecipe(recipe.id)}
             >
               <Pin
-                size={18}
-                fill={isRecipePinned(recipe.id) ? 'currentColor' : 'none'}
+                size={17}
+                strokeWidth={1.8}
+                fill={isPinned ? 'currentColor' : 'none'}
                 aria-hidden="true"
               />
-              <span>{isRecipePinned(recipe.id) ? 'Vastgezet' : 'Vastzetten'}</span>
+              <span className="recipe-top-btn-label">
+                {isPinned ? 'Vastgezet' : 'Vastzetten'}
+              </span>
             </button>
+
+            <button
+              type="button"
+              className={`recipe-top-btn${
+                wakeLock.isActive ? ' recipe-top-btn--active' : ''
+              }`}
+              aria-pressed={wakeLock.isActive}
+              aria-label={
+                wakeLock.isActive
+                  ? 'Scherm blijft aan — uitzetten'
+                  : 'Scherm aan houden'
+              }
+              title={wakeLock.isActive ? 'Blijft aan' : 'Scherm aan'}
+              onClick={() => void wakeLock.toggle()}
+            >
+              <Sun size={17} strokeWidth={1.8} aria-hidden="true" />
+              <span className="recipe-top-btn-label">
+                {wakeLock.isActive ? 'Blijft aan' : 'Scherm aan'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="recipe-top-btn recipe-top-btn--desktop-only"
+              onClick={triggerPrint}
+            >
+              <Printer size={17} strokeWidth={1.8} aria-hidden="true" />
+              <span className="recipe-top-btn-label">Print A4</span>
+            </button>
+
+            <OverflowMenu
+              items={overflowItems}
+              ariaLabel="Meer acties voor dit recept"
+              triggerRef={menuTriggerRef}
+            />
+          </div>
+        </div>
+
+        {/* Rustige redactionele receptkop direct op het papier — geen 4 kaarten meer */}
+        <header className="recipe-editorial-head">
+          <p className="recipe-editorial-meta">
+            <span>{recipe.categorie}</span>
+            <span aria-hidden="true"> · </span>
+            <span>{meal.effort}</span>
+            <span aria-hidden="true"> · </span>
+            <span>{compactTime}</span>
+            <span aria-hidden="true"> · </span>
+            <span
+              className={
+                remainingToBuyCount === 0 ? 'editorial-in-stock-text' : undefined
+              }
+            >
+              {metaCostText}
+            </span>
+          </p>
+
+          <h1 className="recipe-detail-title">{meal.titel}</h1>
+
+          <div className="recipe-control-bar">
+            <div className="recipe-control-left">
+              <div
+                className="inline-stepper"
+                role="group"
+                aria-label="Aantal personen schalen"
+              >
+                <button
+                  type="button"
+                  className="inline-stepper-btn"
+                  onClick={() => updatePersonen(-1)}
+                  disabled={state.personen <= MIN_PERSONEN}
+                  aria-label="Minder personen"
+                >
+                  <Minus size={16} aria-hidden="true" />
+                </button>
+
+                <output
+                  className="inline-stepper-value"
+                  data-testid="personen-count"
+                  aria-live="polite"
+                >
+                  {state.personen} pers.
+                </output>
+
+                <button
+                  type="button"
+                  className="inline-stepper-btn"
+                  onClick={() => updatePersonen(1)}
+                  disabled={state.personen >= MAX_PERSONEN}
+                  aria-label="Meer personen"
+                >
+                  <Plus size={16} aria-hidden="true" />
+                </button>
+              </div>
+
+              {isScaled && (
+                <button
+                  type="button"
+                  className="inline-reset-link"
+                  onClick={() =>
+                    setState((prev) => ({
+                      ...prev,
+                      personen: recipe.basisPersonen,
+                    }))
+                  }
+                >
+                  Basis ({recipe.basisPersonen})
+                </button>
+              )}
+            </div>
+
+            <div className="recipe-control-right">
+              <button
+                type="button"
+                className={`recipe-list-cta${
+                  isExactOnShoppingList ? ' recipe-list-cta--active' : ''
+                }`}
+                aria-pressed={isExactOnShoppingList}
+                onClick={handleToggleOnShoppingList}
+              >
+                {isExactOnShoppingList ? (
+                  <Check size={16} strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <Plus size={16} strokeWidth={2} aria-hidden="true" />
+                )}
+                <span className="recipe-list-cta-mobile">
+                  {isExactOnShoppingList
+                    ? 'Op lijst'
+                    : isOnListDifferentConfig
+                    ? 'Bijwerken'
+                    : 'Op lijst'}
+                </span>
+                <span className="recipe-list-cta-desktop">
+                  {isExactOnShoppingList
+                    ? 'Staat op lijst'
+                    : isOnListDifferentConfig
+                    ? 'Bijwerken op lijst'
+                    : 'Op boodschappenlijst'}
+                </span>
+              </button>
+
+              {existingShoppingEntry && (
+                <Link
+                  to="/boodschappen"
+                  className="text-link-btn recipe-list-open-link"
+                  aria-label="Bekijk boodschappenlijst"
+                >
+                  <span>Lijst</span>
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+          </div>
+
+          {/* Varianten: rustige onderstreepte tekst-tabs zonder pills of scrollbalk */}
+          {variantResolution.hasVariants && (
+            <div
+              className="recipe-inline-variants"
+              role="group"
+              aria-label={variantResolution.sectionLabel}
+            >
+              <div className="underline-tabs recipe-variant-tabs">
+                {variantResolution.variants.map((variant) => {
+                  const isSelected = variantResolution.active.id === variant.id;
+                  return (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      className={`underline-tab${
+                        isSelected ? ' underline-tab--active' : ''
+                      }`}
+                      aria-pressed={isSelected}
+                      onClick={() => selectVariantInUrl(variant.id)}
+                    >
+                      {variant.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {variantResolution.active.omschrijving && (
+                <p className="recipe-variant-note">
+                  {variantResolution.active.omschrijving}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Combineren / Erbij: één platte, netjes wrappende tekstregel zonder pills of doos */}
+          <div className="recipe-inline-pairing" aria-label="Gerecht samenstellen">
+            {recommendedAddons.length > 0 ? (
+              <>
+                <span className="recipe-pairing-label">Erbij:</span>
+                <div
+                  className="recipe-pairing-links"
+                  role="group"
+                  aria-label={recipe.aanbevolenErbij?.label ?? 'Aanbevolen erbij'}
+                >
+                  {recommendedAddons.map((addon) => {
+                    const isSelected = selectedAddonIds.includes(addon.id);
+                    return (
+                      <button
+                        key={addon.id}
+                        type="button"
+                        className={`pairing-text-btn${
+                          isSelected ? ' pairing-text-btn--active' : ''
+                        }`}
+                        aria-pressed={isSelected}
+                        onClick={() => selectRecommendedAddon(addon.id)}
+                      >
+                        {isSelected && (
+                          <Check size={14} strokeWidth={2.2} aria-hidden="true" />
+                        )}
+                        <span>{getShortRecipeTitle(addon.titel)}</span>
+                      </button>
+                    );
+                  })}
+
+                  {extraCustomAddons.map((addon) => (
+                    <button
+                      key={addon.id}
+                      type="button"
+                      className="pairing-text-btn pairing-text-btn--active"
+                      aria-pressed="true"
+                      onClick={() => toggleAnyAddon(addon.id)}
+                    >
+                      <Check size={14} strokeWidth={2.2} aria-hidden="true" />
+                      <span>{getShortRecipeTitle(addon.titel)}</span>
+                      <X size={13} aria-hidden="true" />
+                    </button>
+                  ))}
+
+                  <button
+                    ref={pickerTriggerRef}
+                    type="button"
+                    className="pairing-more-link"
+                    onClick={() => setShowAddonPicker(true)}
+                    aria-haspopup="dialog"
+                  >
+                    + Kies erbij
+                  </button>
+                </div>
+              </>
+            ) : reversePairings.length > 0 ? (
+              <>
+                <span className="recipe-pairing-label">Lekker bij:</span>
+                <div className="recipe-pairing-links">
+                  {reversePairings.map((host) => (
+                    <Link
+                      key={host.id}
+                      to={`/recept/${host.id}?erbij=${recipe.id}`}
+                      className="pairing-text-btn"
+                    >
+                      <span>{getShortRecipeTitle(host.titel)}</span>
+                      <ArrowUpRight size={13} aria-hidden="true" />
+                    </Link>
+                  ))}
+                  {selectedAddons.map((addon) => (
+                    <button
+                      key={addon.id}
+                      type="button"
+                      className="pairing-text-btn pairing-text-btn--active"
+                      aria-pressed="true"
+                      onClick={() => toggleAnyAddon(addon.id)}
+                    >
+                      <Check size={14} strokeWidth={2.2} aria-hidden="true" />
+                      <span>{getShortRecipeTitle(addon.titel)}</span>
+                      <X size={13} aria-hidden="true" />
+                    </button>
+                  ))}
+                  <button
+                    ref={pickerTriggerRef}
+                    type="button"
+                    className="pairing-more-link"
+                    onClick={() => setShowAddonPicker(true)}
+                    aria-haspopup="dialog"
+                  >
+                    + Kies erbij
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <span className="recipe-pairing-label">Erbij:</span>
+                <div className="recipe-pairing-links">
+                  {selectedAddons.map((addon) => (
+                    <button
+                      key={addon.id}
+                      type="button"
+                      className="pairing-text-btn pairing-text-btn--active"
+                      aria-pressed="true"
+                      onClick={() => toggleAnyAddon(addon.id)}
+                    >
+                      <Check size={14} strokeWidth={2.2} aria-hidden="true" />
+                      <span>{getShortRecipeTitle(addon.titel)}</span>
+                      <X size={13} aria-hidden="true" />
+                    </button>
+                  ))}
+                  <button
+                    ref={pickerTriggerRef}
+                    type="button"
+                    className="pairing-more-link"
+                    onClick={() => setShowAddonPicker(true)}
+                    aria-haspopup="dialog"
+                  >
+                    + Kies erbij
+                  </button>
+                </div>
+              </>
+            )}
           </div>
 
           {feedback && (
@@ -985,15 +1335,16 @@ export function RecipeDetailPage() {
               {feedback}
             </div>
           )}
-        </section>
+        </header>
 
+        {/* 2-traps aanpassingsstatus (vlakke redactionele strip zonder zware doos) */}
         {(primaryInlineDiff?.hasUnpublishedBodyChanges ||
           primaryInlineDiff?.isPublishedPendingBuild ||
           overrideStatusMessage) && (
           <section
-            className={`recipe-draft-banner${
+            className={`recipe-draft-strip${
               primaryInlineDiff?.isPublishedPendingBuild
-                ? ' recipe-draft-banner--published'
+                ? ' recipe-draft-strip--published'
                 : ''
             }`}
             aria-label="Status receptaanpassingen"
@@ -1021,7 +1372,7 @@ export function RecipeDetailPage() {
                   )}
                   <button
                     type="button"
-                    className="btn btn-ghost btn-icon recipe-override-dismiss-btn"
+                    className="icon-action-btn recipe-override-dismiss-btn"
                     onClick={() => setOverrideStatusMessage(null)}
                     aria-label="Sluit melding"
                   >
@@ -1064,9 +1415,8 @@ export function RecipeDetailPage() {
                       </span>
                     </strong>
                     <p className="recipe-draft-text">
-                      Jij en je partner zien deze versie direct op alle gesyncte
-                      apparaten. Bevalt hij? Maak hem definitief of zet het origineel
-                      terug.
+                      Direct actief op alle gesyncte apparaten. Bevalt hij? Maak
+                      hem definitief of zet het origineel terug.
                     </p>
                   </div>
 
@@ -1081,7 +1431,7 @@ export function RecipeDetailPage() {
                             setPublishError(null);
                           }}
                         >
-                          <GitCommitHorizontal size={17} aria-hidden="true" />
+                          <GitCommitHorizontal size={16} aria-hidden="true" />
                           <span>Definitief opslaan in receptenboek</span>
                         </button>
                       ) : (
@@ -1089,11 +1439,9 @@ export function RecipeDetailPage() {
                           <button
                             type="button"
                             className="btn btn-primary"
-                            onClick={() =>
-                              openPantryDrawer({ initialView: 'ai' })
-                            }
+                            onClick={() => openPantryDrawer({ initialView: 'ai' })}
                           >
-                            <GitCommitHorizontal size={17} aria-hidden="true" />
+                            <GitCommitHorizontal size={16} aria-hidden="true" />
                             <span>Definitief opslaan instellen</span>
                           </button>
                           <button
@@ -1102,9 +1450,9 @@ export function RecipeDetailPage() {
                             onClick={() => void handleCopyRecipeJson()}
                           >
                             {copiedJsonJustNow ? (
-                              <Check size={16} aria-hidden="true" />
+                              <Check size={15} aria-hidden="true" />
                             ) : (
-                              <Copy size={16} aria-hidden="true" />
+                              <Copy size={15} aria-hidden="true" />
                             )}
                             <span>
                               {copiedJsonJustNow
@@ -1117,10 +1465,10 @@ export function RecipeDetailPage() {
 
                       <button
                         type="button"
-                        className="btn btn-ghost"
+                        className="text-link-btn"
                         onClick={() => setConfirmResetOverride(true)}
                       >
-                        <RotateCcw size={16} aria-hidden="true" />
+                        <RotateCcw size={15} aria-hidden="true" />
                         <span>Herstel origineel</span>
                       </button>
                     </div>
@@ -1130,7 +1478,7 @@ export function RecipeDetailPage() {
                 {confirmPublish && (
                   <div className="recipe-draft-confirm">
                     <p>
-                      Weet je het zeker? Dit werkt het vaste receptbestand{' '}
+                      Weet je het zeker? Dit werkt{' '}
                       <code>data/recepten/{recipe.id}.json</code> op GitHub bij en
                       maakt deze versie het nieuwe origineel.
                     </p>
@@ -1198,385 +1546,108 @@ export function RecipeDetailPage() {
           </section>
         )}
 
-        {variantResolution.hasVariants && (
-          <section className="variant-card" aria-label={variantResolution.sectionLabel}>
-            <div className="variant-header">
-              <div className="pairing-title-row">
-                <SlidersHorizontal
-                  size={17}
-                  className="pairing-icon"
-                  aria-hidden="true"
-                />
-                <h2 className="pairing-heading">
-                  {variantResolution.sectionLabel}
-                </h2>
-              </div>
-              {variantResolution.active.omschrijving && (
-                <p className="variant-description">
-                  {variantResolution.active.omschrijving}
-                </p>
-              )}
-            </div>
+        {/* Mobiele 2-tab schakelaar (Ingrediënten | Bereiding) — op desktop verborgen */}
+        <div
+          className="underline-tabs recipe-mobile-tabs"
+          role="tablist"
+          aria-label="Receptweergave"
+        >
+          <button
+            type="button"
+            role="tab"
+            id="recipe-tab-ingredienten"
+            aria-selected={mobileTab === 'ingredienten'}
+            aria-controls="recipe-panel-ingredienten"
+            className={`underline-tab${
+              mobileTab === 'ingredienten' ? ' underline-tab--active' : ''
+            }`}
+            onClick={() => setMobileTab('ingredienten')}
+          >
+            {remainingToBuyCount === 0
+              ? 'Ingrediënten (in huis)'
+              : `Ingrediënten (${remainingToBuyCount} halen)`}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="recipe-tab-bereiding"
+            aria-selected={mobileTab === 'bereiding'}
+            aria-controls="recipe-panel-bereiding"
+            className={`underline-tab${
+              mobileTab === 'bereiding' ? ' underline-tab--active' : ''
+            }`}
+            onClick={() => setMobileTab('bereiding')}
+          >
+            Bereiding ({checkedStepsCount}/{allStepKeys.length})
+          </button>
+        </div>
 
-            <div
-              className="pairing-chips variant-chips"
-              role="group"
-              aria-label={variantResolution.sectionLabel}
-            >
-              {variantResolution.variants.map((variant) => {
-                const isSelected = variantResolution.active.id === variant.id;
-                return (
-                  <button
-                    key={variant.id}
-                    type="button"
-                    className="filter-chip filter-chip--compact"
-                    aria-pressed={isSelected}
-                    onClick={() => selectVariantInUrl(variant.id)}
-                  >
-                    {variant.label}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        <section className="scaler-card" aria-label="Aantal personen schalen">
-          <div className="scaler-label-group">
-            <span className="scaler-title">Aantal personen</span>
-            <span className="scaler-hint">
-              {isScaled
-                ? `Alle onderdelen geschaald naar ${state.personen} personen.`
-                : 'Hoeveelheden staan op het basisrecept.'}
-            </span>
-          </div>
-
-          <div className="scaler-controls">
-            <button
-              type="button"
-              className="btn btn-secondary btn-icon"
-              onClick={() => updatePersonen(-1)}
-              disabled={state.personen <= MIN_PERSONEN}
-              aria-label="Minder personen"
-            >
-              <Minus size={18} aria-hidden="true" />
-            </button>
-
-            <output
-              className="scaler-value"
-              data-testid="personen-count"
-              aria-live="polite"
-            >
-              {state.personen} {state.personen === 1 ? 'persoon' : 'personen'}
-            </output>
-
-            <button
-              type="button"
-              className="btn btn-secondary btn-icon"
-              onClick={() => updatePersonen(1)}
-              disabled={state.personen >= MAX_PERSONEN}
-              aria-label="Meer personen"
-            >
-              <Plus size={18} aria-hidden="true" />
-            </button>
-
-            {isScaled && (
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() =>
-                  setState((prev) => ({
-                    ...prev,
-                    personen: recipe.basisPersonen,
-                  }))
-                }
-              >
-                <RotateCcw size={16} aria-hidden="true" />
-                <span>Basis ({recipe.basisPersonen})</span>
-              </button>
-            )}
-          </div>
-        </section>
-
-        {/* Gerecht samenstellen: aanbevolen koppelingen, omgekeerde koppelingen of vrije keuze */}
-        <section className="pairing-card" aria-label="Gerecht samenstellen">
-          {recommendedAddons.length > 0 ? (
-            <>
-              <div className="pairing-header">
-                <div className="pairing-title-row">
-                  <Layers size={17} className="pairing-icon" aria-hidden="true" />
-                  <h2 className="pairing-heading">
-                    {recipe.aanbevolenErbij?.label ?? 'Wat doe je erbij?'}
-                  </h2>
+        {/* Klassieke 2-koloms kookboekspread op desktop; actieve tab op mobiel */}
+        <div
+          className={`recipe-spread recipe-spread--tab-${mobileTab}`}
+        >
+          <aside
+            id="recipe-panel-ingredienten"
+            className="recipe-ingredients-col"
+            aria-label="Boodschappen en keukengerei"
+          >
+            <section className="editorial-section">
+              <div className="editorial-section-head">
+                <div>
+                  <h2 className="editorial-section-title">Boodschappen</h2>
+                  <p className="editorial-section-sub">
+                    {remainingToBuyCount === 0
+                      ? 'Alles in huis'
+                      : `${remainingToBuyCount} te halen`}
+                    {meal.totalPantryCount > 0
+                      ? ` · ${meal.totalPantryCount} op voorraad`
+                      : ''}
+                  </p>
                 </div>
-                <span className="pairing-hint">
-                  Boodschappen, kosten en A4-printkaart passen zich direct aan.
-                </span>
-              </div>
 
-              <div
-                className="pairing-chips"
-                role="group"
-                aria-label={recipe.aanbevolenErbij?.label ?? 'Aanbevolen erbij'}
-              >
-                <button
-                  type="button"
-                  className="filter-chip filter-chip--compact"
-                  aria-pressed={selectedAddonIds.length === 0}
-                  onClick={() => selectRecommendedAddon(null)}
-                >
-                  Alleen {primaryShortTitle}
-                </button>
+                <div className="editorial-section-actions">
+                  {meal.totalPantryCount > 0 && (
+                    <button
+                      type="button"
+                      className="text-link-btn"
+                      aria-pressed={state.hidePantry}
+                      onClick={() =>
+                        setState((prev) => ({
+                          ...prev,
+                          hidePantry: !prev.hidePantry,
+                        }))
+                      }
+                    >
+                      {state.hidePantry ? (
+                        <Eye size={15} aria-hidden="true" />
+                      ) : (
+                        <EyeOff size={15} aria-hidden="true" />
+                      )}
+                      <span>
+                        {state.hidePantry ? 'Toon voorraad' : 'Verberg voorraad'}
+                      </span>
+                    </button>
+                  )}
 
-                {recommendedAddons.map((addon) => (
-                  <button
-                    key={addon.id}
-                    type="button"
-                    className="filter-chip filter-chip--compact"
-                    aria-pressed={selectedAddonIds.includes(addon.id)}
-                    onClick={() => selectRecommendedAddon(addon.id)}
-                  >
-                    + {getShortRecipeTitle(addon.titel)}
-                  </button>
-                ))}
-
-                {extraCustomAddons.map((addon) => (
-                  <button
-                    key={addon.id}
-                    type="button"
-                    className="filter-chip filter-chip--compact"
-                    aria-pressed="true"
-                    onClick={() => toggleAnyAddon(addon.id)}
-                  >
-                    <span>+ {getShortRecipeTitle(addon.titel)}</span>
-                    <X size={14} aria-hidden="true" />
-                  </button>
-                ))}
-
-                <button
-                  ref={pickerTriggerRef}
-                  type="button"
-                  className="btn btn-secondary pairing-more-btn"
-                  onClick={() => setShowAddonPicker(true)}
-                  aria-haspopup="dialog"
-                >
-                  <Plus size={16} aria-hidden="true" />
-                  <span>Ander recept</span>
-                </button>
-              </div>
-            </>
-          ) : reversePairings.length > 0 ? (
-            <>
-              <div className="pairing-header">
-                <div className="pairing-title-row">
-                  <Layers size={17} className="pairing-icon" aria-hidden="true" />
-                  <h2 className="pairing-heading">Lekker bij</h2>
+                  {checkedVisibleCount > 0 && (
+                    <button
+                      type="button"
+                      className="text-link-btn"
+                      onClick={resetGroceries}
+                    >
+                      <RotateCcw size={14} aria-hidden="true" />
+                      <span>Reset</span>
+                    </button>
+                  )}
                 </div>
-                <span className="pairing-hint">
-                  Open direct als samengestelde maaltijd met één boodschappenlijst
-                  en A4-kaart.
-                </span>
               </div>
 
-              <div className="pairing-chips">
-                {reversePairings.map((host) => (
-                  <Link
-                    key={host.id}
-                    to={`/recept/${host.id}?erbij=${recipe.id}`}
-                    className="btn btn-secondary pairing-link-btn"
-                  >
-                    <span>
-                      Combineer met {getShortRecipeTitle(host.titel)}
-                    </span>
-                    <ArrowUpRight size={16} aria-hidden="true" />
-                  </Link>
-                ))}
-
-                {selectedAddons.map((addon) => (
-                  <button
-                    key={addon.id}
-                    type="button"
-                    className="filter-chip filter-chip--compact"
-                    aria-pressed="true"
-                    onClick={() => toggleAnyAddon(addon.id)}
-                  >
-                    <span>+ {getShortRecipeTitle(addon.titel)}</span>
-                    <X size={14} aria-hidden="true" />
-                  </button>
-                ))}
-
-                <button
-                  ref={pickerTriggerRef}
-                  type="button"
-                  className="btn btn-secondary pairing-more-btn"
-                  onClick={() => setShowAddonPicker(true)}
-                  aria-haspopup="dialog"
-                >
-                  <Plus size={16} aria-hidden="true" />
-                  <span>Ander recept</span>
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className="pairing-compact-row">
-              <div className="pairing-title-row">
-                <Layers size={17} className="pairing-icon" aria-hidden="true" />
-                <span className="pairing-compact-label">
-                  {selectedAddons.length > 0
-                    ? 'Samengesteld met:'
-                    : 'Gerecht uitbreiden met een bijgerecht of saus?'}
-                </span>
-              </div>
-
-              <div className="pairing-chips">
-                {selectedAddons.map((addon) => (
-                  <button
-                    key={addon.id}
-                    type="button"
-                    className="filter-chip filter-chip--compact"
-                    aria-pressed="true"
-                    onClick={() => toggleAnyAddon(addon.id)}
-                  >
-                    <span>+ {getShortRecipeTitle(addon.titel)}</span>
-                    <X size={14} aria-hidden="true" />
-                  </button>
-                ))}
-
-                <button
-                  ref={pickerTriggerRef}
-                  type="button"
-                  className="btn btn-secondary pairing-more-btn"
-                  onClick={() => setShowAddonPicker(true)}
-                  aria-haspopup="dialog"
-                >
-                  <Plus size={16} aria-hidden="true" />
-                  <span>
-                    {selectedAddons.length > 0
-                      ? 'Ander recept'
-                      : 'Recept erbij combineren'}
-                  </span>
-                </button>
-              </div>
-            </div>
-          )}
-        </section>
-
-        <div className="recipe-columns">
-          <aside className="recipe-sidebar" aria-label="Boodschappen en keukengerei">
-            <section className="section-card">
-              <div className="section-header">
-                <h2>Boodschappen</h2>
-                <span
-                  className={`progress-pill${
-                    remainingToBuyCount === 0 ? ' progress-pill--done' : ''
-                  }`}
-                >
-                  {remainingToBuyCount === 0
-                    ? 'Alles in huis'
-                    : `Nog ${remainingToBuyCount} te halen${
-                        checkedVisibleCount > 0
-                          ? ` · ${checkedVisibleCount} afgevinkt`
-                          : ''
-                      }`}
-                </span>
-              </div>
-
-              <div className="recipe-shopping-cta-row">
-                <button
-                  type="button"
-                  className={`btn ${
-                    isExactOnShoppingList ? 'btn-secondary' : 'btn-primary'
-                  } recipe-shopping-cta-btn`}
-                  aria-pressed={isExactOnShoppingList}
-                  onClick={handleToggleOnShoppingList}
-                >
-                  {isExactOnShoppingList ? (
-                    <Check size={17} aria-hidden="true" />
-                  ) : (
-                    <ShoppingCart size={17} aria-hidden="true" />
-                  )}
-                  <span>
-                    {isExactOnShoppingList
-                      ? 'Staat op lijst'
-                      : isOnListDifferentConfig
-                      ? 'Bijwerken op lijst'
-                      : 'Zet op boodschappenlijst'}
-                  </span>
-                </button>
-
-                {existingShoppingEntry && (
-                  <Link
-                    to="/boodschappen"
-                    className="btn btn-ghost recipe-shopping-open-link"
-                  >
-                    <span>Bekijk lijst</span>
-                    <ArrowUpRight size={16} aria-hidden="true" />
-                  </Link>
-                )}
-              </div>
-
-              <div className="pantry-toggle-row">
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  aria-pressed={state.hidePantry}
-                  onClick={() =>
-                    setState((prev) => ({
-                      ...prev,
-                      hidePantry: !prev.hidePantry,
-                    }))
-                  }
-                >
-                  {state.hidePantry ? (
-                    <Eye size={17} aria-hidden="true" />
-                  ) : (
-                    <EyeOff size={17} aria-hidden="true" />
-                  )}
-                  <span>
-                    {state.hidePantry
-                      ? `Toon voorraad (${meal.totalPantryCount})`
-                      : `Verberg voorraad (${meal.totalPantryCount})`}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => void handleCopyGroceries()}
-                >
-                  {copiedJustNow ? (
-                    <Check size={17} aria-hidden="true" />
-                  ) : (
-                    <Copy size={17} aria-hidden="true" />
-                  )}
-                  <span>{copiedJustNow ? 'Gekopieerd!' : 'Kopieer lijst'}</span>
-                </button>
-
-                <button
-                  ref={adjustPantryTriggerRef}
-                  type="button"
-                  className="btn btn-ghost pantry-adjust-btn"
-                  aria-haspopup="dialog"
-                  onClick={() =>
-                    openPantryDrawer({
-                      initialFilter: 'recipe',
-                      returnFocusRef: adjustPantryTriggerRef,
-                    })
-                  }
-                >
-                  <SlidersHorizontal size={16} aria-hidden="true" />
-                  <span>Voorraad aanpassen</span>
-                </button>
-
-                {recipeFinishPlan.totalCheckedCount > 0 && (
+              {recipeFinishPlan.totalCheckedCount > 0 && (
+                <div className="recipe-to-pantry-strip">
                   <button
                     ref={recipeToPantryTriggerRef}
                     type="button"
-                    className={`btn ${
-                      liveCostSummary.toBuyCount === 0
-                        ? 'btn-primary'
-                        : 'btn-secondary'
-                    } recipe-to-pantry-btn`}
+                    className="btn btn-secondary recipe-to-pantry-btn"
                     aria-haspopup="dialog"
                     onClick={() => setShowRecipeToPantryDrawer(true)}
                   >
@@ -1585,19 +1656,8 @@ export function RecipeDetailPage() {
                       Zet {recipeFinishPlan.totalCheckedCount} op voorraad
                     </span>
                   </button>
-                )}
-
-                {checkedVisibleCount > 0 && (
-                  <button
-                    type="button"
-                    className="btn btn-ghost"
-                    onClick={resetGroceries}
-                  >
-                    <RotateCcw size={16} aria-hidden="true" />
-                    <span>Reset lijst</span>
-                  </button>
-                )}
-              </div>
+                </div>
+              )}
 
               {localCycleBanner?.area === 'recipe-to-pantry' && (
                 <div
@@ -1613,27 +1673,23 @@ export function RecipeDetailPage() {
                       className="btn btn-secondary shopping-undo-btn"
                       onClick={handleUndoLocalCycle}
                     >
-                      <Undo2 size={16} aria-hidden="true" />
+                      <Undo2 size={15} aria-hidden="true" />
                       <span>Ongedaan maken</span>
                     </button>
                   )}
                 </div>
               )}
 
-              <p className="grocery-helper-note">
-                Vink af wat je al hebt — of zet afgevinkte aankopen daarna direct op voorraad.
-              </p>
-
               {meal.groceryGroups.length === 0 ? (
-                <p className="scaler-hint">
+                <p className="editorial-inline-note">
                   Alle ingrediënten voor deze combinatie staan al in je
                   voorraadkast.
                 </p>
               ) : (
                 meal.groceryGroups.map((group) => (
                   <div key={group.afdeling} className="grocery-group">
-                    <h3 className="grocery-section-heading">{group.afdeling}</h3>
-                    <ul className="check-list">
+                    <h3 className="aisle-heading">{group.afdeling}</h3>
+                    <ul className="hairline-list">
                       {group.items.map((item) => {
                         const isChecked = checkedGroceriesSet.has(item.key);
                         const groceryChange = getGroceryInlineChange(item.key);
@@ -1644,15 +1700,13 @@ export function RecipeDetailPage() {
                         return (
                           <li
                             key={item.key}
-                            className={
-                              groceryChange
-                                ? 'inline-modified-item'
-                                : undefined
-                            }
+                            className={`grocery-hairline-item${
+                              groceryChange ? ' inline-modified-item' : ''
+                            }`}
                           >
                             {groceryChange && (
                               <div className="inline-modified-bar">
-                                <span className="inline-modified-badge">
+                                <span className="inline-modified-label">
                                   {groceryChange.status === 'added'
                                     ? 'Toegevoegd'
                                     : 'Aangepast'}
@@ -1667,15 +1721,16 @@ export function RecipeDetailPage() {
                                     }
                                   >
                                     {isOriginalShown
-                                      ? 'Verberg'
+                                      ? 'Verberg origineel'
                                       : 'Toon origineel'}
                                   </button>
                                 )}
                               </div>
                             )}
+
                             <label
-                              className={`check-row${
-                                isChecked ? ' check-row--checked' : ''
+                              className={`editorial-check-row${
+                                isChecked ? ' editorial-check-row--checked' : ''
                               }`}
                             >
                               <input
@@ -1684,7 +1739,7 @@ export function RecipeDetailPage() {
                                 checked={isChecked}
                                 onChange={() => toggleGrocery(item.key)}
                               />
-                              <span className="check-content">
+                              <span className="check-content grocery-check-content">
                                 <span className="check-text">
                                   {item.quantityText ? (
                                     <>
@@ -1703,18 +1758,24 @@ export function RecipeDetailPage() {
                                     </span>
                                   ) : null}
                                 </span>
-                                <span className="row-pills">
-                                  {item.sourceLabel && (
-                                    <span className="source-pill">
-                                      {item.sourceLabel}
-                                    </span>
-                                  )}
-                                  {item.inVoorraad && (
-                                    <span className="pantry-pill">Voorraad</span>
-                                  )}
-                                </span>
+
+                                {(item.sourceLabel || item.inVoorraad) && (
+                                  <span className="grocery-inline-tags">
+                                    {item.sourceLabel && (
+                                      <span className="grocery-source-text">
+                                        {item.sourceLabel}
+                                      </span>
+                                    )}
+                                    {item.inVoorraad && (
+                                      <span className="editorial-in-stock-text grocery-pantry-text">
+                                        Voorraad
+                                      </span>
+                                    )}
+                                  </span>
+                                )}
                               </span>
                             </label>
+
                             {groceryChange?.originalLine && isOriginalShown && (
                               <p className="inline-original-box">
                                 <strong>Origineel:</strong>{' '}
@@ -1728,10 +1789,18 @@ export function RecipeDetailPage() {
                   </div>
                 ))
               )}
+
               {allRemovedGroceries.length > 0 && (
                 <details className="inline-removed-details">
                   <summary>
-                    Verwijderd uit origineel ({allRemovedGroceries.length})
+                    <span>
+                      Verwijderd uit origineel ({allRemovedGroceries.length})
+                    </span>
+                    <ChevronDown
+                      size={16}
+                      className="details-chevron"
+                      aria-hidden="true"
+                    />
                   </summary>
                   <ul>
                     {allRemovedGroceries.map((rem, idx) => (
@@ -1744,14 +1813,11 @@ export function RecipeDetailPage() {
               )}
             </section>
 
-            <section className="section-card">
-              <div className="section-header">
-                <h2>Keukengerei</h2>
-              </div>
+            <section className="editorial-section editorial-utensils-section">
+              <h2 className="editorial-section-title">Keukengerei</h2>
               <ul className="utensil-list">
                 {meal.keukengerei.map((tool) => (
                   <li key={tool} className="utensil-item">
-                    <span className="utensil-bullet" aria-hidden="true" />
                     <span>{tool}</span>
                   </li>
                 ))}
@@ -1759,12 +1825,15 @@ export function RecipeDetailPage() {
             </section>
           </aside>
 
-          <div className="recipe-main-col">
-            <section className="section-card">
-              <div className="section-header">
-                <h2>Mise-en-place</h2>
-                <span className="progress-pill">
-                  {checkedMiseCount} / {allMiseKeys.length} klaar
+          <div
+            id="recipe-panel-bereiding"
+            className="recipe-steps-col"
+          >
+            <section className="editorial-section">
+              <div className="editorial-section-head">
+                <h2 className="editorial-section-title">Mise-en-place</h2>
+                <span className="editorial-section-count">
+                  {checkedMiseCount} / {allMiseKeys.length}
                 </span>
               </div>
 
@@ -1779,13 +1848,13 @@ export function RecipeDetailPage() {
                           className="component-open-link"
                         >
                           <span>Open los recept</span>
-                          <ArrowUpRight size={15} aria-hidden="true" />
+                          <ArrowUpRight size={14} aria-hidden="true" />
                         </Link>
                       )}
                     </div>
                   )}
 
-                  <ul className="check-list">
+                  <ul className="hairline-list">
                     {section.items.map((prep, prepIdx) => {
                       const isChecked = checkedMiseSet.has(prep.key);
                       const secDiff = inlineDiffByRecipeId.get(section.recipeId);
@@ -1794,16 +1863,17 @@ export function RecipeDetailPage() {
                       const miseDiffKey = `mise:${section.recipeId}:${prepIdx}`;
                       const isOriginalShown =
                         revealedOriginals.has(miseDiffKey);
+
                       return (
                         <li
                           key={prep.key}
-                          className={
-                            miseChange ? 'inline-modified-item' : undefined
-                          }
+                          className={`mise-hairline-item${
+                            miseChange ? ' inline-modified-item' : ''
+                          }`}
                         >
                           {miseChange && (
                             <div className="inline-modified-bar">
-                              <span className="inline-modified-badge">
+                              <span className="inline-modified-label">
                                 {miseChange.status === 'added'
                                   ? 'Toegevoegd'
                                   : 'Aangepast'}
@@ -1818,15 +1888,15 @@ export function RecipeDetailPage() {
                                   }
                                 >
                                   {isOriginalShown
-                                    ? 'Verberg'
+                                    ? 'Verberg origineel'
                                     : 'Toon origineel'}
                                 </button>
                               )}
                             </div>
                           )}
                           <label
-                            className={`check-row${
-                              isChecked ? ' check-row--checked' : ''
+                            className={`editorial-check-row${
+                              isChecked ? ' editorial-check-row--checked' : ''
                             }`}
                           >
                             <input
@@ -1847,16 +1917,24 @@ export function RecipeDetailPage() {
                       );
                     })}
                   </ul>
+
                   {(inlineDiffByRecipeId.get(section.recipeId)?.removedMise
                     .length ?? 0) > 0 && (
                     <details className="inline-removed-details">
                       <summary>
-                        Verwijderd uit originele mise-en-place (
-                        {
-                          inlineDiffByRecipeId.get(section.recipeId)!
-                            .removedMise.length
-                        }
-                        )
+                        <span>
+                          Verwijderd uit originele mise-en-place (
+                          {
+                            inlineDiffByRecipeId.get(section.recipeId)!
+                              .removedMise.length
+                          }
+                          )
+                        </span>
+                        <ChevronDown
+                          size={16}
+                          className="details-chevron"
+                          aria-hidden="true"
+                        />
                       </summary>
                       <ul>
                         {inlineDiffByRecipeId
@@ -1871,11 +1949,11 @@ export function RecipeDetailPage() {
               ))}
             </section>
 
-            <section className="section-card">
-              <div className="section-header">
-                <h2>Bereidingswijze</h2>
-                <span className="progress-pill">
-                  {checkedStepsCount} / {allStepKeys.length} stappen
+            <section className="editorial-section">
+              <div className="editorial-section-head">
+                <h2 className="editorial-section-title">Bereidingswijze</h2>
+                <span className="editorial-section-count">
+                  {checkedStepsCount} / {allStepKeys.length}
                 </span>
               </div>
 
@@ -1890,31 +1968,36 @@ export function RecipeDetailPage() {
                           className="component-open-link"
                         >
                           <span>Open los recept</span>
-                          <ArrowUpRight size={15} aria-hidden="true" />
+                          <ArrowUpRight size={14} aria-hidden="true" />
                         </Link>
                       )}
                     </div>
                   )}
 
-                  <ol className="steps-list">
+                  <ol className="editorial-steps-list">
                     {section.steps.map((step) => {
                       const isDone = checkedStepsSet.has(step.key);
+                      const isActiveStep =
+                        !isDone && firstUncheckedStepKey === step.key;
                       const secDiff = inlineDiffByRecipeId.get(section.recipeId);
                       const stepChange =
                         secDiff?.changedStepsByNumber.get(step.stap) ?? null;
                       const stepDiffKey = `step:${section.recipeId}:${step.stap}`;
                       const isOriginalShown =
                         revealedOriginals.has(stepDiffKey);
+
                       return (
                         <li
                           key={step.key}
-                          className={`step-card${
-                            isDone ? ' step-card--done' : ''
-                          }${stepChange ? ' step-card--modified' : ''}`}
+                          className={`editorial-step${
+                            isDone ? ' editorial-step--done' : ''
+                          }${isActiveStep ? ' editorial-step--active' : ''}${
+                            stepChange ? ' editorial-step--modified' : ''
+                          }`}
                         >
                           {stepChange && (
                             <div className="inline-modified-bar inline-modified-bar--step">
-                              <span className="inline-modified-badge">
+                              <span className="inline-modified-label">
                                 {stepChange.status === 'added'
                                   ? 'Nieuwe stap'
                                   : 'Aangepast'}
@@ -1929,35 +2012,41 @@ export function RecipeDetailPage() {
                                   }
                                 >
                                   {isOriginalShown
-                                    ? 'Verberg'
+                                    ? 'Verberg origineel'
                                     : 'Toon origineel'}
                                 </button>
                               )}
                             </div>
                           )}
-                          <label className="step-label">
+
+                          <label className="editorial-step-label">
+                            <span
+                              className="editorial-step-num"
+                              aria-hidden="true"
+                            >
+                              {formatStepNumeral(step.stap)}
+                            </span>
+
+                            <span className="editorial-step-body">
+                              <span className="editorial-step-title">
+                                {step.titel}
+                              </span>
+                              <span className="editorial-step-text">
+                                {step.tekst}
+                              </span>
+                            </span>
+
                             <input
                               type="checkbox"
-                              className="check-input"
+                              className="check-input editorial-step-check"
                               checked={isDone}
                               onChange={() => toggleStep(step.key)}
                               aria-label={`${
                                 meal.isComposed ? `${section.shortTitle} — ` : ''
                               }Stap ${step.stap}: ${step.titel}`}
                             />
-                            <span className="step-number" aria-hidden="true">
-                              {step.stap}
-                            </span>
-                            <span className="step-body">
-                              <span
-                                className="step-title"
-                                style={{ display: 'block' }}
-                              >
-                                {step.titel}
-                              </span>
-                              <span className="step-text">{step.tekst}</span>
-                            </span>
                           </label>
+
                           {stepChange?.originalStep && isOriginalShown && (
                             <div className="inline-original-box inline-original-box--step">
                               <strong>
@@ -1971,16 +2060,24 @@ export function RecipeDetailPage() {
                       );
                     })}
                   </ol>
+
                   {(inlineDiffByRecipeId.get(section.recipeId)?.removedSteps
                     .length ?? 0) > 0 && (
                     <details className="inline-removed-details">
                       <summary>
-                        Verwijderde originele stappen (
-                        {
-                          inlineDiffByRecipeId.get(section.recipeId)!
-                            .removedSteps.length
-                        }
-                        )
+                        <span>
+                          Verwijderde originele stappen (
+                          {
+                            inlineDiffByRecipeId.get(section.recipeId)!
+                              .removedSteps.length
+                          }
+                          )
+                        </span>
+                        <ChevronDown
+                          size={16}
+                          className="details-chevron"
+                          aria-hidden="true"
+                        />
                       </summary>
                       <ul>
                         {inlineDiffByRecipeId
@@ -1999,123 +2096,113 @@ export function RecipeDetailPage() {
                 </div>
               ))}
 
-              <div className="cooking-notes-box">
-                <div className="cooking-notes-head">
-                  <span className="cooking-notes-title">
-                    <StickyNote size={16} aria-hidden="true" />
-                    <span>
-                      Persoonlijke kooknotities
-                      {primaryNotes.length > 0 ? ` (${primaryNotes.length})` : ''}
+              {/* Persoonlijke kooknotities (compact haarlijn-blok) */}
+              {(primaryNotes.length > 0 || showNoteForm) && (
+                <div className="cooking-notes-editorial">
+                  <div className="cooking-notes-head">
+                    <span className="aisle-heading">
+                      Kooknotities
+                      {primaryNotes.length > 0
+                        ? ` (${primaryNotes.length})`
+                        : ''}
                     </span>
-                  </span>
-                  {!showNoteForm && (
-                    <button
-                      type="button"
-                      className="btn btn-ghost cooking-notes-add-btn"
-                      onClick={() => setShowNoteForm(true)}
-                    >
-                      <Plus size={15} aria-hidden="true" />
-                      <span>Notitie toevoegen</span>
-                    </button>
-                  )}
-                </div>
-
-                {primaryNotes.length > 0 && (
-                  <ul className="cooking-notes-list">
-                    {primaryNotes.map((note) => (
-                      <li key={note.id} className="cooking-note-row">
-                        <span className="cooking-note-text">{note.text}</span>
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-icon cooking-note-del"
-                          onClick={() =>
-                            removeRecipeCookingNote(recipe.id, note.id)
-                          }
-                          aria-label={`Verwijder kooknotitie: ${note.text}`}
-                        >
-                          <Trash2 size={15} aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                {showNoteForm && (
-                  <form
-                    className="cooking-note-form"
-                    onSubmit={handleAddManualNote}
-                  >
-                    <label htmlFor="manual-cooking-note" className="sr-only">
-                      Persoonlijke kooknotitie voor dit recept
-                    </label>
-                    <input
-                      id="manual-cooking-note"
-                      type="text"
-                      className="sync-input"
-                      maxLength={MAX_COOKING_NOTE_LENGTH}
-                      placeholder="Bijv. Oven op 190 °C, 5 min langer voor extra krokante korst"
-                      value={noteDraft}
-                      onChange={(e) => setNoteDraft(e.target.value)}
-                    />
-                    <div className="cooking-note-form-actions">
-                      <button
-                        type="submit"
-                        className="btn btn-primary"
-                        disabled={noteDraft.trim().length === 0}
-                      >
-                        Opslaan
-                      </button>
+                    {!showNoteForm && (
                       <button
                         type="button"
-                        className="btn btn-ghost"
-                        onClick={() => {
-                          setShowNoteForm(false);
-                          setNoteDraft('');
-                        }}
+                        className="text-link-btn"
+                        onClick={() => setShowNoteForm(true)}
                       >
-                        Annuleren
+                        <Plus size={14} aria-hidden="true" />
+                        <span>Notitie</span>
                       </button>
-                    </div>
-                  </form>
-                )}
-              </div>
+                    )}
+                  </div>
 
-              <div
-                className={`post-cook-card${
-                  allStepsDone ? ' post-cook-card--ready' : ''
-                }`}
-              >
-                <div className="post-cook-copy">
-                  <strong className="post-cook-title">
-                    {allStepsDone ? 'Alle stappen klaar!' : 'Klaar met koken?'}
-                  </strong>
-                  <p className="post-cook-text">
-                    {allStepsDone
-                      ? 'Tik kort aan welke ingrediënten nu op zijn — zo blijven je voorraad en receptprijzen direct kloppen.'
-                      : 'Ook handig als je vanaf de A4-printkaart kookt: werk in 10 seconden bij wat nu op is.'}
-                  </p>
+                  {primaryNotes.length > 0 && (
+                    <ul className="hairline-list">
+                      {primaryNotes.map((note) => (
+                        <li key={note.id} className="cooking-note-hairline-row">
+                          <span className="cooking-note-text">{note.text}</span>
+                          <button
+                            type="button"
+                            className="icon-action-btn cooking-note-del"
+                            onClick={() =>
+                              removeRecipeCookingNote(recipe.id, note.id)
+                            }
+                            aria-label={`Verwijder kooknotitie: ${note.text}`}
+                          >
+                            <Trash2 size={15} aria-hidden="true" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {showNoteForm && (
+                    <form
+                      className="cooking-note-form"
+                      onSubmit={handleAddManualNote}
+                    >
+                      <label htmlFor="manual-cooking-note" className="sr-only">
+                        Persoonlijke kooknotitie voor dit recept
+                      </label>
+                      <input
+                        id="manual-cooking-note"
+                        type="text"
+                        className="editorial-text-input"
+                        maxLength={MAX_COOKING_NOTE_LENGTH}
+                        placeholder="Bijv. Oven op 190 °C, 5 min langer voor krokante korst"
+                        value={noteDraft}
+                        onChange={(e) => setNoteDraft(e.target.value)}
+                      />
+                      <div className="cooking-note-form-actions">
+                        <button
+                          type="submit"
+                          className="btn btn-primary"
+                          disabled={noteDraft.trim().length === 0}
+                        >
+                          Opslaan
+                        </button>
+                        <button
+                          type="button"
+                          className="text-link-btn"
+                          onClick={() => {
+                            setShowNoteForm(false);
+                            setNoteDraft('');
+                          }}
+                        >
+                          Annuleren
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </div>
-                <div className="post-cook-actions">
-                  <button
-                    ref={cookedTriggerRef}
-                    type="button"
-                    className={`btn ${
-                      allStepsDone ? 'btn-primary' : 'btn-secondary'
-                    } post-cook-btn`}
-                    aria-haspopup="dialog"
-                    onClick={() => setShowCookedDrawer(true)}
-                  >
-                    <Utensils size={17} aria-hidden="true" />
-                    <span>
-                      {allStepsDone
-                        ? 'Gekookt! Voorraad bijwerken'
-                        : 'Gekookt — voorraad bijwerken'}
-                    </span>
-                  </button>
+              )}
+
+              {/* Rustige afrondingsregel onderaan het recept (zoals Stitch Screens 2 & 5) */}
+              <div className="post-cook-editorial">
+                <button
+                  ref={cookedTriggerRef}
+                  type="button"
+                  className={`post-cook-editorial-row${
+                    allStepsDone ? ' post-cook-editorial-row--ready' : ''
+                  }`}
+                  aria-haspopup="dialog"
+                  onClick={() => setShowCookedDrawer(true)}
+                >
+                  <span>
+                    {allStepsDone
+                      ? 'Alle stappen klaar — werk voorraad bij'
+                      : 'Gekookt? Werk voorraad bij'}
+                  </span>
+                  <ArrowRight size={17} strokeWidth={1.8} aria-hidden="true" />
+                </button>
+
+                <div className="post-cook-secondary-links">
                   <button
                     ref={postCookRefineRef}
                     type="button"
-                    className="btn btn-ghost post-cook-refine-btn"
+                    className="text-link-btn"
                     aria-haspopup="dialog"
                     onClick={() => {
                       activeAssistantTriggerRef.current = postCookRefineRef;
@@ -2125,9 +2212,31 @@ export function RecipeDetailPage() {
                       setShowAssistantDrawer(true);
                     }}
                   >
-                    <Sparkles size={15} aria-hidden="true" />
+                    <Sparkles size={14} aria-hidden="true" />
                     <span>Iets aanpassen voor volgende keer?</span>
                   </button>
+
+                  {!showNoteForm && primaryNotes.length === 0 && (
+                    <button
+                      type="button"
+                      className="text-link-btn"
+                      onClick={() => setShowNoteForm(true)}
+                    >
+                      <Plus size={14} aria-hidden="true" />
+                      <span>Kooknotitie toevoegen</span>
+                    </button>
+                  )}
+
+                  {totalProgressChecks > 0 && (
+                    <button
+                      type="button"
+                      className="text-link-btn"
+                      onClick={resetAllChecks}
+                    >
+                      <RotateCcw size={14} aria-hidden="true" />
+                      <span>Reset vinkjes ({totalProgressChecks})</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -2145,29 +2254,17 @@ export function RecipeDetailPage() {
                       className="btn btn-secondary shopping-undo-btn"
                       onClick={handleUndoLocalCycle}
                     >
-                      <Undo2 size={16} aria-hidden="true" />
+                      <Undo2 size={15} aria-hidden="true" />
                       <span>Ongedaan maken</span>
                     </button>
                   )}
-                </div>
-              )}
-
-              {totalProgressChecks > 0 && (
-                <div className="reset-footer-row">
-                  <button
-                    type="button"
-                    className="btn btn-ghost"
-                    onClick={resetAllChecks}
-                  >
-                    <RotateCcw size={16} aria-hidden="true" />
-                    <span>Reset alle vinkjes ({totalProgressChecks})</span>
-                  </button>
                 </div>
               )}
             </section>
           </div>
         </div>
 
+        {/* Ingetogen "cut paper" Kookhulp-knop rechtsonder (geen schreeuwende rode pill) */}
         <button
           ref={assistantFabRef}
           type="button"
@@ -2180,12 +2277,16 @@ export function RecipeDetailPage() {
             setShowAssistantDrawer(true);
           }}
         >
-          <Sparkles size={19} aria-hidden="true" />
+          <Sparkles
+            size={17}
+            className="cook-assistant-fab-icon"
+            aria-hidden="true"
+          />
           <span className="cook-assistant-fab-label">Kookhulp</span>
         </button>
       </div>
 
-      {/* Verborgen op scherm; wordt exact de 1-pagina A4-printkaart onder @media print */}
+      {/* Verborgen op scherm; exact de 1-pagina A4-printkaart onder @media print */}
       <div className="print-only-sheet" aria-hidden="true">
         <PrintCard
           meal={meal}
@@ -2207,7 +2308,7 @@ export function RecipeDetailPage() {
             hidePantryOnPrint: !prev.hidePantryOnPrint,
           }))
         }
-        returnFocusRef={previewTriggerRef}
+        returnFocusRef={menuTriggerRef}
       />
 
       <AddOnPickerDrawer

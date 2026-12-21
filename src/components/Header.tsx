@@ -1,58 +1,48 @@
-import {
-  AlertCircle,
-  BookOpen,
-  Cloud,
-  CloudOff,
-  Moon,
-  Package,
-  RefreshCw,
-  ShoppingCart,
-  Sun,
-} from 'lucide-react';
+import { BookOpen, Moon, Settings, Sun } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { GistSyncStatus } from '../utils/gistSync';
 
 interface HeaderProps {
   activePantryCount: number;
-  isCustomPantry: boolean;
   shoppingListCount: number;
   shoppingListEntryCount: number;
   syncStatus: GistSyncStatus;
   isDark: boolean;
   onToggleTheme: () => void;
-  onOpenPantry: () => void;
-  pantryTriggerRef: React.RefObject<HTMLButtonElement | null>;
+  onOpenSettings: () => void;
+  settingsTriggerRef: React.RefObject<HTMLButtonElement | null>;
 }
 
-function getSyncTitle(status: GistSyncStatus): string | undefined {
+function getSettingsAriaLabel(status: GistSyncStatus): string {
   switch (status) {
-    case 'synced':
-      return 'Voorraad, vastgezette recepten en boodschappenlijst gesynchroniseerd met je privé GitHub Gist';
-    case 'syncing':
-      return 'Bezig met synchroniseren…';
-    case 'offline':
-      return 'Offline — wijzigingen worden later gesynct';
     case 'error':
-      return 'Synchronisatiefout — open de voorraadkast om te herstellen';
+      return 'Instellingen — synchronisatiefout, open om te herstellen';
+    case 'offline':
+      return 'Instellingen — offline, synchronisatie in wachtrij';
+    case 'syncing':
+      return 'Instellingen — bezig met synchroniseren';
+    case 'synced':
+      return 'Instellingen — gesynchroniseerd';
     default:
-      return undefined;
+      return 'Instellingen, sync en kookassistent';
   }
 }
 
 export function Header({
   activePantryCount,
-  isCustomPantry,
   shoppingListCount,
   shoppingListEntryCount,
   syncStatus,
   isDark,
   onToggleTheme,
-  onOpenPantry,
-  pantryTriggerRef,
+  onOpenSettings,
+  settingsTriggerRef,
 }: HeaderProps) {
   const location = useLocation();
-  const isOnShoppingPage = location.pathname === '/boodschappen';
-  const showSyncBadge = syncStatus !== 'unconfigured' && syncStatus !== 'idle';
+  const isOnRecipeDetail = location.pathname.startsWith('/recept/');
+  const isOnRecipes = location.pathname === '/' || isOnRecipeDetail;
+  const isOnShopping = location.pathname === '/boodschappen';
+  const isOnPantry = location.pathname === '/voorraad';
 
   const shoppingTitle =
     shoppingListEntryCount > 0
@@ -65,27 +55,69 @@ export function Header({
         })`
       : 'Boodschappenlijst';
 
+  const showSyncDot =
+    syncStatus === 'error' ||
+    syncStatus === 'offline' ||
+    syncStatus === 'synced' ||
+    syncStatus === 'syncing';
+
   return (
     <>
       <a href="#main-content" className="skip-link">
         Direct naar inhoud
       </a>
-      <header className="site-header">
+      <header
+        className={`site-header${
+          isOnRecipeDetail ? ' site-header--hide-mobile' : ''
+        }`}
+      >
         <div className="site-header-inner">
           <Link to="/" className="brand-link">
             <span className="brand-mark" aria-hidden="true">
-              <BookOpen size={20} strokeWidth={2.2} />
+              <BookOpen size={19} strokeWidth={2} />
             </span>
-            <span className="brand-text">
-              <span className="brand-title">Receptenboek</span>
-              <span className="brand-subtitle">Koken vanaf de basis</span>
-            </span>
+            <span className="brand-title">Receptenboek</span>
           </Link>
+
+          <nav className="desktop-nav" aria-label="Hoofdnavigatie">
+            <Link
+              to="/"
+              className={`desktop-nav-link${
+                isOnRecipes ? ' desktop-nav-link--active' : ''
+              }`}
+              aria-current={location.pathname === '/' ? 'page' : undefined}
+            >
+              Recepten
+            </Link>
+            <Link
+              to="/boodschappen"
+              className={`desktop-nav-link${
+                isOnShopping ? ' desktop-nav-link--active' : ''
+              }`}
+              aria-current={isOnShopping ? 'page' : undefined}
+              title={shoppingTitle}
+            >
+              <span>Boodschappen</span>
+              {shoppingListCount > 0 && (
+                <span className="desktop-nav-count">· {shoppingListCount}</span>
+              )}
+            </Link>
+            <Link
+              to="/voorraad"
+              className={`desktop-nav-link${
+                isOnPantry ? ' desktop-nav-link--active' : ''
+              }`}
+              aria-current={isOnPantry ? 'page' : undefined}
+              title={`Voorraad (${activePantryCount} in huis)`}
+            >
+              <span>Voorraad</span>
+            </Link>
+          </nav>
 
           <div className="header-actions">
             <button
               type="button"
-              className="btn btn-secondary btn-icon header-theme-btn"
+              className="icon-action-btn header-theme-btn"
               onClick={onToggleTheme}
               aria-label={
                 isDark
@@ -99,68 +131,28 @@ export function Header({
               }
             >
               {isDark ? (
-                <Sun size={18} aria-hidden="true" />
+                <Sun size={19} strokeWidth={1.8} aria-hidden="true" />
               ) : (
-                <Moon size={18} aria-hidden="true" />
+                <Moon size={19} strokeWidth={1.8} aria-hidden="true" />
               )}
             </button>
 
-            <Link
-              to="/boodschappen"
-              className={`btn btn-secondary header-shopping-btn${
-                isOnShoppingPage
-                  ? ' header-shopping-btn--active'
-                  : shoppingListCount > 0
-                  ? ' header-shopping-btn--has-items'
-                  : ''
-              }`}
-              aria-current={isOnShoppingPage ? 'page' : undefined}
-              title={shoppingTitle}
-            >
-              <ShoppingCart
-                size={17}
-                className="header-shopping-icon"
-                aria-hidden="true"
-              />
-              <span className="header-responsive-label">Boodschappen</span>
-              {shoppingListCount > 0 && (
-                <span className="header-count-pill">{shoppingListCount}</span>
-              )}
-            </Link>
-
             <button
-              ref={pantryTriggerRef}
+              ref={settingsTriggerRef}
               type="button"
-              className={`btn btn-secondary header-pantry-btn${
-                isCustomPantry ? ' header-pantry-btn--custom' : ''
-              }`}
-              onClick={onOpenPantry}
+              className="icon-action-btn header-settings-btn"
+              onClick={onOpenSettings}
               aria-haspopup="dialog"
-              title={getSyncTitle(syncStatus) ?? `Voorraad (${activePantryCount})`}
+              aria-label={getSettingsAriaLabel(syncStatus)}
+              title={getSettingsAriaLabel(syncStatus)}
               data-sync-status={syncStatus}
             >
-              <Package size={17} className="header-pantry-icon" aria-hidden="true" />
-              <span className="header-responsive-label">
-                Voorraad ({activePantryCount})
-              </span>
-              <span className="header-pantry-mobile-count" aria-hidden="true">
-                {activePantryCount}
-              </span>
-              {showSyncBadge && (
+              <Settings size={19} strokeWidth={1.8} aria-hidden="true" />
+              {showSyncDot && (
                 <span
-                  className={`header-sync-indicator header-sync-indicator--${syncStatus}`}
+                  className={`header-sync-dot header-sync-dot--${syncStatus}`}
                   aria-hidden="true"
-                >
-                  {syncStatus === 'syncing' ? (
-                    <RefreshCw size={13} className="sync-icon--spin" />
-                  ) : syncStatus === 'offline' ? (
-                    <CloudOff size={13} />
-                  ) : syncStatus === 'error' ? (
-                    <AlertCircle size={13} />
-                  ) : (
-                    <Cloud size={13} />
-                  )}
-                </span>
+                />
               )}
             </button>
           </div>

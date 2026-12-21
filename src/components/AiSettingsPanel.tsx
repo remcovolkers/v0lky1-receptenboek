@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import {
   Check,
+  ChevronDown,
   Copy,
   ExternalLink,
   Eye,
@@ -241,7 +242,18 @@ export function AiSettingsPanel() {
       }
     );
     try {
-      await navigator.clipboard.writeText(pairingUrl);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(pairingUrl);
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = pairingUrl;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
       setCopiedLink(true);
       setStatusMessage({
         tone: 'ok',
@@ -300,7 +312,10 @@ export function AiSettingsPanel() {
         </div>
 
         <details className="ai-setup-details" open={!isAiConfigured}>
-          <summary>Sleutel aanmaken of website-restrictie instellen</summary>
+          <summary>
+            <span>Sleutel aanmaken of website-restrictie instellen</span>
+            <ChevronDown size={16} className="details-chevron" aria-hidden="true" />
+          </summary>
           <ol className="sync-steps-list ai-steps-list">
             <li>
               Maak in Google AI Studio een nieuwe <strong>Auth Key</strong> aan

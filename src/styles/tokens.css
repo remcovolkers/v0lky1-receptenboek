@@ -1,125 +1,127 @@
 :root {
-  /* Warm culinair & redactioneel kleurenpalet (getoetst op WCAG 2.1 AA) */
-  --bg-canvas: #faf6f0;
+  /* Warm Editorial Paper — minimalistisch kookboekpalet (WCAG 2.1 AA getoetst) */
+  --bg-canvas: #faf7f2;
   --bg-surface: #ffffff;
-  --bg-subtle: #f3ece1;
-  --bg-hover: #ece2d3;
+  --bg-subtle: #f1ebe1;
+  --bg-hover: #e9e0d2;
 
-  --border-subtle: #dfd3c0;
-  --border-strong: #8d7f6f;
+  /* 1px decoratieve haarlijnen vs. >= 3:1 control-randen (checkboxes/inputs) */
+  --border-subtle: #e8e0d4;
+  --border-strong: #8a7d72;
 
-  --ink-primary: #1f1a17;
-  --ink-secondary: #534941;
-  --ink-muted: #665b52;
+  --ink-primary: #1c1917;
+  --ink-secondary: #5c534b;
+  --ink-muted: #665d55;
 
-  /* Primair accent: rijk terracotta (6.5:1 met #ffffff) */
-  --accent: #9e3b21;
-  --accent-hover: #832f19;
-  --accent-ink: #9e3b21;
-  --accent-soft: #f9ebe6;
-  --accent-border: #dfb3a5;
-  --accent-soft-ink: #832f19;
+  /* Rijk terracotta — gereserveerd voor max. 1 primaire actie per scherm */
+  --accent: #a63d22;
+  --accent-hover: #8b311a;
+  --accent-ink: #9c371d;
+  --accent-soft: #f7ece8;
+  --accent-border: #dfb8ab;
+  --accent-soft-ink: #842c16;
 
-  /* Effort & voorraad tinten (allemaal >= 7:1 contrast) */
-  --effort-low-bg: #e8f2ea;
-  --effort-low-border: #b8d4be;
-  --effort-low-ink: #1f4d2b;
+  /* Rustig bosgroen (Alles in huis / Voorraad / gevalideerd) — >= 7:1 contrast */
+  --effort-low-bg: #edf4ef;
+  --effort-low-border: #bdd4c3;
+  --effort-low-ink: #275437;
 
-  --effort-mid-bg: #fcf1d8;
-  --effort-mid-border: #e3c27e;
+  --effort-mid-bg: #f9f1de;
+  --effort-mid-border: #e0c993;
   --effort-mid-ink: #6a4406;
 
-  --effort-high-bg: #fae9e4;
-  --effort-high-border: #e2b3a6;
+  --effort-high-bg: #f9ebe7;
+  --effort-high-border: #e0b8ac;
   --effort-high-ink: #7f2914;
 
-  --pantry-bg: #efeae0;
-  --pantry-ink: #4d433b;
+  --pantry-bg: #f1ebe1;
+  --pantry-ink: #275437;
 
   /* Semantische UI-hulplagen */
-  --header-bg: rgba(250, 246, 240, 0.94);
-  --backdrop-bg: rgba(31, 26, 23, 0.55);
-  --surface-fade-0: rgba(255, 255, 255, 0);
-  --surface-fade-1: rgba(255, 255, 255, 0.96);
-  --switch-track-off: #d8cebf;
-  --switch-track-on: #1f4d2b;
+  --header-bg: rgba(250, 247, 242, 0.94);
+  --backdrop-bg: rgba(28, 25, 23, 0.44);
+  --surface-fade-0: rgba(250, 247, 242, 0);
+  --surface-fade-1: rgba(250, 247, 242, 0.96);
+  --switch-track-off: #cec4b6;
+  --switch-track-on: #275437;
   --switch-thumb: #ffffff;
-  --active-tint-hover: #dcebdd;
-  --sort-btn-hover: rgba(255, 255, 255, 0.55);
-  --preview-stage-bg: #e7dfd3;
+  --active-tint-hover: #e2eee5;
+  --sort-btn-hover: rgba(28, 25, 23, 0.05);
+  --preview-stage-bg: #ebe3d6;
 
   /* Typografie */
   --font-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont,
     'Segoe UI', Roboto, sans-serif;
 
-  /* Structuur */
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-pill: 999px;
+  /* Structuur — "Cut Paper" (4px basisradius, geen pill-knoppen) */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 4px;
 
-  --shadow-card: 0 1px 2px rgba(31, 26, 23, 0.05),
-    0 6px 18px rgba(31, 26, 23, 0.04);
-  --shadow-card-hover: 0 4px 12px rgba(31, 26, 23, 0.08),
-    0 12px 26px rgba(31, 26, 23, 0.06);
-  --shadow-dialog: 0 20px 50px rgba(31, 26, 23, 0.24);
+  /* Vlak papier — geen zware kaartschaduwen */
+  --shadow-card: none;
+  --shadow-card-hover: none;
+  --shadow-float: 0 2px 10px rgba(28, 25, 23, 0.08);
+  --shadow-dialog: 0 16px 40px rgba(28, 25, 23, 0.18);
 
-  --container-max: 1120px;
+  --container-max: 1080px;
   --touch-min: 44px;
+  --bottom-nav-height: 60px;
 }
 
-/* Warm culinair avondthema (WCAG 2.1 AA getoetst op alle tekst- en UI-contrasten) */
+/* Warm Editorial Paper — Avondthema (WCAG 2.1 AA getoetst op alle tekst- en UI-contrasten) */
 html[data-theme='dark'] {
-  --bg-canvas: #151210;
-  --bg-surface: #201b18;
-  --bg-subtle: #2b2520;
-  --bg-hover: #362f29;
+  --bg-canvas: #161311;
+  --bg-surface: #1f1b18;
+  --bg-subtle: #28221e;
+  --bg-hover: #332c27;
 
-  --border-subtle: #3d352e;
-  --border-strong: #87796c;
+  --border-subtle: #312a25;
+  --border-strong: #8d8074;
 
   --ink-primary: #f4ede3;
   --ink-secondary: #cdc2b5;
-  --ink-muted: #a79a8c;
+  --ink-muted: #a69a8d;
 
-  /* Solid accent voor knoppen met witte tekst (>= 5.4:1) + lichtere accent-inkt op donkere vlakken (>= 7.1:1) */
-  --accent: #b84325;
-  --accent-hover: #ca4e2d;
-  --accent-ink: #f19072;
-  --accent-soft: #391f18;
-  --accent-border: #874330;
+  /* Solid accent voor knoppen met witte tekst (>= 5.3:1) + lichtere accent-inkt op donker (>= 7.5:1) */
+  --accent: #b84426;
+  --accent-hover: #cc4f2e;
+  --accent-ink: #f19476;
+  --accent-soft: #331e17;
+  --accent-border: #7d402f;
   --accent-soft-ink: #f8baa6;
 
-  --effort-low-bg: #173021;
-  --effort-low-border: #336345;
-  --effort-low-ink: #a9e6bd;
+  --effort-low-bg: #182b1f;
+  --effort-low-border: #31593f;
+  --effort-low-ink: #97dca9;
 
-  --effort-mid-bg: #362811;
-  --effort-mid-border: #7a5c24;
-  --effort-mid-ink: #f8d68d;
+  --effort-mid-bg: #302512;
+  --effort-mid-border: #6f5422;
+  --effort-mid-ink: #f5d287;
 
-  --effort-high-bg: #3a1d17;
-  --effort-high-border: #844134;
+  --effort-high-bg: #341b15;
+  --effort-high-border: #7c3d30;
   --effort-high-ink: #fab5a5;
 
-  --pantry-bg: #302923;
-  --pantry-ink: #d7cbbe;
+  --pantry-bg: #28221e;
+  --pantry-ink: #97dca9;
 
-  --header-bg: rgba(21, 18, 16, 0.92);
-  --backdrop-bg: rgba(8, 6, 5, 0.74);
-  --surface-fade-0: rgba(32, 27, 24, 0);
-  --surface-fade-1: rgba(32, 27, 24, 0.96);
+  --header-bg: rgba(22, 19, 17, 0.94);
+  --backdrop-bg: rgba(8, 6, 5, 0.72);
+  --surface-fade-0: rgba(22, 19, 17, 0);
+  --surface-fade-1: rgba(22, 19, 17, 0.96);
   --switch-track-off: #4a4038;
-  --switch-track-on: #2c7845;
-  --switch-thumb: #faf6f0;
-  --active-tint-hover: #1f3e2a;
-  --sort-btn-hover: rgba(255, 255, 255, 0.08);
+  --switch-track-on: #2f7d49;
+  --switch-thumb: #faf7f2;
+  --active-tint-hover: #203828;
+  --sort-btn-hover: rgba(255, 255, 255, 0.06);
   --preview-stage-bg: #100d0c;
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.36),
-    0 6px 18px rgba(0, 0, 0, 0.24);
-  --shadow-card-hover: 0 4px 14px rgba(0, 0, 0, 0.48),
-    0 12px 28px rgba(0, 0, 0, 0.34);
+  --shadow-card: none;
+  --shadow-card-hover: none;
+  --shadow-float: 0 4px 16px rgba(0, 0, 0, 0.42);
   --shadow-dialog: 0 20px 50px rgba(0, 0, 0, 0.62);
 }

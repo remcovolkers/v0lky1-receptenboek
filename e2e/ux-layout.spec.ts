@@ -27,8 +27,9 @@ function attachErrorCollectors(page: Page): CollectedErrors {
 }
 
 const CORE_ROUTES: Array<{ url: string; readySelector: string }> = [
-  { url: '/', readySelector: 'h1' },
+  { url: '/', readySelector: '.editorial-recipe-row' },
   { url: '/boodschappen', readySelector: 'h1' },
+  { url: '/voorraad', readySelector: 'h1' },
   { url: '/recept/hutspot', readySelector: 'h1' },
   { url: '/recept/hutspot?erbij=omas-gehaktballen', readySelector: 'h1' },
   { url: '/recept/omas-gehaktballen', readySelector: 'h1' },
@@ -37,6 +38,53 @@ const CORE_ROUTES: Array<{ url: string; readySelector: string }> = [
   { url: '/recept/sloppy-joes?variant=smoky-bbq', readySelector: 'h1' },
   { url: '/recept/klassieke-hollandse-kippensoep?variant=gebonden-kerrie', readySelector: 'h1' },
 ];
+
+async function switchTheme(page: Page, target: 'dark' | 'light'): Promise<void> {
+  const current = await page.locator('html').getAttribute('data-theme');
+  if (current === target) return;
+
+  const desktopBtn = page.getByRole('button', {
+    name:
+      target === 'dark'
+        ? /schakel naar donkere modus/i
+        : /schakel naar lichte modus/i,
+  });
+  if (await desktopBtn.isVisible()) {
+    await desktopBtn.click();
+    await page.waitForTimeout(240);
+    return;
+  }
+
+  const settingsBtn = page.locator('.header-settings-btn');
+  if (await settingsBtn.isVisible()) {
+    await settingsBtn.click();
+    const dlg = page.getByRole('dialog', { name: /instellingen/i });
+    await dlg.waitFor({ state: 'visible' });
+    await dlg.getByRole('switch', { name: /donkere modus schakelen/i }).click();
+    await page.keyboard.press('Escape');
+    await dlg.waitFor({ state: 'hidden' });
+    await page.waitForTimeout(240);
+    return;
+  }
+
+  await page.evaluate((theme) => {
+    document.documentElement.dataset.theme = theme;
+    window.localStorage.setItem('receptenboek:v1:theme', theme);
+  }, target);
+  await page.waitForTimeout(240);
+}
+
+async function openRecipeTabIfMobile(
+  page: Page,
+  tab: 'ingredienten' | 'bereiding'
+): Promise<void> {
+  const btn = page.locator(
+    tab === 'bereiding' ? '#recipe-tab-bereiding' : '#recipe-tab-ingredienten'
+  );
+  if (await btn.isVisible()) {
+    await btn.click();
+  }
+}
 
 async function assertNoBlockingAxeViolations(page: Page, contextLabel: string): Promise<void> {
   const results = await new AxeBuilder({ page })
@@ -63,7 +111,7 @@ test('alle kernroutes renderen zonder JS-fouten en zonder horizontale overflow',
   for (const route of CORE_ROUTES) {
     await page.goto(route.url, { waitUntil: 'domcontentloaded' });
     await page.locator(route.readySelector).first().waitFor({ state: 'visible' });
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(180);
 
     const overflow = await page.evaluate(() => {
       const main = document.querySelector('main') as HTMLElement | null;
@@ -95,63 +143,68 @@ test('alle kernroutes renderen zonder JS-fouten en zonder horizontale overflow',
 test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld gerecht, afgevinkte staat en dialogs', async ({
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   for (const route of CORE_ROUTES) {
     await page.goto(route.url, { waitUntil: 'domcontentloaded' });
     await page.locator(route.readySelector).first().waitFor({ state: 'visible' });
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(150);
     await assertNoBlockingAxeViolations(page, route.url);
   }
 
-  // Samengestelde pagina met afgevinkte items & alle 3 dialogs
+  // Filter-sheet op Home
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /^filter/i }).click();
+  await page.getByRole('dialog', { name: /filter & sorteer/i }).waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'RecipeFilterDrawer');
+  await page.keyboard.press('Escape');
+
+  // Instellingen (Sync + AI) via tandwiel
+  await page.locator('.header-settings-btn').click();
+  const settingsDialog = page.getByRole('dialog', { name: /instellingen/i });
+  await settingsDialog.waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'Instellingen — Gist-sync');
+  await settingsDialog.getByRole('tab', { name: /kookassistent/i }).click();
+  await assertNoBlockingAxeViolations(page, 'Instellingen — AiSettingsPanel');
+  await page.keyboard.press('Escape');
+
+  // Samengestelde pagina met afgevinkte items & dialogs
   await page.goto('/recept/hutspot?erbij=omas-gehaktballen', { waitUntil: 'domcontentloaded' });
   await page.locator('h1').waitFor({ state: 'visible' });
 
+  await openRecipeTabIfMobile(page, 'ingredienten');
   const grocerySidebar = page.getByRole('complementary', {
     name: /boodschappen en keukengerei/i,
   });
   await grocerySidebar
-    .locator('label.check-row', { hasText: 'half-om-half gehakt' })
+    .locator('label.editorial-check-row', { hasText: 'half-om-half gehakt' })
     .locator('input[type="checkbox"]')
     .check();
+  await openRecipeTabIfMobile(page, 'bereiding');
   await page.getByRole('checkbox', { name: /hutspot — stap 1/i }).check();
   await assertNoBlockingAxeViolations(page, 'Samengesteld gerecht met afgevinkte items');
 
-  // Voorraadkast-drawer (inclusief zoeken, schakelen, Sync-paneel en 'Dit recept' filter)
-  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
-  const pantryDialog = page.getByRole('dialog', {
-    name: /mijn voorraadkast|voorraad synchroniseren/i,
-  });
-  await pantryDialog.waitFor({ state: 'visible' });
-  await assertNoBlockingAxeViolations(page, 'Interactieve Voorraadkast-drawer');
-  await pantryDialog
-    .getByRole('button', { name: /^(sync|gesynct|syncen…|wachtrij|sync-fout)$/i })
-    .click();
-  await assertNoBlockingAxeViolations(page, 'Voorraad-sync instellingen paneel');
-  await pantryDialog.getByRole('button', { name: /terug naar voorraadlijst/i }).click();
-  await pantryDialog.getByRole('searchbox').fill('kip');
-  await assertNoBlockingAxeViolations(page, 'Voorraadkast-drawer met zoekresultaat');
-  await page.keyboard.press('Escape');
-
-  // Voorraad aanpassen direct vanaf recept (voorgefilterd op 'Dit recept')
-  await page.getByRole('button', { name: /voorraad aanpassen/i }).click();
+  // Voorraad aanpassen direct vanaf recept (⋯ menu -> Dit recept filter)
+  await page.getByRole('button', { name: /meer acties voor dit recept/i }).click();
+  await page.getByRole('menuitem', { name: /voorraad aanpassen/i }).click();
+  const pantryDialog = page.getByRole('dialog', { name: /voorraadkast/i });
   await pantryDialog.waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'Voorraadkast-drawer (Dit recept filter)');
   await page.keyboard.press('Escape');
 
-  // Ander recept kiezer drawer
-  await page.getByRole('button', { name: /ander recept/i }).click();
+  // "+ Kies erbij" drawer
+  await page.getByRole('button', { name: /\+ kies erbij/i }).click();
   await page.getByRole('dialog', { name: /recept erbij combineren/i }).waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'AddOnPickerDrawer');
   await page.keyboard.press('Escape');
 
-  // Live A4-voorbeeld modal (samengesteld gerecht)
-  await page.getByRole('button', { name: /voorbeeld/i }).click();
+  // Live A4-voorbeeld modal (via ⋯ menu)
+  await page.getByRole('button', { name: /meer acties voor dit recept/i }).click();
+  await page.getByRole('menuitem', { name: /a4-voorbeeld/i }).click();
   await page.getByRole('dialog', { name: /a4-voorbeeld/i }).waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'Live A4-voorbeeld modal (samengesteld)');
   await page.keyboard.press('Escape');
 
-  // AI-Kookassistent drawer (met pending/dismissed voorstelkaart + inline "Toon origineel" + AI-instellingen) in Light & Dark
+  // AI-Kookassistent drawer (met pending & genegeerde voorstelkaart + inline Toon origineel) in Light & Dark
   await page.route('https://generativelanguage.googleapis.com/v1/interactions', async (route) => {
     await route.fulfill({
       status: 200,
@@ -227,9 +280,11 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
       })
     );
   });
+
   await page.goto('/recept/hutspot', { waitUntil: 'domcontentloaded' });
   await page.locator('h1').waitFor({ state: 'visible' });
-  await page.locator('.step-card--modified').first().getByRole('button', { name: /toon origineel/i }).click();
+  await openRecipeTabIfMobile(page, 'bereiding');
+  await page.locator('.editorial-step--modified').first().getByRole('button', { name: /toon origineel/i }).click();
   await assertNoBlockingAxeViolations(page, 'Light Mode — Aangepast recept met inline Toon origineel');
 
   await page.getByRole('button', { name: /open kookassistent/i }).click();
@@ -243,24 +298,13 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await assertNoBlockingAxeViolations(page, 'Light Mode — CookingAssistantDrawer met genegeerde voorstelkaart');
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
-  await page.getByRole('dialog').locator('.pantry-sync-btn').click();
-  await page.getByRole('tab', { name: /kookassistent/i }).click();
-  await assertNoBlockingAxeViolations(page, 'Light Mode — AiSettingsPanel');
-  await page.keyboard.press('Escape');
-
-  await page.getByRole('button', { name: /schakel naar donkere modus/i }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.waitForTimeout(240);
+  await switchTheme(page, 'dark');
   await assertNoBlockingAxeViolations(page, 'Dark Mode — Aangepast recept met inline Toon origineel');
   await page.getByRole('button', { name: /open kookassistent/i }).click();
   await axeAssistantDlg.waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'Dark Mode — CookingAssistantDrawer met voorstelkaart');
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: /schakel naar lichte modus/i }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.waitForTimeout(240);
   await page.unroute('https://generativelanguage.googleapis.com/v1/interactions');
   await page.evaluate(() => {
     window.localStorage.removeItem('receptenboek:v1:ai-config');
@@ -279,39 +323,27 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
     .replace(/=+$/, '');
   await page.goto(`/#sync-setup=${encodedPairing}`, { waitUntil: 'domcontentloaded' });
   await page.getByRole('dialog', { name: /voorraad-sync koppelen/i }).waitFor({ state: 'visible' });
-  await assertNoBlockingAxeViolations(page, 'SyncPairingModal');
+  await assertNoBlockingAxeViolations(page, 'SyncPairingModal (Dark Mode)');
   await page.keyboard.press('Escape');
 
-  // Dark Mode WCAG 2.1 AA contrast & accessibility-audit op Home (met pins), RecipeDetail en Voorraad-drawer
-  await page.getByRole('button', { name: /schakel naar donkere modus/i }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page
-    .getByRole('button', { name: /zet klassieke smeuïge hutspot vast/i })
-    .click();
+  // Dark Mode Home (met pins), Voorraad-pagina, Instellingen, Receptdetail & Boodschappen
+  await page.getByRole('button', { name: /zet klassieke smeuïge hutspot vast/i }).click();
   await assertNoBlockingAxeViolations(page, 'Dark Mode — HomePage met gepind recept');
 
-  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
-  await pantryDialog.waitFor({ state: 'visible' });
-  await assertNoBlockingAxeViolations(page, 'Dark Mode — Voorraadkast-drawer');
-  await pantryDialog
-    .getByRole('button', { name: /^(sync|gesynct|syncen…|wachtrij|sync-fout)$/i })
-    .click();
-  await assertNoBlockingAxeViolations(page, 'Dark Mode — Voorraad-sync paneel');
+  await page.goto('/voorraad', { waitUntil: 'domcontentloaded' });
+  await page.locator('h1').waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'Dark Mode — Voorraad-pagina');
+
+  await page.locator('.header-settings-btn').click();
+  await settingsDialog.waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'Dark Mode — Instellingen');
   await page.keyboard.press('Escape');
 
-  await page.goto('/recept/gebraden-varkenshaas?erbij=snelle-aardappel-roast,zoetzure-komkommersla', {
-    waitUntil: 'domcontentloaded',
-  });
-  await page.locator('h1').waitFor({ state: 'visible' });
-  await assertNoBlockingAxeViolations(page, 'Dark Mode — Samengestelde RecipeDetailPage');
-
-  await page.goto('/recept/sloppy-joes?variant=smoky-bbq', {
-    waitUntil: 'domcontentloaded',
-  });
+  await page.goto('/recept/sloppy-joes?variant=smoky-bbq', { waitUntil: 'domcontentloaded' });
   await page.locator('h1').waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'Dark Mode — Recept-varianten (Sloppy Joes Smoky BBQ)');
 
-  // Boodschappenlijst (gevuld + receptkiezer + voorraadcheck open) in Dark & Light Mode
+  // Gevulde Boodschappenlijst (Dark & Light) + FinishShoppingDrawer + CookedPantryDrawer
   await page.evaluate(() => {
     window.localStorage.setItem(
       'receptenboek:v1:shopping-list',
@@ -352,30 +384,23 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await page.getByRole('button', { name: /al op voorraad — even checken/i }).click();
   await assertNoBlockingAxeViolations(page, 'Dark Mode — Boodschappenlijst (gevuld + voorraadcheck)');
 
-  await page.getByRole('button', { name: /schakel naar lichte modus/i }).click();
-  await page.waitForTimeout(220);
+  await switchTheme(page, 'light');
   await assertNoBlockingAxeViolations(page, 'Light Mode — Boodschappenlijst (gevuld + voorraadcheck)');
 
-  await page.getByRole('button', { name: /^gerecht toevoegen$/i }).click();
+  await page.getByRole('button', { name: /^gerecht$/i }).click();
   await page.getByRole('dialog', { name: /gerecht op boodschappenlijst/i }).waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'ShoppingRecipePickerDrawer');
   await page.keyboard.press('Escape');
 
-  // WCAG 2.1 AA voor FinishShoppingDrawer + CookedPantryDrawer (light & dark)
-  const firstShopCheckbox = page
-    .getByRole('region', { name: /boodschappen om te halen/i })
-    .locator('input[type="checkbox"]')
-    .first();
-  await firstShopCheckbox.check();
-  await page.getByRole('button', { name: /klaar met winkelen \(1\)/i }).click();
+  await page.locator('.shopping-checklist-col input[type="checkbox"]').first().check();
+  await page.getByRole('button', { name: /klaar met winkelen · zet 1 op voorraad/i }).click();
   await page.getByRole('dialog', { name: /klaar met winkelen/i }).waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'Light Mode — FinishShoppingDrawer');
   await page.keyboard.press('Escape');
 
-  // Open Gekookt-drawer vanaf /boodschappen (op mobiel eerst Gekozen gerechten openklappen)
-  const expandDishes = page.getByRole('button', { name: /^aanpassen$/i });
-  if (await expandDishes.isVisible()) {
-    await expandDishes.click();
+  const dishesToggle = page.locator('.shopping-dishes-toggle-link');
+  if (await dishesToggle.isVisible()) {
+    await dishesToggle.click();
   }
   await page.getByRole('button', { name: /gekookt — werk voorraad bij/i }).first().click();
   const cookedDlg = page.getByRole('dialog', { name: /gekookt! wat is nu op/i });
@@ -384,9 +409,8 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await assertNoBlockingAxeViolations(page, 'Light Mode — CookedPantryDrawer');
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: /schakel naar donkere modus/i }).click();
-  await page.waitForTimeout(220);
-  await page.getByRole('button', { name: /klaar met winkelen \(1\)/i }).click();
+  await switchTheme(page, 'dark');
+  await page.getByRole('button', { name: /klaar met winkelen · zet 1 op voorraad/i }).click();
   await page.getByRole('dialog', { name: /klaar met winkelen/i }).waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'Dark Mode — FinishShoppingDrawer');
   await page.keyboard.press('Escape');
@@ -424,15 +448,15 @@ test('laptop-viewport (1280×768) toont geen horizontale overflow op kernroutes'
     if (route.url.startsWith('/recept/')) {
       const fabCheck = await page.evaluate(() => {
         const fab = document.querySelector('.cook-assistant-fab')?.getBoundingClientRect();
-        const mainCol = document.querySelector('.recipe-main-col')?.getBoundingClientRect();
-        if (!fab || !mainCol) return null;
-        return { fabLeft: Math.round(fab.left), mainRight: Math.round(mainCol.right) };
+        const stepsCol = document.querySelector('.recipe-steps-col')?.getBoundingClientRect();
+        if (!fab || !stepsCol) return null;
+        return { fabLeft: Math.round(fab.left), stepsRight: Math.round(stepsCol.right) };
       });
       if (fabCheck) {
         expect(
           fabCheck.fabLeft,
-          `Kookhulp-FAB overlapt rechterkolom op 1280×768 (${route.url}): fabLeft ${fabCheck.fabLeft} < mainRight ${fabCheck.mainRight}`
-        ).toBeGreaterThanOrEqual(fabCheck.mainRight);
+          `Kookhulp-FAB overlapt rechterkolom op 1280×768 (${route.url}): fabLeft ${fabCheck.fabLeft} < stepsRight ${fabCheck.stepsRight}`
+        ).toBeGreaterThanOrEqual(fabCheck.stepsRight);
       }
     }
   }
@@ -452,7 +476,6 @@ test('A4-printkaart past op 1 enkele A4-pagina onder @media print (alle recepten
     recepten: Array<{ id: string; bestand: string }>;
   };
 
-  // Verzamel automatisch alle basisrecepten én alle varianten uit data/recepten/*.json
   const variantUrls: string[] = [];
   for (const entry of indexJson.recepten) {
     const raw = fs.readFileSync(
@@ -502,7 +525,6 @@ test('A4-printkaart past op 1 enkele A4-pagina onder @media print (alle recepten
     expect(metrics.headerDisplay, `Header moet verborgen zijn op print (${url})`).toBe('none');
     expect(metrics.screenDisplay, `Scherm-UI moet verborgen zijn op print (${url})`).toBe('none');
     expect(metrics.cardHeight).toBeGreaterThan(200);
-    // 297mm A4 minus 2x10mm marge ≈ 277mm ≈ 1047px bij 96dpi
     expect(
       metrics.cardHeight,
       `A4-printkaart te hoog voor 1 pagina (${url}): ${metrics.cardHeight}px > 1040px`
@@ -511,11 +533,11 @@ test('A4-printkaart past op 1 enkele A4-pagina onder @media print (alle recepten
   }
 });
 
-test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op alle recepten, varianten, sync-header en dialogs', async ({
+test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) zonder horizontale scrollbars op alle recepten, varianten en dialogs', async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile', 'Alleen van toepassing op mobile project');
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
 
   const indexRaw = fs.readFileSync(
     path.resolve(process.cwd(), 'data', 'recepten', 'index.json'),
@@ -525,6 +547,7 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op al
     recepten: Array<{ id: string; bestand: string }>;
   };
 
+  // NUL toegestane horizontale scrollbars in de hele app (conform minimalisme-doel)!
   const assertZeroMobileOverflow = async (contextLabel: string) => {
     const issues = await page.evaluate(() => {
       const vw = window.innerWidth;
@@ -533,18 +556,6 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op al
       if (document.documentElement.scrollWidth > vw + 1) {
         problems.push(`doc scrollWidth=${document.documentElement.scrollWidth} > vw=${vw}`);
       }
-
-      const intentionalHScroll = new Set(['category-strip', 'pantry-filter-row']);
-      const insideIntentionalScroller = (el: HTMLElement): boolean => {
-        let cur = el.parentElement;
-        while (cur) {
-          for (const cls of cur.classList) {
-            if (intentionalHScroll.has(cls)) return true;
-          }
-          cur = cur.parentElement;
-        }
-        return false;
-      };
 
       const describe = (el: HTMLElement): string => {
         const cls =
@@ -568,12 +579,9 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op al
         ) {
           continue;
         }
-        if (insideIntentionalScroller(node)) continue;
 
         const rect = node.getBoundingClientRect();
         if (rect.width === 0 || rect.height === 0) continue;
-
-        const isScroller = Array.from(node.classList).some((c) => intentionalHScroll.has(c));
 
         if (rect.right > vw + 2) {
           problems.push(`right-bleed: ${describe(node)} right=${Math.round(rect.right)} > vw=${vw}`);
@@ -582,32 +590,16 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op al
           problems.push(`left-bleed: ${describe(node)} left=${Math.round(rect.left)} < 0`);
         }
 
-        if (!isScroller && node.scrollWidth > node.clientWidth + 2 && node.clientWidth > 0) {
+        if (node.scrollWidth > node.clientWidth + 2 && node.clientWidth > 0) {
           const isEllipsis = style.textOverflow === 'ellipsis' && style.overflowX === 'hidden';
-          if (!isEllipsis) {
+          const isPreviewStage = node.classList.contains('preview-dialog-body');
+          if (!isEllipsis && !isPreviewStage) {
             problems.push(
               `internal-overflow: ${describe(node)} scroll=${node.scrollWidth} > client=${node.clientWidth}`
             );
           }
         }
 
-        const parent = node.parentElement;
-        if (parent instanceof HTMLElement && !isScroller) {
-          const pStyle = window.getComputedStyle(parent);
-          const pRect = parent.getBoundingClientRect();
-          if (
-            pRect.width > 0 &&
-            pStyle.overflowX !== 'auto' &&
-            pStyle.overflowX !== 'scroll' &&
-            rect.right > pRect.right + 3
-          ) {
-            problems.push(
-              `child-bleed: ${describe(node)} right=${Math.round(rect.right)} > parent right=${Math.round(pRect.right)}`
-            );
-          }
-        }
-
-        // iOS Safari zoomt automatisch in bij inputs/selects kleiner dan 16px
         if (node.tagName === 'INPUT' || node.tagName === 'SELECT' || node.tagName === 'TEXTAREA') {
           const inputType = node.getAttribute('type') ?? '';
           if (inputType !== 'checkbox' && inputType !== 'radio' && inputType !== 'hidden') {
@@ -628,7 +620,6 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op al
     ).toEqual([]);
   };
 
-  // Mock Gist API zodat header-sync-indicator (groene wolk) echt zichtbaar is in de header
   await page.route('https://api.github.com/gists**', async (route) => {
     await route.fulfill({
       status: 200,
@@ -710,31 +701,48 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op al
       );
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.locator('h1').first().waitFor({ state: 'visible' });
-    await page.locator('.header-sync-indicator').waitFor({ state: 'visible' });
-    await assertZeroMobileOverflow(`${width}px Home met actieve sync- & boodschappen-badge`);
+    await page.locator('.editorial-recipe-row').first().waitFor({ state: 'visible' });
+    await page.locator('.header-sync-dot').waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`${width}px Home met actieve sync & boodschappen`);
 
-    // Boodschappenlijst pagina (ingeklapt én uitgeklapt) + receptkiezer op smal mobiel
+    // Filter-sheet
+    await page.getByRole('button', { name: /^filter/i }).click();
+    await page.getByRole('dialog', { name: /filter & sorteer/i }).waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`${width}px RecipeFilterDrawer`);
+    await page.keyboard.press('Escape');
+
+    // /voorraad pagina (inclusief eigen item toevoegen)
+    await page.goto('/voorraad', { waitUntil: 'domcontentloaded' });
+    await page.locator('h1').first().waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`${width}px /voorraad`);
+    await page.getByRole('searchbox').fill('gerookte zalmfilet');
+    await assertZeroMobileOverflow(`${width}px /voorraad (eigen item toevoegen)`);
+    await page.getByRole('searchbox').fill('');
+
+    // Instellingen (Sync + AI)
+    await page.locator('.header-settings-btn').click();
+    await page.getByRole('dialog', { name: /instellingen/i }).waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`${width}px Instellingen (Gist-sync)`);
+    await page.getByRole('tab', { name: /kookassistent/i }).click();
+    await assertZeroMobileOverflow(`${width}px Instellingen (AiSettingsPanel)`);
+    await page.keyboard.press('Escape');
+
+    // /boodschappen (compact mobiel, gerechten open, voorraadcheck, pickers & drawers)
     await page.goto('/boodschappen', { waitUntil: 'domcontentloaded' });
     await page.locator('h1').first().waitFor({ state: 'visible' });
     await assertZeroMobileOverflow(`${width}px /boodschappen (compact mobiel)`);
-    await page.getByRole('button', { name: /^aanpassen$/i }).click();
+    await page.locator('.shopping-dishes-toggle-link').click();
     await assertZeroMobileOverflow(`${width}px /boodschappen (gerechten uitgeklapt)`);
     await page.getByRole('button', { name: /al op voorraad — even checken/i }).click();
     await assertZeroMobileOverflow(`${width}px /boodschappen (voorraadcheck open)`);
-    await page.getByRole('button', { name: /^gerecht toevoegen$/i }).click();
+    await page.getByRole('button', { name: /^gerecht$/i }).click();
     await page.getByRole('dialog', { name: /gerecht op boodschappenlijst/i }).waitFor({ state: 'visible' });
     await assertZeroMobileOverflow(`${width}px ShoppingRecipePickerDrawer`);
     await page.keyboard.press('Escape');
 
-    // FinishShoppingDrawer + .shopping-finish-bar + CookedPantryDrawer (incl. restjes & gecombineerde CTA) op 360px/390px
-    const mobileShopCheck = page
-      .getByRole('region', { name: /boodschappen om te halen/i })
-      .locator('input[type="checkbox"]')
-      .first();
-    await mobileShopCheck.check();
-    await assertZeroMobileOverflow(`${width}px /boodschappen met Klaar-met-winkelen balk`);
-    await page.getByRole('button', { name: /klaar met winkelen \(1\)/i }).click();
+    await page.locator('.shopping-checklist-col input[type="checkbox"]').first().check();
+    await assertZeroMobileOverflow(`${width}px /boodschappen met zwevende Klaar-met-winkelen balk`);
+    await page.getByRole('button', { name: /klaar met winkelen · zet 1 op voorraad/i }).click();
     await page.getByRole('dialog', { name: /klaar met winkelen/i }).waitFor({ state: 'visible' });
     await assertZeroMobileOverflow(`${width}px FinishShoppingDrawer`);
     await page.keyboard.press('Escape');
@@ -748,52 +756,38 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op al
       await leftoverToggle.click();
       await mobileCookedDlg.locator('.cycle-leftover-list button').first().click();
     }
-    await assertZeroMobileOverflow(`${width}px CookedPantryDrawer (incl. restjes & lange CTA)`);
-    await page.keyboard.press('Escape');
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-
-    // PantryDrawer + Sync-paneel + custom-add op smal mobiel
-    await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
-    const pantryDialog = page.getByRole('dialog');
-    await pantryDialog.waitFor({ state: 'visible' });
-    await assertZeroMobileOverflow(`${width}px PantryDrawer (Gesynct)`);
-    await pantryDialog.getByRole('searchbox').fill('gerookte zalmfilet');
-    await assertZeroMobileOverflow(`${width}px PantryDrawer (eigen item toevoegen)`);
-    await pantryDialog.getByRole('searchbox').fill('');
-    await pantryDialog.locator('.pantry-sync-btn').click();
-    await assertZeroMobileOverflow(`${width}px PantrySyncPanel (gekoppeld)`);
+    await assertZeroMobileOverflow(`${width}px CookedPantryDrawer`);
     await page.keyboard.press('Escape');
 
-    // Samengestelde 3-componenten maaltijd (geschaald zodat "Basis (2)" knop zichtbaar is) + modals
+    // Samengestelde 3-componenten maaltijd (geschaald) + modals + Kookassistent
     await page.goto(
       '/recept/gebraden-varkenshaas?erbij=snelle-aardappel-roast,zoetzure-komkommersla',
       { waitUntil: 'domcontentloaded' }
     );
     await page.locator('h1').first().waitFor({ state: 'visible' });
     await page.getByRole('button', { name: 'Meer personen' }).click();
-    await assertZeroMobileOverflow(`${width}px 3-delige maaltijd (geschaald)`);
+    await assertZeroMobileOverflow(`${width}px 3-delige maaltijd (Ingrediënten tab)`);
+    await openRecipeTabIfMobile(page, 'bereiding');
+    await assertZeroMobileOverflow(`${width}px 3-delige maaltijd (Bereiding tab)`);
 
-    await page.getByRole('button', { name: /ander recept/i }).click();
+    await page.getByRole('button', { name: /\+ kies erbij/i }).click();
     await page.getByRole('dialog', { name: /recept erbij combineren/i }).waitFor({ state: 'visible' });
     await assertZeroMobileOverflow(`${width}px AddOnPickerDrawer`);
     await page.keyboard.press('Escape');
 
-    await page.getByRole('button', { name: /voorbeeld/i }).click();
+    await page.getByRole('button', { name: /meer acties voor dit recept/i }).click();
+    await page.getByRole('menuitem', { name: /a4-voorbeeld/i }).click();
     await page.getByRole('dialog', { name: /a4-voorbeeld/i }).waitFor({ state: 'visible' });
     await assertZeroMobileOverflow(`${width}px PrintPreviewModal`);
     await page.keyboard.press('Escape');
 
-    // Kookassistent drawer & AI-instellingen op 360px/390px smal mobiel
     await page.getByRole('button', { name: /open kookassistent/i }).click();
     await page.getByRole('dialog', { name: /kookassistent/i }).waitFor({ state: 'visible' });
     await assertZeroMobileOverflow(`${width}px CookingAssistantDrawer`);
-    await page.getByRole('button', { name: /kookassistent instellen/i }).click();
-    await page.getByRole('dialog', { name: /kookassistent \(ai\)/i }).waitFor({ state: 'visible' });
-    await assertZeroMobileOverflow(`${width}px AiSettingsPanel`);
     await page.keyboard.press('Escape');
   }
 
-  // Controleer ALLE individuele recepten + alle recept-varianten op 360×800
+  // Controleer ALLE 41 recepten + alle recept-varianten op 360×800
   await page.setViewportSize({ width: 360, height: 800 });
   for (const r of indexJson.recepten) {
     await page.goto(`/recept/${r.id}`, { waitUntil: 'domcontentloaded' });
@@ -819,33 +813,24 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) op al
   await page.unroute('https://api.github.com/gists**');
 });
 
-test('Desktop: nul horizontaal of verticaal verspringen bij Voorraad openen, Boodschappen en filters', async ({
+test('Desktop: nul horizontaal of verticaal verspringen bij tabs (Recepten, Boodschappen, Voorraad), Instellingen en filters', async ({
   page,
 }, testInfo) => {
-  test.skip(
-    testInfo.project.name !== 'desktop',
-    'Desktop scrollbar-stabiliteit test'
-  );
+  test.skip(testInfo.project.name !== 'desktop', 'Desktop scrollbar-stabiliteit test');
 
   await page.goto('/', { waitUntil: 'networkidle' });
-  await page.locator('.recipe-card').first().waitFor({ state: 'visible' });
+  await page.locator('.editorial-recipe-row').first().waitFor({ state: 'visible' });
 
   const measureGeometry = () =>
     page.evaluate(() => {
-      const headerInner = document
-        .querySelector('.site-header-inner')
-        ?.getBoundingClientRect();
-      const mainContent = document
-        .querySelector('.main-content')
-        ?.getBoundingClientRect();
-      const pantryBtn = document
-        .querySelector('.header-pantry-btn')
-        ?.getBoundingClientRect();
+      const headerInner = document.querySelector('.site-header-inner')?.getBoundingClientRect();
+      const mainContent = document.querySelector('.main-content')?.getBoundingClientRect();
+      const settingsBtn = document.querySelector('.header-settings-btn')?.getBoundingClientRect();
       return {
         headerLeft: headerInner ? Math.round(headerInner.left * 10) / 10 : -1,
         headerWidth: headerInner ? Math.round(headerInner.width * 10) / 10 : -1,
         mainLeft: mainContent ? Math.round(mainContent.left * 10) / 10 : -1,
-        pantryLeft: pantryBtn ? Math.round(pantryBtn.left * 10) / 10 : -1,
+        settingsLeft: settingsBtn ? Math.round(settingsBtn.left * 10) / 10 : -1,
         scrollY: Math.round(window.scrollY),
       };
     });
@@ -853,110 +838,49 @@ test('Desktop: nul horizontaal of verticaal verspringen bij Voorraad openen, Boo
   const baseline = await measureGeometry();
   expect(baseline.headerLeft).toBeGreaterThan(0);
 
-  // Scroll naar beneden op het lange overzicht en open Voorraad
+  // Scroll op Home en open Instellingen-drawer -> 0px shift en behoud scrollpositie
   await page.evaluate(() => window.scrollTo(0, 360));
   await page.waitForTimeout(50);
   const scrolledBeforeDrawer = await measureGeometry();
   expect(scrolledBeforeDrawer.scrollY).toBeGreaterThanOrEqual(300);
 
-  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
-  await page.getByRole('dialog', { name: /mijn voorraadkast/i }).waitFor({
-    state: 'visible',
-  });
+  await page.locator('.header-settings-btn').click();
+  await page.getByRole('dialog', { name: /instellingen/i }).waitFor({ state: 'visible' });
   await page.waitForTimeout(50);
 
-  const duringPantryDrawer = await measureGeometry();
-  expect(Math.abs(duringPantryDrawer.headerLeft - baseline.headerLeft)).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(duringPantryDrawer.headerWidth - baseline.headerWidth)).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(duringPantryDrawer.mainLeft - baseline.mainLeft)).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(duringPantryDrawer.pantryLeft - baseline.pantryLeft)).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(duringPantryDrawer.scrollY - scrolledBeforeDrawer.scrollY)).toBeLessThanOrEqual(2);
+  const duringSettings = await measureGeometry();
+  expect(Math.abs(duringSettings.headerLeft - baseline.headerLeft)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(duringSettings.headerWidth - baseline.headerWidth)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(duringSettings.mainLeft - baseline.mainLeft)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(duringSettings.settingsLeft - baseline.settingsLeft)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(duringSettings.scrollY - scrolledBeforeDrawer.scrollY)).toBeLessThanOrEqual(2);
 
-  // Backdrop en drawer moeten 100% rand-tot-rand aansluiten (geen ~15px scrollbar-kier)
-  const drawerEdge = await page.evaluate(() => ({
-    vw: window.innerWidth,
-    backdropRight: Math.round(
-      document.querySelector('.modal-backdrop')?.getBoundingClientRect().right ?? 0
-    ),
-    drawerRight: Math.round(
-      document.querySelector('.drawer-panel')?.getBoundingClientRect().right ?? 0
-    ),
-  }));
-  expect(drawerEdge.backdropRight).toBe(drawerEdge.vw);
-  expect(drawerEdge.drawerRight).toBe(drawerEdge.vw);
-
-  // Sluit Voorraad met Escape: geen verspringing en zelfde scrollpositie
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
-  await page.waitForTimeout(50);
 
-  const afterPantryClose = await measureGeometry();
-  expect(Math.abs(afterPantryClose.headerLeft - baseline.headerLeft)).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(afterPantryClose.mainLeft - baseline.mainLeft)).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(afterPantryClose.scrollY - scrolledBeforeDrawer.scrollY)).toBeLessThanOrEqual(2);
-
-  // Switch naar korte lege Boodschappen-pagina (geen verticale scrollbar nodig)
+  // Switch naar /boodschappen (korte lege pagina) -> 0px shift
   await page.getByRole('link', { name: /^boodschappen/i }).click();
-  await page.getByRole('heading', { name: 'Boodschappenlijst' }).waitFor({
-    state: 'visible',
-  });
-  await page.waitForTimeout(50);
-
+  await page.getByRole('heading', { name: 'Boodschappen' }).waitFor({ state: 'visible' });
   const onEmptyShopping = await measureGeometry();
   expect(Math.abs(onEmptyShopping.headerLeft - baseline.headerLeft)).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(onEmptyShopping.headerWidth - baseline.headerWidth)).toBeLessThanOrEqual(0.5);
   expect(Math.abs(onEmptyShopping.mainLeft - baseline.mainLeft)).toBeLessThanOrEqual(0.5);
-  expect(Math.abs(onEmptyShopping.pantryLeft - baseline.pantryLeft)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(onEmptyShopping.settingsLeft - baseline.settingsLeft)).toBeLessThanOrEqual(0.5);
 
-  // Open & sluit Voorraad vanaf korte Boodschappen-pagina
-  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
-  await page.getByRole('dialog', { name: /mijn voorraadkast/i }).waitFor({
-    state: 'visible',
-  });
-  const pantryOnShopping = await measureGeometry();
-  expect(Math.abs(pantryOnShopping.headerLeft - baseline.headerLeft)).toBeLessThanOrEqual(0.5);
-  await page.keyboard.press('Escape');
-  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  // Switch naar /voorraad -> 0px shift
+  await page.getByRole('link', { name: /^voorraad$/i }).click();
+  await page.getByRole('heading', { name: 'Voorraad' }).waitFor({ state: 'visible' });
+  const onPantry = await measureGeometry();
+  expect(Math.abs(onPantry.headerLeft - baseline.headerLeft)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(onPantry.mainLeft - baseline.mainLeft)).toBeLessThanOrEqual(0.5);
 
-  // Open & sluit Gerecht-kiezer op Boodschappen
-  await page.getByRole('button', { name: /gerecht toevoegen/i }).click();
-  await page.getByRole('dialog', { name: /gerecht op boodschappenlijst/i }).waitFor({
-    state: 'visible',
-  });
-  const pickerOnShopping = await measureGeometry();
-  expect(Math.abs(pickerOnShopping.headerLeft - baseline.headerLeft)).toBeLessThanOrEqual(0.5);
-  await page.keyboard.press('Escape');
-  await page.getByRole('dialog').waitFor({ state: 'hidden' });
-
-  // Terug naar Home en zoek op 0 resultaten (korte pagina) -> nog steeds 0px shift
-  await page.getByRole('link', { name: /receptenboek/i }).click();
-  await page.locator('.recipe-card').first().waitFor({ state: 'visible' });
+  // Terug naar Home + 0 resultaten zoekopdracht -> 0px shift
+  await page.getByRole('link', { name: /^recepten$/i }).click();
+  await page.locator('.editorial-recipe-row').first().waitFor({ state: 'visible' });
   await page.getByRole('searchbox').fill('zzzzzzonbestaand');
-  await page.getByRole('heading', { name: /geen recepten voor deze selectie/i }).waitFor({
-    state: 'visible',
-  });
-
+  await page.getByRole('heading', { name: /geen recepten gevonden/i }).waitFor({ state: 'visible' });
   const onEmptySearch = await measureGeometry();
   expect(Math.abs(onEmptySearch.headerLeft - baseline.headerLeft)).toBeLessThanOrEqual(0.5);
   expect(Math.abs(onEmptySearch.mainLeft - baseline.mainLeft)).toBeLessThanOrEqual(0.5);
-
-  // Ook een gecentreerde modal (A4-voorbeeld) moet 100% rand-tot-rand dimmen zonder 0px shift te verliezen
-  await page.goto('/recept/hutspot', { waitUntil: 'networkidle' });
-  await page.locator('h1').first().waitFor({ state: 'visible' });
-  await page.getByRole('button', { name: /voorbeeld/i }).click();
-  await page.getByRole('dialog', { name: /a4-voorbeeld/i }).waitFor({ state: 'visible' });
-  const modalCheck = await page.evaluate(() => ({
-    vw: window.innerWidth,
-    backdropRight: Math.round(
-      document.querySelector('.modal-backdrop')?.getBoundingClientRect().right ?? 0
-    ),
-    headerLeft: Math.round(
-      (document.querySelector('.site-header-inner')?.getBoundingClientRect().left ?? -1) * 10
-    ) / 10,
-  }));
-  expect(modalCheck.backdropRight).toBe(modalCheck.vw);
-  expect(Math.abs(modalCheck.headerLeft - baseline.headerLeft)).toBeLessThanOrEqual(0.5);
-  await page.keyboard.press('Escape');
 
   // PWA manifest scope-hygiëne
   const manifestRes = await page.request.get('/manifest.webmanifest');

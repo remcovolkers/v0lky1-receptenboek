@@ -17,9 +17,9 @@ export const GOOGLE_CLOUD_CREDENTIALS_URL =
 export const DEFAULT_AI_MODEL = 'gemini-4-hydrogen';
 export const FALLBACK_AI_MODEL = 'gemini-3.5-flash-lite';
 export const AI_MODEL_OPTIONS = [
-  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (standaard · snel & scherp)' },
-  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (extra snel & zuinig)' },
-  { id: 'gemini-4-neon', label: 'Gemini 4 Neon (extra uitgebreid)' },
+  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (standaard · snel)' },
+  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (extra snel)' },
+  { id: 'gemini-4-neon', label: 'Gemini 4 Neon (uitgebreid)' },
 ] as const;
 
 export const MAX_CHAT_TURNS = 16;

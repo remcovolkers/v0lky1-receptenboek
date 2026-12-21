@@ -8,42 +8,95 @@ async function settleAndCapture(page: Page, screenshotPath: string): Promise<voi
       await document.fonts.ready;
     }
   });
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(320);
   fs.mkdirSync(path.dirname(screenshotPath), { recursive: true });
   await page.screenshot({ path: screenshotPath, fullPage: false });
+}
+
+async function switchTheme(page: Page, target: 'dark' | 'light'): Promise<void> {
+  const current = await page.locator('html').getAttribute('data-theme');
+  if (current === target) return;
+
+  const desktopBtn = page.getByRole('button', {
+    name:
+      target === 'dark'
+        ? /schakel naar donkere modus/i
+        : /schakel naar lichte modus/i,
+  });
+  if (await desktopBtn.isVisible()) {
+    await desktopBtn.click();
+    await page.waitForTimeout(220);
+    return;
+  }
+
+  // Mobiel: schakel thema via het Instellingen-paneel (tandwiel in topbar)
+  const settingsBtn = page.locator('.header-settings-btn');
+  if (await settingsBtn.isVisible()) {
+    await settingsBtn.click();
+    const dlg = page.getByRole('dialog', { name: /instellingen/i });
+    await dlg.waitFor({ state: 'visible' });
+    await dlg.getByRole('switch', { name: /donkere modus schakelen/i }).click();
+    await page.keyboard.press('Escape');
+    await dlg.waitFor({ state: 'hidden' });
+    await page.waitForTimeout(220);
+    return;
+  }
+
+  // Fallback wanneer op mobiel een recept openstaat zonder globale header
+  await page.evaluate((theme) => {
+    document.documentElement.dataset.theme = theme;
+    window.localStorage.setItem('receptenboek:v1:theme', theme);
+  }, target);
+  await page.waitForTimeout(220);
+}
+
+async function openRecipeTabIfMobile(
+  page: Page,
+  tab: 'ingredienten' | 'bereiding'
+): Promise<void> {
+  const btn = page.locator(
+    tab === 'bereiding' ? '#recipe-tab-bereiding' : '#recipe-tab-ingredienten'
+  );
+  if (await btn.isVisible()) {
+    await btn.click();
+  }
 }
 
 test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dialogs', async ({
   page,
 }, testInfo) => {
+  test.setTimeout(120_000);
   const outDir = path.join('e2e', 'screenshots', testInfo.project.name);
 
-  // 1. Overzichtspagina met 4 recepten & rolfilter
+  // 1. Overzichtspagina (Warm Editorial Paper)
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.locator('h1').first().waitFor({ state: 'visible' });
+  await page.locator('.editorial-recipe-row').first().waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '01-home.png'));
 
-  // 2. Interactieve Voorraadkast-drawer geopend (met zoekbalk & schakelaars)
-  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
-  const pantryDialog = page.getByRole('dialog', {
-    name: /mijn voorraadkast|voorraad synchroniseren/i,
-  });
-  await pantryDialog.waitFor({ state: 'visible' });
+  // 1b. Filter & sorteer sheet op Home
+  await page.getByRole('button', { name: /^filter/i }).click();
+  await page.getByRole('dialog', { name: /filter & sorteer/i }).waitFor({ state: 'visible' });
+  await settleAndCapture(page, path.join(outDir, '01b-home-filter-sheet.png'));
+  await page.keyboard.press('Escape');
+
+  // 2. Voorraad-pagina (/voorraad — strakke haarlijn-lijst)
+  await page.goto('/voorraad', { waitUntil: 'domcontentloaded' });
+  await page.locator('h1').first().waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '02-pantry-drawer.png'));
 
-  // 2b. Custom-add staat met lang eigen ingrediënt + Standaard 22 resetknop in footer
-  await pantryDialog.getByRole('switch', { name: /aardappelen \(kruimig\)/i }).click();
-  await pantryDialog.getByRole('searchbox').fill('gerookt paprikapoeder extra mild');
+  // 2b. Custom-add staat met lang eigen ingrediënt
+  await page.getByRole('switch', { name: /aardappelen \(kruimig\)/i }).click();
+  await page.getByRole('searchbox').fill('gerookt paprikapoeder extra mild');
   await settleAndCapture(page, path.join(outDir, '02b-pantry-custom-add.png'));
-  await pantryDialog.getByRole('button', { name: /standaard 22/i }).click();
+  await page.getByRole('button', { name: /standaard 22/i }).click();
 
-  // 2c. Voorraad Sync-instellingen (niet gekoppeld)
-  await pantryDialog
-    .getByRole('button', { name: /^(sync|gesynct|syncen…|wachtrij|sync-fout)$/i })
-    .click();
+  // 2c. Instellingen -> Gist-sync (niet gekoppeld)
+  await page.locator('.header-settings-btn').click();
+  const settingsDialog = page.getByRole('dialog', { name: /instellingen/i });
+  await settingsDialog.waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '02c-pantry-sync-setup.png'));
 
-  // 2d. Voorraad Sync gekoppeld + open lokale QR-code (met gemockte GitHub Gist API)
+  // 2d. Gist-sync gekoppeld + lokale QR-code
   await page.route('https://api.github.com/gists**', async (route) => {
     const method = route.request().method();
     if (method === 'POST') {
@@ -51,7 +104,10 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
         status: 201,
         headers: { ETag: '"etag-visual"' },
         contentType: 'application/json',
-        body: JSON.stringify({ id: 'a1b2c3d4e5f60718', updated_at: '2026-11-26T21:50:00Z' }),
+        body: JSON.stringify({
+          id: 'a1b2c3d4e5f60718',
+          updated_at: '2026-11-26T21:50:00Z',
+        }),
       });
       return;
     }
@@ -76,11 +132,11 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
     });
   });
 
-  await pantryDialog.locator('#sync-token-input').fill('ghp_visual_demo_token');
-  await pantryDialog.getByRole('button', { name: /nieuwe privé-sync starten/i }).click();
-  await pantryDialog.getByRole('button', { name: /toon koppel-qr-code/i }).click();
-  await pantryDialog.getByRole('img', { name: /koppel-qr-code/i }).waitFor({ state: 'visible' });
-  await pantryDialog.getByRole('img', { name: /koppel-qr-code/i }).scrollIntoViewIfNeeded();
+  await settingsDialog.locator('#sync-token-input').fill('ghp_visual_demo_token');
+  await settingsDialog.getByRole('button', { name: /nieuwe privé-sync starten/i }).click();
+  await settingsDialog.getByRole('button', { name: /toon koppel-qr-code/i }).click();
+  await settingsDialog.getByRole('img', { name: /koppel-qr-code/i }).waitFor({ state: 'visible' });
+  await settingsDialog.getByRole('img', { name: /koppel-qr-code/i }).scrollIntoViewIfNeeded();
   await settleAndCapture(page, path.join(outDir, '02d-pantry-sync-connected-qr.png'));
   await page.keyboard.press('Escape');
 
@@ -107,9 +163,10 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   await page.reload({ waitUntil: 'domcontentloaded' });
   await settleAndCapture(page, path.join(outDir, '03-hutspot-composed.png'));
 
-  // 3b. "Voorraad aanpassen" geopend vanaf samengesteld recept (Dit recept filter)
-  await page.getByRole('button', { name: /voorraad aanpassen/i }).click();
-  await pantryDialog.waitFor({ state: 'visible' });
+  // 3b. "Voorraad aanpassen" geopend vanuit ⋯ menu (Dit recept filter)
+  await page.getByRole('button', { name: /meer acties voor dit recept/i }).click();
+  await page.getByRole('menuitem', { name: /voorraad aanpassen/i }).click();
+  await page.getByRole('dialog', { name: /voorraadkast/i }).waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '03b-pantry-recipe-filter.png'));
   await page.keyboard.press('Escape');
 
@@ -124,29 +181,32 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   await page.goto('/recept/hutspot?erbij=omas-gehaktballen', { waitUntil: 'domcontentloaded' });
   await page.locator('h1').first().waitFor({ state: 'visible' });
 
-  // 4. "+ Ander recept" kiezer drawer geopend
-  await page.getByRole('button', { name: /ander recept/i }).click();
+  // 4. "+ Kies erbij" kiezer drawer geopend
+  await page.getByRole('button', { name: /\+ kies erbij/i }).click();
   await page.getByRole('dialog', { name: /recept erbij combineren/i }).waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '04-addon-picker.png'));
   await page.keyboard.press('Escape');
 
-  // 5. Samengesteld gerecht met afgevinkte stap + gescheiden bereidingswijze
+  // 5. Samengesteld gerecht met afgevinkte stap + Bereidingswijze (Keukenmodus)
+  await openRecipeTabIfMobile(page, 'ingredienten');
   const grocerySidebar = page.getByRole('complementary', {
     name: /boodschappen en keukengerei/i,
   });
   await grocerySidebar
-    .locator('label.check-row', { hasText: 'half-om-half gehakt' })
+    .locator('label.editorial-check-row', { hasText: 'half-om-half gehakt' })
     .locator('input[type="checkbox"]')
     .check();
+  await openRecipeTabIfMobile(page, 'bereiding');
   await page.getByRole('checkbox', { name: /hutspot — stap 1/i }).check();
   await page.getByRole('heading', { name: 'Bereidingswijze' }).scrollIntoViewIfNeeded();
   await settleAndCapture(page, path.join(outDir, '05-composed-checked.png'));
 
-  // 6. Live A4-voorbeeld voor samengesteld gerecht (geschaald naar 6 personen)
+  // 6. Live A4-voorbeeld (via ⋯ menu) voor samengesteld gerecht (6 pers.)
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByRole('button', { name: 'Meer personen' }).click();
   await page.getByRole('button', { name: 'Meer personen' }).click();
-  await page.getByRole('button', { name: /voorbeeld/i }).click();
+  await page.getByRole('button', { name: /meer acties voor dit recept/i }).click();
+  await page.getByRole('menuitem', { name: /a4-voorbeeld/i }).click();
   await page.getByRole('dialog', { name: /a4-voorbeeld/i }).waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '06-composed-a4-preview.png'));
   await page.keyboard.press('Escape');
@@ -168,19 +228,19 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => window.localStorage.clear());
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: /schakel naar donkere modus/i }).click();
+  await switchTheme(page, 'dark');
   await page
     .getByRole('button', { name: /zet stoofvlees met bokbier en ontbijtkoek vast/i })
     .click();
   await page
     .getByRole('button', { name: /zet gebraden varkenshaas in roomboter vast/i })
     .click();
+  await page.evaluate(() => window.scrollTo(0, 0));
   await settleAndCapture(page, path.join(outDir, '09-dark-home-pinned.png'));
 
-  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
-  await pantryDialog.waitFor({ state: 'visible' });
+  await page.goto('/voorraad', { waitUntil: 'domcontentloaded' });
+  await page.locator('h1').first().waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '10-dark-pantry-drawer.png'));
-  await page.keyboard.press('Escape');
 
   await page.goto(
     '/recept/gebraden-varkenshaas?erbij=snelle-aardappel-roast,zoetzure-komkommersla',
@@ -189,9 +249,10 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   await page.locator('h1').first().waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '11-dark-recipe-detail.png'));
 
-  // 12, 13, 14. Extra 360×800 smalle-telefoon audit (actieve sync-header, lange pairing-knoppen & geschaalde teller)
+  // 12, 13, 14. Extra 360×800 smalle-telefoon audit
   if (testInfo.project.name === 'mobile') {
-    await page.getByRole('button', { name: /schakel naar lichte modus/i }).click();
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await switchTheme(page, 'light');
     await page.setViewportSize({ width: 360, height: 800 });
 
     await page.route('https://api.github.com/gists**', async (route) => {
@@ -216,7 +277,6 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
       });
     });
 
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => {
       window.localStorage.setItem(
         'receptenboek:v1:sync-config',
@@ -231,34 +291,29 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
       );
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.locator('.header-sync-indicator').waitFor({ state: 'visible' });
+    await page.locator('.header-sync-dot').waitFor({ state: 'visible' });
     await settleAndCapture(page, path.join(outDir, '12-360-home-sync.png'));
 
     await page.goto('/recept/zoetzure-komkommersla', { waitUntil: 'domcontentloaded' });
-    await page.locator('.pairing-card').scrollIntoViewIfNeeded();
+    await page.locator('h1').first().waitFor({ state: 'visible' });
     await settleAndCapture(page, path.join(outDir, '13-360-komkommersla-pairings.png'));
 
     await page.goto('/recept/aussie-chicken-parmy', { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'Meer personen' }).click();
-    await page.locator('.pairing-card').scrollIntoViewIfNeeded();
     await settleAndCapture(page, path.join(outDir, '14-360-parmy-scaled-chips.png'));
 
     await page.unroute('https://api.github.com/gists**');
     await page.setViewportSize({ width: 390, height: 844 });
   }
 
-  // 15, 16, 17, 18. Recept-varianten standaard (Sloppy Joes): overzichtskaart met range + detail light/dark + A4 print
+  // 15, 16, 17, 18. Recept-varianten (Sloppy Joes)
   await page.goto('/?q=sloppy+joes', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => {
     window.localStorage.clear();
     document.documentElement.dataset.theme = 'light';
   });
   await page.reload({ waitUntil: 'domcontentloaded' });
-  const sloppyCard = page.locator('.recipe-card').first();
-  await sloppyCard.waitFor({ state: 'visible' });
-  if (testInfo.project.name === 'mobile') {
-    await sloppyCard.scrollIntoViewIfNeeded();
-  }
+  await page.locator('.editorial-recipe-row').first().waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '15-sloppy-joes-home-range.png'));
 
   await page.goto('/recept/sloppy-joes?variant=smoky-bbq', {
@@ -267,9 +322,9 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   await page.locator('h1').first().waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '16-sloppy-joes-variants-light.png'));
 
-  await page.getByRole('button', { name: /schakel naar donkere modus/i }).click();
+  await switchTheme(page, 'dark');
   await settleAndCapture(page, path.join(outDir, '17-sloppy-joes-variants-dark.png'));
-  await page.getByRole('button', { name: /schakel naar lichte modus/i }).click();
+  await switchTheme(page, 'light');
 
   if (testInfo.project.name === 'desktop') {
     await page.goto('/recept/sloppy-joes?variant=deluxe-coleslaw', {
@@ -283,7 +338,7 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
     await page.setViewportSize({ width: 1440, height: 900 });
   }
 
-  // 19, 20, 21. Kippensoep 5 uitvoeringen (Helder + 4 Gebonden): chips & Prei & Kerrie + A4 print
+  // 19, 20, 21. Kippensoep varianten
   await page.goto('/recept/klassieke-hollandse-kippensoep?variant=gebonden-kerrie', {
     waitUntil: 'domcontentloaded',
   });
@@ -306,10 +361,8 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
     await page.setViewportSize({ width: 1440, height: 900 });
   }
 
-  // 22 & 23. Tarta de Santiago (detail + A4 print)
-  await page.goto('/recept/tarta-de-santiago', {
-    waitUntil: 'domcontentloaded',
-  });
+  // 22 & 23. Tarta de Santiago
+  await page.goto('/recept/tarta-de-santiago', { waitUntil: 'domcontentloaded' });
   await page.locator('h1').first().waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '22-tarta-de-santiago.png'));
 
@@ -321,7 +374,7 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
     await page.setViewportSize({ width: 1440, height: 900 });
   }
 
-  // 24, 25, 26, 27. Meer-gerechten Boodschappenlijst (light, voorraadcheck open, dark & receptkiezer)
+  // 24, 25, 26, 27. Meer-gerechten Boodschappen (Supermarktmodus)
   await page.goto('/boodschappen', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => {
     window.localStorage.clear();
@@ -377,78 +430,55 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   });
   await pantryCheckBtn.scrollIntoViewIfNeeded();
   await pantryCheckBtn.click();
-  await settleAndCapture(
-    page,
-    path.join(outDir, '25-shopping-list-pantry-expanded.png')
-  );
+  await settleAndCapture(page, path.join(outDir, '25-shopping-list-pantry-expanded.png'));
 
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.getByRole('button', { name: /schakel naar donkere modus/i }).click();
+  await switchTheme(page, 'dark');
   await settleAndCapture(page, path.join(outDir, '26-shopping-list-dark.png'));
-  await page.getByRole('button', { name: /schakel naar lichte modus/i }).click();
+  await switchTheme(page, 'light');
 
-  await page.getByRole('button', { name: /^gerecht toevoegen$/i }).click();
+  await page.getByRole('button', { name: /^gerecht$/i }).click();
   await page
     .getByRole('dialog', { name: /gerecht op boodschappenlijst/i })
     .waitFor({ state: 'visible' });
-  await settleAndCapture(
-    page,
-    path.join(outDir, '27-shopping-picker-drawer.png')
-  );
+  await settleAndCapture(page, path.join(outDir, '27-shopping-picker-drawer.png'));
   await page.keyboard.press('Escape');
 
-  // 28. Klaar met winkelen drawer (met afgevinkte items incl. WC-papier)
-  const toBuyRegion = page.getByRole('region', { name: /boodschappen om te halen/i });
-  const aardappelCb = toBuyRegion
-    .locator('label.check-row', { hasText: 'Kruimige aardappelen' })
-    .locator('input[type="checkbox"]');
-  const wcCb = toBuyRegion
-    .locator('label.check-row', { hasText: 'WC-papier' })
-    .locator('input[type="checkbox"]');
-  await aardappelCb.check();
-  await wcCb.check();
-  await page.getByRole('button', { name: /klaar met winkelen \(2\)/i }).click();
-  await page
-    .getByRole('dialog', { name: /klaar met winkelen/i })
-    .waitFor({ state: 'visible' });
-  await settleAndCapture(
-    page,
-    path.join(outDir, '28-finish-shopping-drawer.png')
-  );
+  // 28. Klaar met winkelen drawer
+  const checklistCol = page.locator('.shopping-checklist-col');
+  await checklistCol
+    .locator('label.editorial-check-row', { hasText: 'Kruimige aardappelen' })
+    .locator('input[type="checkbox"]')
+    .check();
+  await checklistCol
+    .locator('label.editorial-check-row', { hasText: 'WC-papier' })
+    .locator('input[type="checkbox"]')
+    .check();
+  await page.getByRole('button', { name: /klaar met winkelen · zet 2 op voorraad/i }).click();
+  await page.getByRole('dialog', { name: /klaar met winkelen/i }).waitFor({ state: 'visible' });
+  await settleAndCapture(page, path.join(outDir, '28-finish-shopping-drawer.png'));
   await page.keyboard.press('Escape');
 
-  // 29 & 30. Gekookt! Wat is nu op? drawer (light & dark)
-  const expandDishesBtn = page.getByRole('button', { name: /^aanpassen$/i });
-  if (await expandDishesBtn.isVisible()) {
-    await expandDishesBtn.click();
+  // 29 & 30. Gekookt! drawer (light & dark)
+  const dishesToggle = page.locator('.shopping-dishes-toggle-link');
+  if (await dishesToggle.isVisible()) {
+    await dishesToggle.click();
   }
-  await page
-    .getByRole('button', { name: /gekookt — werk voorraad bij/i })
-    .first()
-    .click();
+  await page.getByRole('button', { name: /gekookt — werk voorraad bij/i }).first().click();
   const cookedDialog = page.getByRole('dialog', { name: /gekookt! wat is nu op/i });
   await cookedDialog.waitFor({ state: 'visible' });
   await cookedDialog.getByRole('button', { name: /uien/i }).click();
-  await settleAndCapture(
-    page,
-    path.join(outDir, '29-cooked-pantry-drawer-light.png')
-  );
+  await settleAndCapture(page, path.join(outDir, '29-cooked-pantry-drawer-light.png'));
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: /schakel naar donkere modus/i }).click();
-  await page
-    .getByRole('button', { name: /gekookt — werk voorraad bij/i })
-    .first()
-    .click();
+  await switchTheme(page, 'dark');
+  await page.getByRole('button', { name: /gekookt — werk voorraad bij/i }).first().click();
   await cookedDialog.waitFor({ state: 'visible' });
   await cookedDialog.getByRole('button', { name: /uien/i }).click();
-  await settleAndCapture(
-    page,
-    path.join(outDir, '30-cooked-pantry-drawer-dark.png')
-  );
+  await settleAndCapture(page, path.join(outDir, '30-cooked-pantry-drawer-dark.png'));
   await page.keyboard.press('Escape');
 
-  // 31, 32, 33, 34. Kookassistent-drawer (light + dark met Was -> Wordt voorstel), inline "Niet het origineel" + Toon origineel, en Sync & AI instellingen
+  // 31, 32, 33, 34. Kookassistent-drawer (light + dark), inline Toon origineel, en Instellingen -> Kookassistent
   await page.route('https://generativelanguage.googleapis.com/v1/interactions', async (route) => {
     await route.fulfill({
       status: 200,
@@ -509,50 +539,42 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
 
   await page.goto('/recept/hutspot', { waitUntil: 'domcontentloaded' });
   await page.locator('h1').first().waitFor({ state: 'visible' });
-  await page.locator('.steps-list input[type="checkbox"]').first().check();
+  await openRecipeTabIfMobile(page, 'bereiding');
+  await page.locator('.editorial-steps-list input[type="checkbox"]').first().check();
 
   await page.getByRole('button', { name: /open kookassistent/i }).click();
   const assistantDlg = page.getByRole('dialog', { name: /kookassistent/i });
   await assistantDlg.waitFor({ state: 'visible' });
-  await assistantDlg.locator('#cooking-assistant-input').fill('Maak stap 2 voortaan smeuïger met kookvocht');
+  await assistantDlg
+    .locator('#cooking-assistant-input')
+    .fill('Maak stap 2 voortaan smeuïger met kookvocht');
   await assistantDlg.getByRole('button', { name: /verstuur vraag/i }).click();
-  await assistantDlg.getByRole('button', { name: /pas aan om uit te proberen/i }).waitFor({ state: 'visible' });
-  await settleAndCapture(
-    page,
-    path.join(outDir, '31-cooking-assistant-drawer-light.png')
-  );
+  await assistantDlg
+    .getByRole('button', { name: /pas aan om uit te proberen/i })
+    .waitFor({ state: 'visible' });
+  await settleAndCapture(page, path.join(outDir, '31-cooking-assistant-drawer-light.png'));
 
-  // Pas voorstel toe -> sluit -> bekijk inline "Niet het origineel" + opengeklapte "Toon origineel"
   await assistantDlg.getByRole('button', { name: /pas aan om uit te proberen/i }).click();
   await page.keyboard.press('Escape');
-  const modStep = page.locator('.step-card--modified').first();
+  const modStep = page.locator('.editorial-step--modified').first();
   await modStep.getByRole('button', { name: /toon origineel/i }).click();
-  await modStep.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  await settleAndCapture(
-    page,
-    path.join(outDir, '33-recipe-inline-modified-original.png')
+  await modStep.evaluate((el) =>
+    el.scrollIntoView({ block: 'center', behavior: 'instant' })
   );
+  await settleAndCapture(page, path.join(outDir, '33-recipe-inline-modified-original.png'));
 
-  // Dark mode Kookassistent-drawer
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.getByRole('button', { name: /schakel naar donkere modus/i }).click();
+  await switchTheme(page, 'dark');
   await page.getByRole('button', { name: /open kookassistent/i }).click();
   await assistantDlg.waitFor({ state: 'visible' });
-  await settleAndCapture(
-    page,
-    path.join(outDir, '32-cooking-assistant-drawer-dark.png')
-  );
+  await settleAndCapture(page, path.join(outDir, '32-cooking-assistant-drawer-dark.png'));
   await page.keyboard.press('Escape');
 
-  // AI-instellingenpaneel (light mode)
-  await page.getByRole('button', { name: /schakel naar lichte modus/i }).click();
-  await page.getByRole('button', { name: /^voorraad \(\d+\)/i }).click();
-  await page.getByRole('dialog').locator('.pantry-sync-btn').click();
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await switchTheme(page, 'light');
+  await page.locator('.header-settings-btn').click();
   await page.getByRole('tab', { name: /kookassistent/i }).click();
-  await settleAndCapture(
-    page,
-    path.join(outDir, '34-ai-settings-panel.png')
-  );
+  await settleAndCapture(page, path.join(outDir, '34-ai-settings-panel.png'));
   await page.keyboard.press('Escape');
   await page.unroute('https://generativelanguage.googleapis.com/v1/interactions');
 });

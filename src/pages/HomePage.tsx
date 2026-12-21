@@ -1,21 +1,21 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   Check,
-  Clock,
-  Layers,
+  ChevronDown,
   Pin,
   Plus,
   RotateCcw,
   Search,
-  ShoppingBag,
-  ShoppingCart,
   SlidersHorizontal,
-  Users,
   X,
 } from 'lucide-react';
-import { EffortBadge } from '../components/EffortBadge';
+import {
+  HomeRoleFilter,
+  HomeSortMode,
+  RecipeFilterDrawer,
+} from '../components/RecipeFilterDrawer';
 import { usePantry } from '../context/PantryContext';
 import {
   getRecipeRole,
@@ -38,9 +38,6 @@ import {
   ResolvedRecipeVariant,
 } from '../utils/variants';
 
-type RoleFilter = 'Alle' | 'hoofdgerecht' | 'erbij' | 'vastgezet';
-type SortMode = 'standaard' | 'minste';
-
 function getRecipeLinkedNames(recipe: Recipe): string[] {
   return [
     ...getRecommendedAddons(recipe).map((r) => r.titel),
@@ -62,13 +59,39 @@ function parseEffort(raw: string | null): EffortLevel | 'Alle' {
   return 'Alle';
 }
 
-function parseRoleFilter(raw: string | null): RoleFilter {
-  if (raw === 'hoofdgerecht' || raw === 'erbij' || raw === 'vastgezet') return raw;
+function parseRoleFilter(raw: string | null): HomeRoleFilter {
+  if (raw === 'hoofdgerecht' || raw === 'erbij' || raw === 'vastgezet') {
+    return raw;
+  }
   return 'Alle';
 }
 
-function parseSortMode(raw: string | null): SortMode {
+function parseSortMode(raw: string | null): HomeSortMode {
   return raw === 'minste' ? 'minste' : 'standaard';
+}
+
+function compactCategoryLabel(category: RecipeCategory): string {
+  switch (category) {
+    case 'Stoof, Oven & Comfort':
+      return 'Stoof & Comfort';
+    case 'Vlees, Burgers & Streetfood':
+      return 'Vlees & Streetfood';
+    case 'Bijgerechten, Sauzen & Basis':
+      return 'Erbij & Basis';
+    case 'Soepen & Maaltijdsalades':
+      return 'Soep & Salade';
+    case 'Ontbijt, Lunch & Bakken':
+      return 'Ontbijt & Bakken';
+    default:
+      return category;
+  }
+}
+
+function compactTimeLabel(timeDisplay: string): string {
+  return timeDisplay
+    .replace(/^ca\.\s*/i, '')
+    .replace(/\bminuten\b/gi, 'min')
+    .trim();
 }
 
 export function HomePage() {
@@ -86,8 +109,12 @@ export function HomePage() {
     isRecipeOnShoppingList,
     toggleRecipeOnShoppingList,
   } = usePantry();
+
   const [searchParams, setSearchParams] = useSearchParams();
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const filterTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const searchQuery = searchParams.get('q') ?? '';
   const selectedCategory = parseCategory(searchParams.get('cat'));
@@ -186,8 +213,8 @@ export function HomePage() {
       if (getRecipeRole(recipe) === 'hoofdgerecht') hoofd++;
       else erbij++;
     }
-    return { hoofd, erbij };
-  }, [allRecipes]);
+    return { hoofd, erbij, pinned: pinnedIds.length };
+  }, [allRecipes, pinnedIds.length]);
 
   const pinnedOrderMap = useMemo(
     () => new Map<string, number>(pinnedIds.map((id, idx) => [id, idx])),
@@ -219,7 +246,6 @@ export function HomePage() {
       return searchVariantMatchMap.get(recipe.id)?.matched ?? true;
     });
 
-    // Gepinde recepten blijven ALTIJD bovenaan staan (zowel bij Standaard als bij Minste te halen)
     return [...filtered].sort((a, b) => {
       const aPinned = pinnedIdSet.has(a.id);
       const bPinned = pinnedIdSet.has(b.id);
@@ -254,11 +280,14 @@ export function HomePage() {
     pinnedOrderMap,
   ]);
 
+  const activeFilterCount =
+    (selectedCategory !== 'Alle' ? 1 : 0) +
+    (selectedEffort !== 'Alle' ? 1 : 0) +
+    (selectedRole !== 'Alle' ? 1 : 0);
+
   const hasActiveFilters =
     searchQuery.trim().length > 0 ||
-    selectedCategory !== 'Alle' ||
-    selectedEffort !== 'Alle' ||
-    selectedRole !== 'Alle' ||
+    activeFilterCount > 0 ||
     sortMode !== 'standaard';
 
   const resetFilters = () => {
@@ -267,22 +296,209 @@ export function HomePage() {
     setSearchParams(empty, { replace: true });
   };
 
-  const currentSearch = searchParams.toString() ? `?${searchParams.toString()}` : '';
+  const currentSearch = searchParams.toString()
+    ? `?${searchParams.toString()}`
+    : '';
+
+  const statusParts: string[] = [
+    filteredRecipes.length === 1
+      ? '1 recept'
+      : `${filteredRecipes.length} recepten`,
+  ];
+  if (selectedCategory !== 'Alle') {
+    statusParts.push(compactCategoryLabel(selectedCategory));
+  } else if (activeFilterCount === 0) {
+    statusParts.push('Alle categorieën');
+  }
+  if (selectedRole === 'hoofdgerecht') statusParts.push('Maaltijden');
+  if (selectedRole === 'erbij') statusParts.push('Erbij');
+  if (selectedRole === 'vastgezet') statusParts.push('Vastgezet');
+  if (selectedEffort !== 'Alle') statusParts.push(`Effort: ${selectedEffort}`);
+
+  // Splits vastgezette recepten netjes als eigen stille topsectie (zoals Stitch Screen 1)
+  const pinnedList =
+    selectedRole === 'vastgezet'
+      ? []
+      : filteredRecipes.filter((r) => pinnedIdSet.has(r.id));
+  const regularList =
+    selectedRole === 'vastgezet'
+      ? filteredRecipes
+      : filteredRecipes.filter((r) => !pinnedIdSet.has(r.id));
+
+  const renderRecipeRow = (recipe: Recipe) => {
+    const metrics = recipeMetricsMap.get(recipe.id)!;
+    const matchedVariant =
+      searchVariantMatchMap.get(recipe.id)?.matchedVariant ?? null;
+    const role = getRecipeRole(recipe);
+    const recommendedAddons = getRecommendedAddons(recipe);
+    const reversePairings = getReversePairingsFor(recipe.id);
+
+    let pairingText: string | null = null;
+    if (recommendedAddons.length > 0) {
+      const joiner =
+        recipe.aanbevolenErbij?.selectie === 'meerdere' ? ' & ' : ', ';
+      pairingText = `Erbij: ${recommendedAddons
+        .map((a) => getShortRecipeTitle(a.titel))
+        .join(joiner)}`;
+    } else if (reversePairings.length > 0) {
+      const preview = reversePairings
+        .slice(0, 2)
+        .map((p) => getShortRecipeTitle(p.titel))
+        .join(', ');
+      const extraCount = reversePairings.length - 2;
+      pairingText =
+        extraCount > 0
+          ? `Bij: ${preview} (+${extraCount})`
+          : `Bij: ${preview}`;
+    } else if (role !== 'hoofdgerecht') {
+      pairingText = 'Bijgerecht / basis';
+    }
+
+    const detailTarget = matchedVariant
+      ? `/recept/${recipe.id}?variant=${encodeURIComponent(matchedVariant.id)}`
+      : `/recept/${recipe.id}`;
+
+    const isPinned = pinnedIdSet.has(recipe.id);
+    const isOnShoppingList = isRecipeOnShoppingList(recipe.id);
+    const hasDraftChanges = hasRecipeDraftChanges(recipe.id);
+
+    const effortLabel =
+      metrics.maxEffort && metrics.maxEffort !== metrics.minEffort
+        ? `${metrics.minEffort}–${metrics.maxEffort}`
+        : metrics.minEffort;
+
+    const costLabel = formatOverviewCostDisplay(metrics)
+      .replace(/\s*extra$/i, '')
+      .replace(/^€\s*0,00\s*—\s*/i, '');
+
+    const stockIsFree = metrics.allInStock || metrics.anyAllInStock;
+    const stockText = metrics.allInStock
+      ? 'Alles in huis'
+      : metrics.hasVariants
+      ? metrics.anyAllInStock
+        ? 'Vanaf 0 te halen'
+        : metrics.minToBuyCount === metrics.maxToBuyCount
+        ? `${metrics.minToBuyCount} te halen`
+        : `${metrics.minToBuyCount}–${metrics.maxToBuyCount} te halen`
+      : `${metrics.bestSummary.toBuyCount} te halen`;
+
+    const variantText = metrics.hasVariants
+      ? matchedVariant
+        ? `Match: ${matchedVariant.label}`
+        : `${metrics.variantCount} uitvoeringen`
+      : null;
+
+    return (
+      <article
+        key={recipe.id}
+        className={`editorial-recipe-row${
+          isPinned ? ' editorial-recipe-row--pinned' : ''
+        }`}
+      >
+        <div className="editorial-recipe-content">
+          <Link
+            to={detailTarget}
+            state={{ fromSearch: currentSearch }}
+            className="editorial-recipe-link"
+          >
+            <span className="editorial-recipe-meta">
+              {compactCategoryLabel(recipe.categorie)} ·{' '}
+              {compactTimeLabel(metrics.timeDisplay)}
+              {!stockIsFree ? ` · ${costLabel}` : ''} · {effortLabel}
+              {hasDraftChanges && (
+                <span className="editorial-recipe-modified"> · Aangepast</span>
+              )}
+            </span>
+
+            <h2 className="editorial-recipe-title">{recipe.titel}</h2>
+
+            <span className="editorial-recipe-sub">
+              {variantText && (
+                <>
+                  <span>{variantText}</span>
+                  <span aria-hidden="true"> · </span>
+                </>
+              )}
+              <span
+                className={stockIsFree ? 'editorial-in-stock-text' : undefined}
+              >
+                {stockText}
+              </span>
+              {pairingText && (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  <span>{pairingText}</span>
+                </>
+              )}
+            </span>
+          </Link>
+
+          <div className="editorial-recipe-actions">
+            <button
+              type="button"
+              className={`icon-action-btn editorial-pin-btn${
+                isPinned ? ' editorial-pin-btn--active' : ''
+              }`}
+              aria-pressed={isPinned}
+              aria-label={
+                isPinned
+                  ? `Maak ${recipe.titel} los`
+                  : `Zet ${recipe.titel} vast bovenaan`
+              }
+              title={isPinned ? 'Losmaken' : 'Vastzetten bovenaan'}
+              onClick={() => togglePinRecipe(recipe.id)}
+            >
+              <Pin
+                size={16}
+                strokeWidth={1.8}
+                fill={isPinned ? 'currentColor' : 'none'}
+                aria-hidden="true"
+              />
+            </button>
+
+            <button
+              type="button"
+              className={`icon-action-btn editorial-list-btn${
+                isOnShoppingList ? ' editorial-list-btn--active' : ''
+              }`}
+              aria-pressed={isOnShoppingList}
+              aria-label={
+                isOnShoppingList
+                  ? `Op lijst — verwijder ${recipe.titel} van boodschappenlijst`
+                  : `Lijst — zet ${recipe.titel} op boodschappenlijst`
+              }
+              title={
+                isOnShoppingList
+                  ? 'Verwijder van boodschappenlijst'
+                  : 'Zet op boodschappenlijst'
+              }
+              onClick={() =>
+                toggleRecipeOnShoppingList(recipe, matchedVariant?.id ?? null)
+              }
+            >
+              {isOnShoppingList ? (
+                <Check size={18} strokeWidth={2.2} aria-hidden="true" />
+              ) : (
+                <Plus size={19} strokeWidth={1.8} aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+      </article>
+    );
+  };
 
   return (
-    <div>
-      <section className="home-hero">
-        <h1>Jouw receptenboek</h1>
-        <p>
-          Direct te schalen per persoon, eenvoudig te combineren tot één
-          maaltijd en klaar voor één A4-printkaart.
-        </p>
-      </section>
+    <div className="home-editorial">
+      <h1 className="sr-only">Receptenboek — Alle recepten</h1>
 
-      <section className="filter-panel" aria-label="Recepten zoeken en filteren">
-        <div className="search-row">
-          <div className="search-input-wrap">
-            <Search size={18} className="search-icon" aria-hidden="true" />
+      <section
+        className="home-search-zone"
+        aria-label="Recepten zoeken en filteren"
+      >
+        <div className="home-search-bar">
+          <div className="editorial-search-wrap home-search-input-wrap">
+            <Search size={17} className="search-icon" aria-hidden="true" />
             <label htmlFor="recipe-search" className="sr-only">
               Zoek op gerecht, ingrediënt of categorie
             </label>
@@ -290,8 +506,10 @@ export function HomePage() {
               ref={searchInputRef}
               id="recipe-search"
               type="search"
-              className="search-input"
-              placeholder="Zoek op gerecht of ingrediënt..."
+              className={`editorial-search-input${
+                searchQuery.length === 0 ? ' editorial-search-input--compact-end' : ''
+              }`}
+              placeholder="Zoek recept of ingrediënt"
               value={searchQuery}
               onChange={(event) => updateParam('q', event.target.value)}
             />
@@ -305,161 +523,73 @@ export function HomePage() {
                 }}
                 aria-label="Zoektekst wissen"
               >
-                <X size={18} aria-hidden="true" />
+                <X size={17} aria-hidden="true" />
               </button>
             )}
           </div>
 
-          <div>
-            <div className="filter-section-label">Type</div>
-            <div
-              className="effort-filter-group"
-              role="group"
-              aria-label="Filter op type recept"
-            >
-              {(
-                [
-                  ['Alle', `Alle (${allRecipes.length})`],
-                  ...(pinnedIds.length > 0 || selectedRole === 'vastgezet'
-                    ? ([['vastgezet', `Vastgezet (${pinnedIds.length})`]] as const)
-                    : []),
-                  ['hoofdgerecht', `Maaltijden (${roleCounts.hoofd})`],
-                  ['erbij', `Erbij (${roleCounts.erbij})`],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  className="filter-chip filter-chip--compact"
-                  aria-pressed={selectedRole === value}
-                  onClick={() => updateParam('rol', value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <div className="filter-section-label">Effort level</div>
-            <div
-              className="effort-filter-group"
-              role="group"
-              aria-label="Filter op effort level"
-            >
-              {(['Alle', ...EFFORT_LEVELS] as const).map((level) => (
-                <button
-                  key={level}
-                  type="button"
-                  className="filter-chip filter-chip--compact"
-                  aria-pressed={selectedEffort === level}
-                  onClick={() => updateParam('effort', level)}
-                >
-                  {level}
-                </button>
-              ))}
-            </div>
-          </div>
+          <button
+            ref={filterTriggerRef}
+            type="button"
+            className={`home-filter-trigger${
+              activeFilterCount > 0 ? ' home-filter-trigger--active' : ''
+            }`}
+            aria-haspopup="dialog"
+            aria-label={
+              activeFilterCount > 0
+                ? `Filter (${activeFilterCount} actief)`
+                : 'Filter recepten'
+            }
+            onClick={() => setIsFilterOpen(true)}
+          >
+            <SlidersHorizontal size={16} strokeWidth={1.8} aria-hidden="true" />
+            <span>
+              Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+            </span>
+          </button>
         </div>
 
-        <div>
-          <div className="filter-section-label">Categorieën</div>
-          <div className="category-strip-wrap">
-            <div
-              className="category-strip"
-              role="group"
-              aria-label="Filter op categorie"
-            >
-              <button
-                type="button"
-                className="filter-chip filter-chip--compact"
-                aria-pressed={selectedCategory === 'Alle'}
-                onClick={() => updateParam('cat', 'Alle')}
-              >
-                Alle ({allRecipes.length})
-              </button>
-              {RECIPE_CATEGORIES.map((category) => {
-                const count = categoryCounts.get(category) ?? 0;
-                return (
-                  <button
-                    key={category}
-                    type="button"
-                    className={`filter-chip filter-chip--compact${
-                      count === 0 ? ' filter-chip--empty' : ''
-                    }`}
-                    aria-pressed={selectedCategory === category}
-                    onClick={() => updateParam('cat', category)}
-                  >
-                    {category} ({count})
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        <div className="filter-summary-row">
-          <span aria-live="polite">
-            {filteredRecipes.length === 1
-              ? '1 recept gevonden'
-              : `${filteredRecipes.length} recepten gevonden`}
-            {allRecipes.length !== filteredRecipes.length
-              ? ` (van ${allRecipes.length} totaal)`
-              : ''}
-          </span>
-
-          <div className="filter-summary-actions">
-            <div className="sort-control">
-              <span className="sort-label" id="recipe-sort-label">
-                Sorteer:
-              </span>
-              <div
-                className="sort-segmented"
-                role="group"
-                aria-labelledby="recipe-sort-label"
-              >
-                <button
-                  type="button"
-                  className="sort-segment-btn"
-                  aria-pressed={sortMode === 'standaard'}
-                  onClick={() => updateParam('sort', 'standaard')}
-                >
-                  Standaard
-                </button>
-                <button
-                  type="button"
-                  className="sort-segment-btn"
-                  aria-pressed={sortMode === 'minste'}
-                  onClick={() => updateParam('sort', 'minste')}
-                >
-                  Minste te halen
-                </button>
-              </div>
-            </div>
-
+        <div className="home-status-strip">
+          <div className="home-status-left" aria-live="polite">
+            <span>{statusParts.join(' · ')}</span>
             {hasActiveFilters && (
               <button
                 type="button"
-                className="btn btn-ghost"
+                className="inline-reset-link"
                 onClick={resetFilters}
               >
-                <RotateCcw size={16} aria-hidden="true" />
-                <span>Filters wissen</span>
+                Wis
               </button>
             )}
           </div>
-        </div>
-      </section>
 
-      {shoppingListBadgeCount > 0 && (
-        <section
-          className="shopping-quickbar"
-          aria-label="Actieve boodschappenlijst"
-        >
-          <div className="shopping-quickbar-info">
-            <ShoppingCart size={18} className="shopping-quickbar-icon" aria-hidden="true" />
+          <button
+            type="button"
+            className="home-sort-link"
+            aria-label={`Sorteer: ${
+              sortMode === 'minste' ? 'Minste te halen' : 'Standaard'
+            } — wissel sorteervolgorde`}
+            onClick={() =>
+              updateParam(
+                'sort',
+                sortMode === 'minste' ? 'standaard' : 'minste'
+              )
+            }
+          >
             <span>
-              <strong>Boodschappenlijst:</strong>{' '}
+              Sorteer:{' '}
+              <strong>
+                {sortMode === 'minste' ? 'Minste te halen' : 'Standaard'}
+              </strong>
+            </span>
+            <ChevronDown size={14} aria-hidden="true" />
+          </button>
+        </div>
+
+        {shoppingListBadgeCount > 0 && (
+          <Link to="/boodschappen" className="home-shopping-strip">
+            <span className="home-shopping-strip-text">
+              <strong>Boodschappen:</strong>{' '}
               {shoppingListEntryCount > 0
                 ? `${shoppingListEntryCount} ${
                     shoppingListEntryCount === 1 ? 'gerecht' : 'gerechten'
@@ -469,26 +599,26 @@ export function HomePage() {
                   }`}
               {' · '}
               {shoppingList.totalToBuyCount === 0 && shoppingListEntryCount > 0
-                ? 'Alles in huis · Klaar om te koken'
+                ? 'Alles in huis'
                 : shoppingList.remainingToBuyCount === 0 &&
                   shoppingList.checkedToBuyCount > 0
                 ? 'Alles in karretje · Zet op voorraad'
                 : `Nog ${shoppingList.remainingToBuyCount} te halen`}
             </span>
-          </div>
-          <Link to="/boodschappen" className="btn btn-primary shopping-quickbar-cta">
-            <span>Bekijk lijst</span>
-            <ArrowRight size={16} aria-hidden="true" />
+            <span className="home-shopping-strip-link">
+              <span>Bekijk lijst</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </span>
           </Link>
-        </section>
-      )}
+        )}
+      </section>
 
       {filteredRecipes.length === 0 ? (
-        <section className="empty-state" aria-live="polite">
-          <h2>Geen recepten voor deze selectie</h2>
+        <section className="empty-state editorial-empty" aria-live="polite">
+          <h2>Geen recepten gevonden</h2>
           <p>
-            Pas je zoekterm aan of wis de gekozen categorie- en effort-filters om
-            alle recepten weer te zien.
+            Pas je zoekterm aan of wis de actieve filters om alle recepten weer
+            te zien.
           </p>
           {hasActiveFilters && (
             <button
@@ -502,198 +632,58 @@ export function HomePage() {
           )}
         </section>
       ) : (
-        <section aria-label="Receptenoverzicht">
-          <div className="recipe-grid">
-            {filteredRecipes.map((recipe) => {
-              const metrics = recipeMetricsMap.get(recipe.id)!;
-              const matchedVariant =
-                searchVariantMatchMap.get(recipe.id)?.matchedVariant ?? null;
-              const role = getRecipeRole(recipe);
-              const recommendedAddons = getRecommendedAddons(recipe);
-              const reversePairings = getReversePairingsFor(recipe.id);
+        <div className="home-sections-stack">
+          {pinnedList.length > 0 && (
+            <section
+              className="home-recipe-section"
+              aria-label="Vastgezette recepten"
+            >
+              <h2 className="aisle-heading">Vastgezet</h2>
+              <div className="editorial-recipe-grid">
+                {pinnedList.map(renderRecipeRow)}
+              </div>
+            </section>
+          )}
 
-              let pairingHint: string | null = null;
-              if (recommendedAddons.length > 0) {
-                const joiner =
-                  recipe.aanbevolenErbij?.selectie === 'meerdere' ? ' & ' : ' of ';
-                pairingHint = `Combineer met ${recommendedAddons
-                  .map((a) => getShortRecipeTitle(a.titel))
-                  .join(joiner)}`;
-              } else if (reversePairings.length > 0) {
-                const previewTitles = reversePairings
-                  .slice(0, 2)
-                  .map((p) => getShortRecipeTitle(p.titel))
-                  .join(', ');
-                const extraCount = reversePairings.length - 2;
-                pairingHint =
-                  extraCount > 0
-                    ? `Erbij · lekker bij ${previewTitles} (+${extraCount} andere)`
-                    : `Erbij · lekker bij ${previewTitles}`;
-              } else if (role !== 'hoofdgerecht') {
-                pairingHint = 'Bijgerecht / basis';
-              }
-
-              const variantHint = metrics.hasVariants
-                ? matchedVariant
-                  ? `${metrics.variantCount} versies · match in ${matchedVariant.label}`
-                  : `${metrics.variantCount} versies · start op ${metrics.variantLabels[0]}`
-                : null;
-
-              const detailTarget = matchedVariant
-                ? `/recept/${recipe.id}?variant=${encodeURIComponent(
-                    matchedVariant.id
-                  )}`
-                : `/recept/${recipe.id}`;
-
-              const isPinned = pinnedIdSet.has(recipe.id);
-              const isOnShoppingList = isRecipeOnShoppingList(recipe.id);
-              const hasDraftChanges = hasRecipeDraftChanges(recipe.id);
-
-              return (
-                <article
-                  key={recipe.id}
-                  className={`recipe-card${isPinned ? ' recipe-card--pinned' : ''}`}
-                >
-                  <button
-                    type="button"
-                    className="recipe-card-pin-btn"
-                    aria-pressed={isPinned}
-                    aria-label={
-                      isPinned
-                        ? `Maak ${recipe.titel} los`
-                        : `Zet ${recipe.titel} vast bovenaan`
-                    }
-                    title={isPinned ? 'Losmaken' : 'Vastzetten bovenaan'}
-                    onClick={() => togglePinRecipe(recipe.id)}
-                  >
-                    <Pin
-                      size={18}
-                      fill={isPinned ? 'currentColor' : 'none'}
-                      aria-hidden="true"
-                    />
-                  </button>
-
-                  <Link
-                    to={detailTarget}
-                    state={{ fromSearch: currentSearch }}
-                    className="recipe-card-link"
-                  >
-                    <div className="recipe-card-top">
-                      <span className="category-eyebrow">{recipe.categorie}</span>
-                      <div className="recipe-card-badges">
-                        {hasDraftChanges && (
-                          <span className="draft-status-pill">Aangepast</span>
-                        )}
-                        {isPinned && (
-                          <span className="pin-status-pill">Vastgezet</span>
-                        )}
-                        <EffortBadge
-                          effort={metrics.minEffort}
-                          maxEffort={metrics.maxEffort}
-                        />
-                      </div>
-                    </div>
-
-                    <h2 className="recipe-card-title">{recipe.titel}</h2>
-
-                    {variantHint && (
-                      <div className="card-pairing-hint card-variant-hint">
-                        <SlidersHorizontal size={14} aria-hidden="true" />
-                        <span>{variantHint}</span>
-                      </div>
-                    )}
-
-                    {pairingHint && (
-                      <div className="card-pairing-hint">
-                        <Layers size={14} aria-hidden="true" />
-                        <span>{pairingHint}</span>
-                      </div>
-                    )}
-
-                    <div className="recipe-card-meta">
-                      <span className="meta-item">
-                        <Clock size={16} aria-hidden="true" />
-                        <span>{metrics.timeDisplay}</span>
-                      </span>
-                      <span
-                        className={`meta-item${
-                          metrics.anyAllInStock ? ' meta-item--free' : ''
-                        }`}
-                      >
-                        <ShoppingBag size={16} aria-hidden="true" />
-                        <span>{formatOverviewCostDisplay(metrics)}</span>
-                      </span>
-                      <span className="meta-item">
-                        <Users size={16} aria-hidden="true" />
-                        <span>Basis: {recipe.basisPersonen} pers.</span>
-                      </span>
-                    </div>
-                  </Link>
-
-                  <div className="recipe-card-footer">
-                    <span className="recipe-card-stock-summary">
-                      {metrics.allInStock ? (
-                        <span className="card-all-in-stock">
-                          Alles in huis · {metrics.minTotalCount} ingr.
-                        </span>
-                      ) : metrics.hasVariants ? (
-                        metrics.anyAllInStock ? (
-                          <span className="card-all-in-stock">
-                            Vanaf 0 te halen · {metrics.variantCount} versies
-                          </span>
-                        ) : (
-                          <span>
-                            {metrics.minToBuyCount === metrics.maxToBuyCount
-                              ? `${metrics.minToBuyCount} te halen`
-                              : `${metrics.minToBuyCount}–${metrics.maxToBuyCount} te halen`}{' '}
-                            · {metrics.variantCount} versies
-                          </span>
-                        )
-                      ) : (
-                        <span>
-                          {metrics.bestSummary.toBuyCount} te halen ·{' '}
-                          {metrics.bestSummary.totalCount} totaal
-                        </span>
-                      )}
-                    </span>
-
-                    <button
-                      type="button"
-                      className={`btn btn-secondary recipe-card-list-btn${
-                        isOnShoppingList ? ' recipe-card-list-btn--active' : ''
-                      }`}
-                      aria-pressed={isOnShoppingList}
-                      aria-label={
-                        isOnShoppingList
-                          ? `Op lijst — verwijder ${recipe.titel} van boodschappenlijst`
-                          : `Lijst — zet ${recipe.titel} op boodschappenlijst`
-                      }
-                      onClick={() =>
-                        toggleRecipeOnShoppingList(
-                          recipe,
-                          matchedVariant?.id ?? null
-                        )
-                      }
-                    >
-                      {isOnShoppingList ? (
-                        <>
-                          <Check size={16} aria-hidden="true" />
-                          <span>Op lijst</span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus size={16} aria-hidden="true" />
-                          <span>Lijst</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
+          {regularList.length > 0 && (
+            <section
+              className="home-recipe-section"
+              aria-label="Alle recepten"
+            >
+              <h2 className="aisle-heading">
+                {selectedRole === 'vastgezet'
+                  ? 'Vastgezet'
+                  : hasActiveFilters
+                  ? 'Gevonden recepten'
+                  : 'Alle recepten'}
+              </h2>
+              <div className="editorial-recipe-grid">
+                {regularList.map(renderRecipeRow)}
+              </div>
+            </section>
+          )}
+        </div>
       )}
+
+      <RecipeFilterDrawer
+        isOpen={isFilterOpen}
+        onClose={() => setIsFilterOpen(false)}
+        totalCount={allRecipes.length}
+        filteredCount={filteredRecipes.length}
+        selectedRole={selectedRole}
+        selectedEffort={selectedEffort}
+        selectedCategory={selectedCategory}
+        sortMode={sortMode}
+        roleCounts={roleCounts}
+        categoryCounts={categoryCounts}
+        hasActiveFilters={hasActiveFilters}
+        onSelectRole={(role) => updateParam('rol', role)}
+        onSelectEffort={(effort) => updateParam('effort', effort)}
+        onSelectCategory={(cat) => updateParam('cat', cat)}
+        onSelectSort={(sort) => updateParam('sort', sort)}
+        onResetFilters={resetFilters}
+        returnFocusRef={filterTriggerRef}
+      />
     </div>
   );
 }
