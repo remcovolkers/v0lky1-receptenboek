@@ -108,14 +108,14 @@ export function CookedPantryDrawer({
 
   const confirmLabel =
     outCount > 0 && leftoverCount > 0
-      ? `Voorraad bijwerken (${outCount} op, ${leftoverCount} erbij)`
+      ? `Voorraad ${activeKitchen.name} bijwerken (${outCount} op, ${leftoverCount} erbij)`
       : outCount > 0
-      ? `Markeer ${outCount} ${outCount === 1 ? 'item' : 'items'} als op`
+      ? `Markeer ${outCount} ${outCount === 1 ? 'item' : 'items'} als op · ${activeKitchen.name}`
       : leftoverCount > 0
       ? `Zet ${leftoverCount} ${
           leftoverCount === 1 ? 'restje' : 'restjes'
-        } op voorraad`
-      : 'Alles nog in huis — afronden';
+        } op voorraad · ${activeKitchen.name}`
+      : `Alles nog in huis (${activeKitchen.name}) — afronden`;
 
   const formatItemMeta = (item: PostCookPantryItem): string => {
     if (item.usedQuantityText) {

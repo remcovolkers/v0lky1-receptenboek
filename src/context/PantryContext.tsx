@@ -492,17 +492,11 @@ export function PantryProvider({ children }: { children: ReactNode }) {
   const pantryByKitchenRef = useRef(pantryByKitchen);
   pantryByKitchenRef.current = pantryByKitchen;
 
-  const storageRef = useRef(storage);
-  storageRef.current = storage;
-
   const pinnedStateRef = useRef(pinnedState);
   pinnedStateRef.current = pinnedState;
 
   const shoppingListByKitchenRef = useRef(shoppingListByKitchen);
   shoppingListByKitchenRef.current = shoppingListByKitchen;
-
-  const shoppingListStateRef = useRef(shoppingListState);
-  shoppingListStateRef.current = shoppingListState;
 
   const recipeOverridesStateRef = useRef(recipeOverridesState);
   recipeOverridesStateRef.current = recipeOverridesState;
@@ -865,7 +859,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       setShoppingListState((prev) => upsertShoppingEntryState(prev, input, now));
       markLocalMutation();
     },
-    [validRecipeIds, markLocalMutation]
+    [validRecipeIds, markLocalMutation, setShoppingListState]
   );
 
   const removeShoppingEntry = useCallback(
@@ -874,39 +868,42 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       setShoppingListState((prev) => removeShoppingEntryState(prev, entryId, now));
       markLocalMutation();
     },
-    [markLocalMutation]
+    [markLocalMutation, setShoppingListState]
   );
 
   const toggleRecipeOnShoppingList = useCallback(
     (recipe: Recipe, variantId?: string | null): boolean => {
       const now = new Date().toISOString();
-      const exists = shoppingListStateRef.current.entries.some(
-        (e) => e.id === recipe.id
-      );
+      const kId = activeKitchenIdRef.current;
+      const currentShopping = shoppingListByKitchenRef.current[kId];
+      const exists = currentShopping.entries.some((e) => e.id === recipe.id);
       if (exists) {
-        setShoppingListState((prev) =>
-          removeShoppingEntryState(prev, recipe.id, now)
+        setShoppingListState(
+          (prev) => removeShoppingEntryState(prev, recipe.id, now),
+          kId
         );
         markLocalMutation();
         return false;
       }
       setClearedShoppingSnapshot(null);
-      setShoppingListState((prev) =>
-        upsertShoppingEntryState(
-          prev,
-          {
-            recipeId: recipe.id,
-            variantId: variantId ?? undefined,
-            addonIds: [],
-            personen: recipe.basisPersonen,
-          },
-          now
-        )
+      setShoppingListState(
+        (prev) =>
+          upsertShoppingEntryState(
+            prev,
+            {
+              recipeId: recipe.id,
+              variantId: variantId ?? undefined,
+              addonIds: [],
+              personen: recipe.basisPersonen,
+            },
+            now
+          ),
+        kId
       );
       markLocalMutation();
       return true;
     },
-    [markLocalMutation]
+    [markLocalMutation, setShoppingListState]
   );
 
   const updateShoppingEntryPersonen = useCallback(
@@ -917,7 +914,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       );
       markLocalMutation();
     },
-    [markLocalMutation]
+    [markLocalMutation, setShoppingListState]
   );
 
   const updateShoppingEntryVariant = useCallback(
@@ -928,14 +925,14 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       );
       markLocalMutation();
     },
-    [markLocalMutation]
+    [markLocalMutation, setShoppingListState]
   );
 
   const addPinnedRecipesToShoppingList = useCallback((): number => {
+    const kId = activeKitchenIdRef.current;
+    const currentShopping = shoppingListByKitchenRef.current[kId];
     const recipeById = new Map(allRecipes.map((r) => [r.id, r]));
-    const existingIds = new Set(
-      shoppingListStateRef.current.entries.map((e) => e.recipeId)
-    );
+    const existingIds = new Set(currentShopping.entries.map((e) => e.recipeId));
     const toAdd = pinnedIds
       .filter((id) => !existingIds.has(id))
       .map((id) => recipeById.get(id))
@@ -958,27 +955,29 @@ export function PantryProvider({ children }: { children: ReactNode }) {
         );
       }
       return next;
-    });
+    }, kId);
     markLocalMutation();
     return toAdd.length;
-  }, [allRecipes, pinnedIds, markLocalMutation]);
+  }, [allRecipes, pinnedIds, markLocalMutation, setShoppingListState]);
 
   const addCustomShoppingItem = useCallback(
     (label: string, afdeling: ShoppingListSection) => {
       const now = new Date().toISOString();
+      const kId = activeKitchenIdRef.current;
+      const currentShopping = shoppingListByKitchenRef.current[kId];
       const result = addCustomShoppingItemState(
-        shoppingListStateRef.current,
+        currentShopping,
         label,
         afdeling,
         now
       );
       if (!result) return null;
       setClearedShoppingSnapshot(null);
-      setShoppingListState(result.state);
+      setShoppingListState(result.state, kId);
       markLocalMutation();
       return { itemId: result.itemId };
     },
-    [markLocalMutation]
+    [markLocalMutation, setShoppingListState]
   );
 
   const removeCustomShoppingItem = useCallback(
@@ -989,7 +988,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       );
       markLocalMutation();
     },
-    [markLocalMutation]
+    [markLocalMutation, setShoppingListState]
   );
 
   const toggleCheckedShoppingItem = useCallback(
@@ -1000,7 +999,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       );
       markLocalMutation();
     },
-    [markLocalMutation]
+    [markLocalMutation, setShoppingListState]
   );
 
   const toggleForceBuyShoppingItem = useCallback(
@@ -1011,14 +1010,14 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       );
       markLocalMutation();
     },
-    [markLocalMutation]
+    [markLocalMutation, setShoppingListState]
   );
 
   const clearCheckedShoppingItems = useCallback(() => {
     const now = new Date().toISOString();
     setShoppingListState((prev) => clearCheckedShoppingItemsState(prev, now));
     markLocalMutation();
-  }, [markLocalMutation]);
+  }, [markLocalMutation, setShoppingListState]);
 
   const clearEntireShoppingList = useCallback(() => {
     const kId = activeKitchenIdRef.current;
@@ -1294,7 +1293,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       });
       markLocalMutation();
     },
-    [catalog, markLocalMutation]
+    [catalog, markLocalMutation, setStorage]
   );
 
   const addCustomPantryItem = useCallback(
@@ -1368,7 +1367,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
 
       return { id: customId, alreadyExisted: false };
     },
-    [catalog, markLocalMutation]
+    [catalog, markLocalMutation, setStorage]
   );
 
   const removeCustomPantryItem = useCallback(
@@ -1384,7 +1383,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       }));
       markLocalMutation();
     },
-    [markLocalMutation]
+    [markLocalMutation, setStorage]
   );
 
   const resetPantryToDefaults = useCallback(() => {
@@ -1406,7 +1405,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       };
     });
     markLocalMutation();
-  }, [markLocalMutation]);
+  }, [markLocalMutation, setStorage]);
 
   const syncNow = useCallback(
     async (options?: { forceFull?: boolean }): Promise<boolean> => {
@@ -1600,40 +1599,46 @@ export function PantryProvider({ children }: { children: ReactNode }) {
                 : mergePantryStates(pantryByKitchenRef.current.remco, fetched.pantry)
                     .merged;
             const pinsToPush =
-              fetched.pins && pinnedStateRef.current !== nextPins
-                ? mergePinnedStates(pinnedStateRef.current, fetched.pins).merged
+              pinnedStateRef.current !== nextPins
+                ? fetched.pins
+                  ? mergePinnedStates(pinnedStateRef.current, fetched.pins).merged
+                  : pinnedStateRef.current
                 : nextPins;
             const shoppingToPush =
-              fetched.shoppingList &&
               shoppingListByKitchenRef.current.remco !== nextShopping
-                ? mergeShoppingListStates(
-                    shoppingListByKitchenRef.current.remco,
-                    fetched.shoppingList
-                  ).merged
+                ? fetched.shoppingList
+                  ? mergeShoppingListStates(
+                      shoppingListByKitchenRef.current.remco,
+                      fetched.shoppingList
+                    ).merged
+                  : shoppingListByKitchenRef.current.remco
                 : nextShopping;
             const overridesToPush =
-              fetched.recipeOverrides &&
               recipeOverridesStateRef.current !== nextOverrides
-                ? mergeRecipeOverridesStates(
-                    recipeOverridesStateRef.current,
-                    fetched.recipeOverrides
-                  ).merged
+                ? fetched.recipeOverrides
+                  ? mergeRecipeOverridesStates(
+                      recipeOverridesStateRef.current,
+                      fetched.recipeOverrides
+                    ).merged
+                  : recipeOverridesStateRef.current
                 : nextOverrides;
             const melanyPantryToPush =
-              remoteMelany?.pantry &&
               pantryByKitchenRef.current.melany !== nextMelanyPantry
-                ? mergePantryStates(
-                    pantryByKitchenRef.current.melany,
-                    remoteMelany.pantry
-                  ).merged
+                ? remoteMelany?.pantry
+                  ? mergePantryStates(
+                      pantryByKitchenRef.current.melany,
+                      remoteMelany.pantry
+                    ).merged
+                  : pantryByKitchenRef.current.melany
                 : nextMelanyPantry;
             const melanyShoppingToPush =
-              remoteMelany?.shoppingList &&
               shoppingListByKitchenRef.current.melany !== nextMelanyShopping
-                ? mergeShoppingListStates(
-                    shoppingListByKitchenRef.current.melany,
-                    remoteMelany.shoppingList
-                  ).merged
+                ? remoteMelany?.shoppingList
+                  ? mergeShoppingListStates(
+                      shoppingListByKitchenRef.current.melany,
+                      remoteMelany.shoppingList
+                    ).merged
+                  : shoppingListByKitchenRef.current.melany
                 : nextMelanyShopping;
 
             const pushed = await updatePantryGist(
@@ -1681,7 +1686,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
         }
       }
     },
-    [persistSyncConfig]
+    [baseRecipes, persistSyncConfig, setStorage, setShoppingListState]
   );
 
   const connectNewGist = useCallback(
@@ -1944,7 +1949,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
         throw err;
       }
     },
-    [persistSyncConfig]
+    [baseRecipes, persistSyncConfig, setStorage, setShoppingListState]
   );
 
   const updateSyncToken = useCallback(
@@ -2179,13 +2184,15 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       completeShoppingToPantry,
       applyPostCookPantryUpdate,
       addRecipeCheckedToPantry,
-      lastPantryCycleUndo: pantryCycleUndoRecord
-        ? {
-            id: pantryCycleUndoRecord.id,
-            kind: pantryCycleUndoRecord.kind,
-            summary: pantryCycleUndoRecord.summary,
-          }
-        : null,
+      lastPantryCycleUndo:
+        pantryCycleUndoRecord &&
+        pantryCycleUndoRecord.kitchenId === activeKitchenId
+          ? {
+              id: pantryCycleUndoRecord.id,
+              kind: pantryCycleUndoRecord.kind,
+              summary: pantryCycleUndoRecord.summary,
+            }
+          : null,
       undoLastPantryCycleAction,
       dismissPantryCycleUndo,
       isDrawerOpen,

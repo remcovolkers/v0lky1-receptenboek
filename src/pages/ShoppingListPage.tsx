@@ -105,6 +105,13 @@ export function ShoppingListPage() {
   }, []);
 
   useEffect(() => {
+    setFeedback(null);
+    setFeedbackKind('info');
+    setShowPantryCheck(false);
+    setCookingEntry(null);
+  }, [activeKitchen.id]);
+
+  useEffect(() => {
     if (shoppingList.pantryIdsForDrawer.length === 0) {
       setActiveRecipeContext(null);
       return;

@@ -119,6 +119,8 @@ async function scrollToBottomAndTop(page: Page, routeLabel: string): Promise<voi
 
 const SCROLLABLE_ROUTES: Array<{ url: string; readySelector: string }> = [
   { url: '/', readySelector: '.category-tile' },
+  { url: '/?cat=Doordeweeks+%26+Snel', readySelector: '.editorial-recipe-row' },
+  { url: '/?weergave=alle', readySelector: '.editorial-recipe-row' },
   { url: '/boodschappen', readySelector: 'h1' },
   { url: '/voorraad', readySelector: 'h1' },
   { url: '/recept/hutspot', readySelector: 'h1' },
@@ -303,6 +305,16 @@ test('mobiele primaire knoppen en velden voldoen aan touch-target >= 44px', asyn
     'Te kleine touch-targets in CookingAssistantDrawer'
   ).toEqual([]);
   await page.keyboard.press('Escape');
+
+  // RecipeCategoryDrawer touch-targets
+  await page.getByRole('button', { name: /meer acties voor dit recept/i }).click();
+  await page.getByRole('menuitem', { name: /categorie wijzigen/i }).click();
+  await page.getByRole('dialog', { name: /categorie wijzigen/i }).waitFor({ state: 'visible' });
+  expect(
+    await collectTooSmall('[role="dialog"]'),
+    'Te kleine touch-targets in RecipeCategoryDrawer'
+  ).toEqual([]);
+  await page.keyboard.press('Escape');
 });
 
 test('desktop toetsenbordnavigatie: Tab, "/" zoeksneltoets en focus-trap in dialogs', async ({
@@ -392,6 +404,19 @@ test('desktop toetsenbordnavigatie: Tab, "/" zoeksneltoets en focus-trap in dial
   await expect(previewDialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(previewDialog).toBeHidden();
+  await expect(moreBtn).toBeFocused();
+
+  // 3b. RecipeCategoryDrawer focus-trap & WAI-ARIA radiogroup pijltjes
+  await moreBtn.click();
+  await page.getByRole('menuitem', { name: /categorie wijzigen/i }).click();
+  const catDrawer = page.getByRole('dialog', { name: /categorie wijzigen/i });
+  await expect(catDrawer).toBeVisible();
+  const checkedRadio = catDrawer.getByRole('radio', { checked: true });
+  await checkedRadio.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(catDrawer.getByRole('radio', { name: /pasta, rijst & noedels/i })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(catDrawer).toBeHidden();
   await expect(moreBtn).toBeFocused();
 
   // 4. Focus-trap in ShoppingRecipePickerDrawer, FinishShoppingDrawer en CookedPantryDrawer
@@ -1000,36 +1025,222 @@ test('dark mode toggle + pinned recipes bovenaan (overzicht, detailpagina & Gist
   expect(errors.consoleErrors).toEqual([]);
 });
 
-test('keukens (Remco / Melany): gescheiden voorraad + boodschappenlijst en categorie blijvend wijzigen', async ({
+test('keukens (Remco / Melany): 1-tik Home wissel, tegel-historie, gescheiden boodschappen/Gist-sync en categorie blijvend publiceren', async ({
   page,
 }) => {
   const errors = attachErrorCollectors(page);
+  let gistSavedPayload: Record<string, unknown> | null = null;
+  let gitCommitMessage = '';
+  let updatedTreePaths: string[] = [];
+
+  await page.route('https://api.github.com/gists**', async (route) => {
+    const req = route.request();
+    const method = req.method();
+    if (method === 'POST' || method === 'PATCH') {
+      const body = req.postDataJSON() as { files: Record<string, { content: string }> };
+      gistSavedPayload = JSON.parse(body.files['receptenboek-voorraad.json'].content);
+      await route.fulfill({
+        status: method === 'POST' ? 201 : 200,
+        headers: { ETag: '"etag-kitchens"' },
+        contentType: 'application/json',
+        body: JSON.stringify({ id: '1234567890abcdef', updated_at: '2026-12-22T20:00:00Z' }),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      headers: { ETag: '"etag-kitchens-get"' },
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: '1234567890abcdef',
+        updated_at: '2026-12-22T20:00:00Z',
+        files: {
+          'receptenboek-voorraad.json': {
+            filename: 'receptenboek-voorraad.json',
+            content: JSON.stringify(
+              gistSavedPayload ?? {
+                app: 'v0lky1-receptenboek',
+                schemaVersion: 1,
+                pantry: { version: 1, addedIds: [], removedDefaultIds: [], customItems: [] },
+              }
+            ),
+          },
+        },
+      }),
+    });
+  });
+
+  await page.route('https://api.github.com/repos/remcovolkers/v0lky1-receptenboek/**', async (route) => {
+    const url = route.request().url();
+    const method = route.request().method();
+    if (method === 'GET' && url.includes('/contents/data/recepten/hutspot.json')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ sha: 'sha-hutspot' }),
+      });
+      return;
+    }
+    if (method === 'GET' && url.includes('/contents/data/recepten/index.json')) {
+      const idx = {
+        version: 1,
+        recepten: [
+          {
+            id: 'hutspot',
+            bestand: 'hutspot.json',
+            titel: 'Klassieke smeuïge Hutspot',
+            categorie: 'Stoof, Oven & Comfort',
+            effort: 'Laag',
+            rol: 'hoofdgerecht',
+            basisPersonen: 4,
+            bereidingstijd: 'ca. 30 minuten',
+            extraKostenSchatting: 3.5,
+          },
+        ],
+      };
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          sha: 'sha-index',
+          content: Buffer.from(JSON.stringify(idx), 'utf8').toString('base64'),
+        }),
+      });
+      return;
+    }
+    if (method === 'GET' && url.includes('/git/ref/heads/main')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ object: { sha: 'head-commit-sha' } }),
+      });
+      return;
+    }
+    if (method === 'GET' && url.includes('/git/commits/head-commit-sha')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ tree: { sha: 'base-tree-sha' } }),
+      });
+      return;
+    }
+    if (method === 'POST' && url.endsWith('/git/trees')) {
+      const body = route.request().postDataJSON() as { tree: Array<{ path: string }> };
+      updatedTreePaths = body.tree.map((t) => t.path);
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({ sha: 'new-tree-sha' }),
+      });
+      return;
+    }
+    if (method === 'POST' && url.endsWith('/git/commits')) {
+      const body = route.request().postDataJSON() as { message: string };
+      gitCommitMessage = body.message;
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          sha: 'new-commit-sha',
+          html_url: 'https://github.com/remcovolkers/v0lky1-receptenboek/commit/new-commit-sha',
+        }),
+      });
+      return;
+    }
+    if (method === 'PATCH' && url.includes('/git/refs/heads/main')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ref: 'refs/heads/main' }),
+      });
+      return;
+    }
+    await route.continue();
+  });
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => window.localStorage.clear());
-  await page.goto('/voorraad', { waitUntil: 'domcontentloaded' });
+  await page.reload({ waitUntil: 'domcontentloaded' });
 
-  // Remco zet Aardappelen (kruimig) AAN -> 23 in huis
+  // 1. Tegelraster toont 8 tegels (7 categorieën + Alle recepten) en ondersteunt browser-terug
+  await expect(page.locator('.category-tile')).toHaveCount(8);
+  await page.getByRole('button', { name: /stoof & comfort/i }).click();
+  await expect(page).toHaveURL(/cat=Stoof/);
+  await page.getByRole('button', { name: /zet klassieke smeuïge hutspot vast/i }).click();
+  await page.goBack();
+  await expect(page.locator('.category-tile')).toHaveCount(8);
+  // Teller op Stoof & Comfort blijft 8 ondanks vastgezet recept!
+  await expect(page.getByRole('button', { name: /stoof & comfort/i })).toContainText('8');
+
+  // 8e tegel: Alle recepten + zoeken toont Gevonden recepten + browser-terug
+  await page.getByRole('button', { name: /alle recepten/i }).click();
+  await expect(page).toHaveURL(/weergave=alle/);
+  await expect(page.getByRole('heading', { name: 'Alle recepten' })).toBeVisible();
+  await page.getByRole('searchbox').fill('hutspot');
+  await expect(page.getByRole('heading', { name: 'Gevonden recepten' })).toBeVisible();
+  await page.getByRole('button', { name: /^wis$/i }).click();
+  await expect(page.locator('.category-tile')).toHaveCount(8);
+
+  // Categorie openen + sorteren op Minste te halen -> "← Alle categorieën" keert altijd terug naar 8 tegels
+  await page.getByRole('button', { name: /doordeweeks & snel/i }).click();
+  await page.getByRole('button', { name: /wissel sorteervolgorde/i }).click();
+  await expect(page).toHaveURL(/sort=minste/);
+  await page.getByRole('button', { name: /alle categorieën/i }).click();
+  await expect(page.locator('.category-tile')).toHaveCount(8);
+
+  // 2. 1-tik keukenwissel direct op Home (Remco -> Melany -> Remco)
+  const homeKitchenBtn = page.getByRole('button', { name: /actieve keuken: remco/i });
+  await homeKitchenBtn.click();
+  await expect(page.getByRole('button', { name: /actieve keuken: melany/i })).toBeVisible();
+  await page.getByRole('button', { name: /actieve keuken: melany/i }).click();
+
+  // 3. Gescheiden voorraad + boodschappenlijst zonder lekkende feedback-banner
+  await page.goto('/voorraad', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.editorial-page-sub')).toContainText('Remco · 22 in huis');
   await page.getByRole('switch', { name: /aardappelen \(kruimig\)/i }).click();
   await expect(page.locator('.editorial-page-sub')).toContainText('Remco · 23 in huis');
 
-  // Wissel naar Melany -> eigen voorraad start op 22 basisproducten
-  await page.getByRole('tab', { name: /^melany$/i }).click();
+  await page.getByRole('button', { name: /^melany$/i }).click();
+  await expect(page.getByRole('button', { name: /^melany$/i })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.editorial-page-sub')).toContainText('Melany · 22 in huis');
 
-  // Melany voegt een eigen boodschap toe; Remco's lijst blijft leeg
   await page.goto('/boodschappen', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('tab', { name: /^melany$/i })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('button', { name: /^melany$/i })).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#shopping-custom-input').fill('Havermelk');
   await page.getByRole('button', { name: /^toevoegen$/i }).click();
   await expect(page.locator('.shopping-checklist-col')).toContainText('Havermelk');
+  await expect(page.locator('.shopping-status-banner')).toContainText('Havermelk');
 
-  await page.getByRole('tab', { name: /^remco$/i }).click();
+  // Wissel naar Remco: Melany's lijst én statusmelding mogen niet doorlekken!
+  await page.getByRole('button', { name: /^remco$/i }).click();
   await expect(page.locator('.shopping-checklist-col')).toHaveCount(0);
   await expect(page.locator('.shopping-empty-editorial')).toBeVisible();
+  await expect(page.locator('.shopping-status-banner')).toHaveCount(0);
 
-  // Categorie van Hutspot blijvend wijzigen via ⋯ -> Categorie wijzigen
+  // 4. Gist-sync schrijft kitchens.melany netjes mee
+  await page.locator('.header-settings-btn').click();
+  const settingsDlg = page.getByRole('dialog', { name: /instellingen/i });
+  await settingsDlg.locator('#sync-token-input').fill('ghp_kitchen_sync_token');
+  await settingsDlg.getByRole('button', { name: /nieuwe privé-sync starten/i }).click();
+  await expect(settingsDlg).toContainText('Automatische sync actief');
+  expect(
+    (gistSavedPayload as { kitchens?: { melany?: { shoppingList?: { customItems?: Array<{ label: string }> } } } } | null)
+      ?.kitchens?.melany?.shoppingList?.customItems?.[0]?.label
+  ).toBe('Havermelk');
+  await page.keyboard.press('Escape');
+
+  // 5. Categorie van Hutspot wijzigen (incl. inline "was:" + atomaire GitHub-publicatie op index.json)
+  await page.evaluate(() => {
+    window.localStorage.setItem(
+      'receptenboek:v1:ai-config',
+      JSON.stringify({
+        version: 1,
+        geminiApiKey: 'AIzaCatTestKey',
+        model: 'gemini-helium',
+        repoWriteToken: 'github_pat_cat_publish',
+      })
+    );
+  });
   await page.goto('/recept/hutspot', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /meer acties voor dit recept/i }).click();
   await page.getByRole('menuitem', { name: /categorie wijzigen/i }).click();
@@ -1037,14 +1248,21 @@ test('keukens (Remco / Melany): gescheiden voorraad + boodschappenlijst en categ
   await expect(catDialog).toBeVisible();
   await catDialog.getByRole('radio', { name: /doordeweeks & snel/i }).click();
   await expect(page.locator('.recipe-editorial-meta')).toContainText('Doordeweeks & Snel');
+  await expect(page.locator('.recipe-editorial-meta')).toContainText('(was: Stoof, Oven & Comfort)');
   await expect(page.locator('.recipe-draft-strip')).toBeVisible();
 
-  // Op Home staat Hutspot nu direct onder de categorie Doordeweeks & Snel
+  await page.getByRole('button', { name: /definitief opslaan in receptenboek/i }).click();
+  await page.getByRole('button', { name: /ja, definitief opslaan/i }).click();
+  await expect(page.locator('.recipe-draft-strip--published')).toBeVisible();
+  expect(gitCommitMessage).toBe('recept(hutspot): categorie gewijzigd naar Doordeweeks & Snel');
+  expect(updatedTreePaths).toEqual(['data/recepten/hutspot.json', 'data/recepten/index.json']);
+
+  // Op Home staat Hutspot nu direct onder Doordeweeks & Snel
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /doordeweeks & snel/i }).click();
-  await expect(page.locator('.editorial-recipe-grid')).toContainText(
-    'Klassieke smeuïge Hutspot'
-  );
+  await expect(
+    page.getByRole('heading', { name: 'Klassieke smeuïge Hutspot' })
+  ).toBeVisible();
 
   expect(errors.pageErrors).toEqual([]);
   expect(errors.consoleErrors).toEqual([]);

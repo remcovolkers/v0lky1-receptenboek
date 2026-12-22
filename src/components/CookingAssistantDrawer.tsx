@@ -452,7 +452,8 @@ export function CookingAssistantDrawer({
               <div className="assistant-context-card">
                 <p className="assistant-context-line">
                   Ik kijk mee met <strong>{context.mealTitle}</strong> (
-                  {context.personen} pers. · {context.phaseLabel}).
+                  {context.personen} pers. · Voorraad {context.kitchenName} ·{' '}
+                  {context.phaseLabel}).
                 </p>
                 {context.currentStep && (
                   <p className="assistant-context-step">

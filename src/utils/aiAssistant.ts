@@ -217,7 +217,7 @@ export function buildCookingSystemInstruction(
     'STIJL & KEUKENREGELS:',
     '1. Antwoord kort en praktisch voor een telefoonscherm tijdens het koken: meestal 2 tot 5 korte zinnen, metrische eenheden (gram, ml, el, tl, °C), geen poespas.',
     '2. Gebruik de live voortgang (welke mise-en-place en stappen al afgevinkt zijn) zodat de gebruiker nooit hoeft uit te leggen waar hij is.',
-    '3. Vraagt de gebruiker om een vervanger of mist hij een ingrediënt? Kijk EERST in `inPantryLabels` (wat nu echt in de voorraadkast ligt) en noem een concrete verhouding voor het actuele aantal `personen`.',
+    `3. Vraagt de gebruiker om een vervanger of mist hij een ingrediënt? Kijk EERST in \`inPantryLabels\` (wat nu echt op voorraad ligt in keuken "${context.kitchenName}") en noem een concrete verhouding voor het actuele aantal \`personen\`.`,
     '4. Geef altijd 2 tot 3 korte, direct bruikbare `quickReplies` (max. 45 tekens elk) voor het logische vervolg met één duim.',
     '',
     'REGELS VOOR BLIJVENDE RECEPTAANPASSINGEN (`recipeProposal`):',

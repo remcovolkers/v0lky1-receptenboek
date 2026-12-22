@@ -110,9 +110,9 @@ export function FinishShoppingDrawer({
 
   const confirmLabel =
     totalToAddCount > 0
-      ? `Toevoegen aan voorraad (${totalToAddCount})`
+      ? `Toevoegen aan voorraad (${totalToAddCount}) · ${activeKitchen.name}`
       : mode === 'shopping-list'
-      ? 'Winkelen afronden'
+      ? `Winkelen afronden · ${activeKitchen.name}`
       : 'Sluiten';
 
   return createPortal(

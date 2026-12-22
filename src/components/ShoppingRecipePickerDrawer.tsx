@@ -24,6 +24,7 @@ export function ShoppingRecipePickerDrawer({
   const [query, setQuery] = useState('');
   const {
     effectiveRecipes: allRecipes,
+    activeKitchen,
     catalog,
     activePantryIds,
     pinnedIds,
@@ -111,6 +112,7 @@ export function ShoppingRecipePickerDrawer({
           <div className="drawer-title-group">
             <h2 id="shopping-picker-title">Gerecht op boodschappenlijst</h2>
             <span className="drawer-subtitle">
+              Lijst {activeKitchen.name} ·{' '}
               {shoppingListEntryCount === 0
                 ? 'Kies één of meer gerechten'
                 : `${shoppingListEntryCount} ${

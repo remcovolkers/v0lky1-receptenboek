@@ -248,10 +248,13 @@ export function PantrySyncPanel() {
     return (
       <div className="sync-panel">
         <p className="drawer-intro">
-          Synchroniseer je{' '}
-          <strong>voorraadkast, vastgezette recepten en boodschappenlijst</strong>{' '}
-          automatisch tussen je laptop en telefoon via een{' '}
-          <strong>privé GitHub Gist</strong> — gratis en zonder eigen server.
+          Synchroniseer{' '}
+          <strong>
+            beide keukens (Remco &amp; Melany: voorraad en boodschappenlijst),
+            vastgezette recepten en aanpassingen
+          </strong>{' '}
+          automatisch via een <strong>privé GitHub Gist</strong> — gratis en
+          zonder eigen server. Welke keuken openstaat blijft lokaal per apparaat.
         </p>
 
         {localMessage && (

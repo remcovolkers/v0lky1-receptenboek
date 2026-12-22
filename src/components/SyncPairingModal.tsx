@@ -118,8 +118,8 @@ export function SyncPairingModal() {
           <ul className="pairing-items-list">
             {hasGist && (
               <li>
-                <strong>Voorraad, boodschappen & aanpassingen</strong> via privé
-                GitHub Gist <code>{shortGistId}</code>
+                <strong>Beide keukens (Remco &amp; Melany) &amp; aanpassingen</strong>{' '}
+                via privé GitHub Gist <code>{shortGistId}</code>
               </li>
             )}
             {hasAi && (

@@ -43,7 +43,7 @@ export function KitchenSwitcher({
   return (
     <div
       className={`underline-tabs kitchen-switcher${className ? ` ${className}` : ''}`}
-      role="tablist"
+      role="group"
       aria-label={ariaLabel}
     >
       {kitchens.map((kitchen, idx) => {
@@ -55,9 +55,7 @@ export function KitchenSwitcher({
               tabRefs.current[idx] = el;
             }}
             type="button"
-            role="tab"
-            aria-selected={isActive}
-            tabIndex={isActive ? 0 : -1}
+            aria-pressed={isActive}
             className={`underline-tab kitchen-switcher-tab${
               isActive ? ' underline-tab--active' : ''
             }`}

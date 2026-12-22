@@ -28,6 +28,8 @@ function attachErrorCollectors(page: Page): CollectedErrors {
 
 const CORE_ROUTES: Array<{ url: string; readySelector: string }> = [
   { url: '/', readySelector: '.category-tile' },
+  { url: '/?cat=Doordeweeks+%26+Snel', readySelector: '.editorial-recipe-row' },
+  { url: '/?weergave=alle', readySelector: '.editorial-recipe-row' },
   { url: '/boodschappen', readySelector: 'h1' },
   { url: '/voorraad', readySelector: 'h1' },
   { url: '/recept/hutspot', readySelector: 'h1' },
@@ -204,6 +206,13 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await assertNoBlockingAxeViolations(page, 'Live A4-voorbeeld modal (samengesteld)');
   await page.keyboard.press('Escape');
 
+  // Categorie wijzigen drawer (Light Mode)
+  await page.getByRole('button', { name: /meer acties voor dit recept/i }).click();
+  await page.getByRole('menuitem', { name: /categorie wijzigen/i }).click();
+  await page.getByRole('dialog', { name: /categorie wijzigen/i }).waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'Light Mode — RecipeCategoryDrawer');
+  await page.keyboard.press('Escape');
+
   // AI-Kookassistent drawer (met pending & genegeerde voorstelkaart + inline Toon origineel) in Light & Dark
   await page.route('https://generativelanguage.googleapis.com/v1/interactions', async (route) => {
     await route.fulfill({
@@ -343,6 +352,12 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await page.goto('/recept/sloppy-joes?variant=smoky-bbq', { waitUntil: 'domcontentloaded' });
   await page.locator('h1').waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'Dark Mode — Recept-varianten (Sloppy Joes Smoky BBQ)');
+
+  await page.getByRole('button', { name: /meer acties voor dit recept/i }).click();
+  await page.getByRole('menuitem', { name: /categorie wijzigen/i }).click();
+  await page.getByRole('dialog', { name: /categorie wijzigen/i }).waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'Dark Mode — RecipeCategoryDrawer');
+  await page.keyboard.press('Escape');
 
   // Gevulde Boodschappenlijst (Dark & Light) + FinishShoppingDrawer + CookedPantryDrawer
   await page.evaluate(() => {
@@ -706,6 +721,12 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) zonde
     await page.locator('.header-sync-dot').waitFor({ state: 'visible' });
     await assertZeroMobileOverflow(`${width}px Home met actieve sync & boodschappen`);
 
+    // Geopende categorie-tegel op smalle mobiel
+    await page.getByRole('button', { name: /doordeweeks & snel/i }).click();
+    await page.locator('.editorial-recipe-row').first().waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`${width}px Home met geopende categorie`);
+    await page.getByRole('button', { name: /alle categorieën/i }).click();
+
     // Filter-sheet
     await page.getByRole('button', { name: /^filter/i }).click();
     await page.getByRole('dialog', { name: /filter & sorteer/i }).waitFor({ state: 'visible' });
@@ -780,6 +801,12 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) zonde
     await page.getByRole('menuitem', { name: /a4-voorbeeld/i }).click();
     await page.getByRole('dialog', { name: /a4-voorbeeld/i }).waitFor({ state: 'visible' });
     await assertZeroMobileOverflow(`${width}px PrintPreviewModal`);
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: /meer acties voor dit recept/i }).click();
+    await page.getByRole('menuitem', { name: /categorie wijzigen/i }).click();
+    await page.getByRole('dialog', { name: /categorie wijzigen/i }).waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`${width}px RecipeCategoryDrawer`);
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: /open kookassistent/i }).click();

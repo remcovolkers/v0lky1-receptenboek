@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { getRecipeById } from '../data/recipes';
-import { parseGistSyncData } from './gistSync';
+import { describe, expect, it, vi } from 'vitest';
+import { getAllRecipes, getRecipeById } from '../data/recipes';
+import { buildCookingSystemInstruction } from './aiAssistant';
+import { composeMeal } from './compose';
+import { buildCookingContext } from './cookingContext';
+import { parseGistSyncData, updatePantryGist } from './gistSync';
 import {
   DEFAULT_KITCHEN_ID,
   getKitchenById,
@@ -10,9 +13,15 @@ import {
   KITCHENS,
   SECOND_KITCHEN_ID,
 } from './kitchens';
-import { getDefaultPantryStorageState } from './pantry';
+import {
+  buildPantryCatalogIndex,
+  computeActivePantryIds,
+  getDefaultPantryStorageState,
+} from './pantry';
 import {
   applyRecipeOverride,
+  computeRecipeSignature,
+  markRecipeOverridePublishedState,
   parseRecipeOverridesState,
   previewRecipeProposal,
   setRecipeCategoryOverrideState,
@@ -40,13 +49,27 @@ describe('kitchens (Remco & Melany) + category overrides', () => {
     );
   });
 
-  it('parst tweede keuken (Melany) uit Gist-payload zonder bestaande top-level velden te breken', () => {
-    const raw = JSON.stringify({
-      app: 'v0lky1-receptenboek',
-      schemaVersion: 1,
-      pantry: { ...getDefaultPantryStorageState(), addedIds: ['kipfilet'] },
-      shoppingList: getDefaultShoppingListState(),
-      kitchens: {
+  it('parst en serialiseert tweede keuken (Melany) in Gist-payload zonder bestaande top-level velden te breken', async () => {
+    let capturedContent = '';
+    const mockFetch = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? '{}')) as {
+        files: Record<string, { content: string }>;
+      };
+      capturedContent = body.files['receptenboek-voorraad.json'].content;
+      return new Response(JSON.stringify({ updated_at: '2026-12-22T18:10:00Z' }), {
+        status: 200,
+        headers: { ETag: '"etag-melany"' },
+      });
+    });
+
+    await updatePantryGist(
+      { gistId: 'abcdef1234567890', token: 'ghp_unit_test' },
+      { ...getDefaultPantryStorageState(), addedIds: ['kipfilet'] },
+      mockFetch as unknown as typeof fetch,
+      undefined,
+      getDefaultShoppingListState(),
+      undefined,
+      {
         melany: {
           pantry: { ...getDefaultPantryStorageState(), addedIds: ['slagroom'] },
           shoppingList: {
@@ -61,10 +84,10 @@ describe('kitchens (Remco & Melany) + category overrides', () => {
             ],
           },
         },
-      },
-    });
+      }
+    );
 
-    const parsed = parseGistSyncData(raw);
+    const parsed = parseGistSyncData(capturedContent);
     expect(parsed.pantry.addedIds).toEqual(['kipfilet']);
     expect(parsed.kitchens?.melany?.pantry?.addedIds).toEqual(['slagroom']);
     expect(parsed.kitchens?.melany?.shoppingList?.customItems[0].label).toBe(
@@ -72,7 +95,7 @@ describe('kitchens (Remco & Melany) + category overrides', () => {
     );
   });
 
-  it('wijzigt, parst en herstelt receptcategorie via override en Kookhulp update_meta', () => {
+  it('wijzigt, parst en herstelt receptcategorie en behoudt wachtende publishedSignature bij terugzetten', () => {
     const base = getRecipeById('hutspot')!;
     expect(base.categorie).toBe('Stoof, Oven & Comfort');
 
@@ -111,5 +134,78 @@ describe('kitchens (Remco & Melany) + category overrides', () => {
     );
     expect(restored.byRecipeId.hutspot).toBeUndefined();
     expect(restored.deletedRecipeIds?.hutspot).toBe('2026-12-22T18:05:00.000Z');
+
+    // Wachtende publishedSignature blijft behouden als categorie heen en terug gaat bij een al gepubliceerde body-override
+    const bodyOverrideState = {
+      version: 1 as const,
+      byRecipeId: {
+        hutspot: {
+          recipeId: 'hutspot',
+          base: { bereidingstijd: 'ca. 35 minuten' },
+          updatedAt: '2026-12-22T18:00:00.000Z',
+        },
+      },
+    };
+    const publishedSig = computeRecipeSignature(
+      applyRecipeOverride(base, bodyOverrideState.byRecipeId.hutspot)
+    );
+    const publishedState = markRecipeOverridePublishedState(
+      bodyOverrideState,
+      'hutspot',
+      publishedSig,
+      '2026-12-22T18:01:00.000Z'
+    );
+    const tempCatChanged = setRecipeCategoryOverrideState(
+      publishedState,
+      base,
+      'Doordeweeks & Snel',
+      '2026-12-22T18:02:00.000Z'
+    );
+    expect(tempCatChanged.byRecipeId.hutspot.publishedSignature).toBeUndefined();
+
+    // Als publishedSignature aanwezig was en terugzetten naar origineel weer overeenkomt met die signature:
+    const withPubAgain = markRecipeOverridePublishedState(
+      tempCatChanged,
+      'hutspot',
+      publishedSig,
+      '2026-12-22T18:03:00.000Z'
+    );
+    const revertedCat = setRecipeCategoryOverrideState(
+      withPubAgain,
+      base,
+      'Stoof, Oven & Comfort',
+      '2026-12-22T18:04:00.000Z'
+    );
+    expect(revertedCat.byRecipeId.hutspot.publishedSignature).toBe(publishedSig);
+  });
+
+  it('geeft actieve keukennaam mee in Kookhulp-context en systeeminstructie', () => {
+    const recipes = getAllRecipes();
+    const hutspot = getRecipeById('hutspot')!;
+    const storage = getDefaultPantryStorageState();
+    const catalog = buildPantryCatalogIndex(recipes, storage.customItems);
+    const activeIds = computeActivePantryIds(catalog, storage);
+    const meal = composeMeal(hutspot, [], 4, false, {
+      catalog,
+      activePantryIds: activeIds,
+    });
+
+    const ctx = buildCookingContext({
+      meal,
+      activeVariantId: null,
+      activeVariantLabel: null,
+      personen: 4,
+      kitchenName: 'Melany',
+      checkedGroceries: new Set(),
+      checkedMiseEnPlace: new Set(),
+      checkedSteps: new Set(),
+      catalog,
+      activePantryIds: activeIds,
+      notesByRecipeId: {},
+    });
+
+    expect(ctx.kitchenName).toBe('Melany');
+    expect(ctx.subtitle).toContain('Melany');
+    expect(buildCookingSystemInstruction(ctx)).toContain('keuken "Melany"');
   });
 });

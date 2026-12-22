@@ -29,6 +29,7 @@ export function PantryListContent({
   showInlineReset = false,
 }: PantryListContentProps) {
   const {
+    activeKitchen,
     catalog,
     activePantryIds,
     activeCount,
@@ -55,6 +56,10 @@ export function PantryListContent({
     window.matchMedia('(pointer: coarse)').matches;
 
   const trimmedQuery = query.trim();
+
+  useEffect(() => {
+    setStatusNotice(null);
+  }, [activeKitchen.id]);
 
   useEffect(() => {
     if (!trimmedQuery) {
@@ -253,7 +258,7 @@ export function PantryListContent({
             aria-pressed={effectiveFilter === 'out'}
             onClick={() => onFilterChange('out')}
           >
-            Niet in huis ({outCount})
+            {recipeCount > 0 ? `Mist (${outCount})` : `Niet in huis (${outCount})`}
           </button>
         </div>
 

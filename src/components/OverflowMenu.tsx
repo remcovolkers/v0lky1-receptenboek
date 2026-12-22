@@ -74,13 +74,12 @@ export function OverflowMenu({
       }
     };
 
+    itemRefs.current.length = items.length;
     document.addEventListener('mousedown', handlePointerDown);
     document.addEventListener('touchstart', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);
-    window.requestAnimationFrame(() => {
-      focusItemAt(initialFocusEdgeRef.current === 'last' ? items.length - 1 : 0);
-      initialFocusEdgeRef.current = 'first';
-    });
+    focusItemAt(initialFocusEdgeRef.current === 'last' ? items.length - 1 : 0);
+    initialFocusEdgeRef.current = 'first';
 
     return () => {
       document.removeEventListener('mousedown', handlePointerDown);
@@ -92,10 +91,12 @@ export function OverflowMenu({
   const handleTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
     if (!open && event.key === 'ArrowDown') {
       event.preventDefault();
+      event.stopPropagation();
       initialFocusEdgeRef.current = 'first';
       setOpen(true);
     } else if (!open && event.key === 'ArrowUp') {
       event.preventDefault();
+      event.stopPropagation();
       initialFocusEdgeRef.current = 'last';
       setOpen(true);
     }

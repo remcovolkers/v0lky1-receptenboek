@@ -46,6 +46,7 @@ export interface CookingContextRecipeSummary {
 export interface CookingAssistantContext {
   mealTitle: string;
   personen: number;
+  kitchenName: string;
   isComposed: boolean;
   phase: CookingPhase;
   phaseLabel: string;
@@ -75,6 +76,7 @@ export interface BuildCookingContextInput {
   activeVariantId: string | null;
   activeVariantLabel: string | null;
   personen: number;
+  kitchenName?: string;
   checkedGroceries: ReadonlySet<string>;
   checkedMiseEnPlace: ReadonlySet<string>;
   checkedSteps: ReadonlySet<string>;
@@ -149,6 +151,7 @@ export function buildCookingContext(
     activeVariantId,
     activeVariantLabel,
     personen,
+    kitchenName = 'Remco',
     checkedGroceries,
     checkedMiseEnPlace,
     checkedSteps,
@@ -196,7 +199,7 @@ export function buildCookingContext(
     phaseLabel = 'Voorbereiden';
   }
 
-  const subtitleParts: string[] = [phaseLabel, `${personen} pers.`];
+  const subtitleParts: string[] = [phaseLabel, `${personen} pers.`, kitchenName];
   if (activeVariantLabel) {
     subtitleParts.unshift(activeVariantLabel);
   }
@@ -292,6 +295,7 @@ export function buildCookingContext(
   return {
     mealTitle: meal.titel,
     personen,
+    kitchenName,
     isComposed: meal.isComposed,
     phase,
     phaseLabel,

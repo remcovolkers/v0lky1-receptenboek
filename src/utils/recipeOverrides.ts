@@ -1376,7 +1376,7 @@ export function setRecipeCategoryOverrideState(
     };
   }
 
-  const nextEntry: RecipeOverrideEntry = {
+  const candidateEntry: RecipeOverrideEntry = {
     recipeId: baseRecipe.id,
     ...(!isBackToOriginal ? { categorie: nextCategory } : {}),
     ...(existing?.base ? { base: existing.base } : {}),
@@ -1384,6 +1384,20 @@ export function setRecipeCategoryOverrideState(
     ...(existing?.notes ? { notes: [...existing.notes] } : {}),
     updatedAt: nowIso,
   };
+
+  // Behoud een wachtende publishedSignature wanneer het herstel van de categorie exact overeenkomt met de al gepubliceerde staat
+  const shouldKeepPublished =
+    Boolean(existing?.publishedSignature) &&
+    computeRecipeSignature(applyRecipeOverride(baseRecipe, candidateEntry)) ===
+      existing!.publishedSignature;
+
+  const nextEntry: RecipeOverrideEntry = shouldKeepPublished
+    ? {
+        ...candidateEntry,
+        publishedSignature: existing!.publishedSignature,
+        ...(existing!.publishedAt ? { publishedAt: existing!.publishedAt } : {}),
+      }
+    : candidateEntry;
 
   if (nextDeleted && baseRecipe.id in nextDeleted) {
     delete nextDeleted[baseRecipe.id];

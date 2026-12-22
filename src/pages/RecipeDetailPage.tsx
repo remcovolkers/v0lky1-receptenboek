@@ -2,6 +2,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 're
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  ArrowLeftRight,
   ArrowRight,
   ArrowUpRight,
   Check,
@@ -104,7 +105,9 @@ export function RecipeDetailPage() {
     lastRecipeOverrideUndo,
     undoLastRecipeOverrideAction,
     canPublishToGitHub,
+    kitchens,
     activeKitchen,
+    setActiveKitchenId,
     catalog,
     activePantryIds,
     isRecipePinned,
@@ -119,6 +122,9 @@ export function RecipeDetailPage() {
     openPantryDrawer,
     setActiveRecipeContext,
   } = usePantry();
+
+  const otherKitchen =
+    kitchens.find((k) => k.id !== activeKitchen.id) ?? kitchens[0];
 
   const recipe = id ? getEffectiveRecipeById(id) : undefined;
   const originalRecipe = id ? getBaseRecipeById(id) : undefined;
@@ -350,6 +356,15 @@ export function RecipeDetailPage() {
       setFeedback(wakeLock.statusMessage);
     }
   }, [wakeLock.statusMessage]);
+
+  const prevKitchenIdRef = useRef(activeKitchen.id);
+  useEffect(() => {
+    if (prevKitchenIdRef.current !== activeKitchen.id) {
+      prevKitchenIdRef.current = activeKitchen.id;
+      setLocalCycleBanner(null);
+      setFeedback(null);
+    }
+  }, [activeKitchen.id]);
 
   const setAddonIdsInUrl = useCallback(
     (nextIds: string[]) => {
@@ -684,6 +699,7 @@ export function RecipeDetailPage() {
     activeVariantLabel:
       variantResolution.hasVariants ? variantResolution.active.label : null,
     personen: state.personen,
+    kitchenName: activeKitchen.name,
     checkedGroceries: checkedGroceriesSet,
     checkedMiseEnPlace: checkedMiseSet,
     checkedSteps: checkedStepsSet,
@@ -696,7 +712,15 @@ export function RecipeDetailPage() {
     setIsPublishing(true);
     setPublishError(null);
     try {
-      const res = await publishRecipeOverrideToGitHub(recipe.id);
+      const onlyCategoryChanged =
+        Boolean(primaryInlineDiff?.changedMeta.categorie) &&
+        primaryInlineDiff?.summaryItems.length === 1;
+      const commitMessage = onlyCategoryChanged
+        ? `recept(${recipe.id}): categorie gewijzigd naar ${recipe.categorie}`
+        : primaryInlineDiff?.changedMeta.categorie
+        ? `recept(${recipe.id}): recept en categorie bijgewerkt`
+        : undefined;
+      const res = await publishRecipeOverrideToGitHub(recipe.id, commitMessage);
       setConfirmPublish(false);
       setOverrideStatusMessage(
         `Definitief opgeslagen in je receptenboek${
@@ -909,7 +933,9 @@ export function RecipeDetailPage() {
   const handleToggleOnShoppingList = () => {
     if (isExactOnShoppingList) {
       removeShoppingEntry(recipe.id);
-      setFeedback(`${meal.titel} van je boodschappenlijst verwijderd.`);
+      setFeedback(
+        `${meal.titel} van boodschappenlijst (${activeKitchen.name}) verwijderd.`
+      );
       return;
     }
     upsertShoppingEntry({
@@ -920,12 +946,12 @@ export function RecipeDetailPage() {
     });
     setFeedback(
       isOnListDifferentConfig
-        ? `Boodschappenlijst bijgewerkt naar ${meal.titel} (${state.personen} ${
+        ? `Boodschappenlijst (${activeKitchen.name}) bijgewerkt naar ${meal.titel} (${state.personen} ${
             state.personen === 1 ? 'persoon' : 'personen'
           }).`
         : `${meal.titel} (${state.personen} ${
             state.personen === 1 ? 'persoon' : 'personen'
-          }) op je boodschappenlijst gezet.`
+          }) op boodschappenlijst (${activeKitchen.name}) gezet.`
     );
   };
 
@@ -1073,6 +1099,12 @@ export function RecipeDetailPage() {
         <header className="recipe-editorial-head">
           <p className="recipe-editorial-meta">
             <span>{recipe.categorie}</span>
+            {primaryInlineDiff?.changedMeta.categorie && (
+              <span className="recipe-meta-changed">
+                {' '}
+                (was: {primaryInlineDiff.changedMeta.categorie.before})
+              </span>
+            )}
             <span aria-hidden="true"> · </span>
             <span>{meal.effort}</span>
             <span aria-hidden="true"> · </span>
@@ -1606,13 +1638,26 @@ export function RecipeDetailPage() {
               <div className="editorial-section-head">
                 <div>
                   <h2 className="editorial-section-title">Boodschappen</h2>
-                  <p className="editorial-section-sub">
-                    {remainingToBuyCount === 0
-                      ? 'Alles in huis'
-                      : `${remainingToBuyCount} te halen`}
-                    {meal.totalPantryCount > 0
-                      ? ` · ${meal.totalPantryCount} op voorraad`
-                      : ''}
+                  <p className="editorial-section-sub recipe-pantry-sub">
+                    <span>
+                      {remainingToBuyCount === 0
+                        ? 'Alles in huis'
+                        : `${remainingToBuyCount} te halen`}
+                      {meal.totalPantryCount > 0
+                        ? ` · ${meal.totalPantryCount} op voorraad`
+                        : ''}
+                    </span>
+                    <span aria-hidden="true"> · </span>
+                    <button
+                      type="button"
+                      className="home-kitchen-toggle recipe-kitchen-toggle"
+                      aria-label={`Actieve keuken: ${activeKitchen.name} — tik om te wisselen naar ${otherKitchen.name}`}
+                      title={`Wissel naar keuken ${otherKitchen.name}`}
+                      onClick={() => setActiveKitchenId(otherKitchen.id)}
+                    >
+                      <strong>{activeKitchen.name}</strong>
+                      <ArrowLeftRight size={13} aria-hidden="true" />
+                    </button>
                   </p>
                 </div>
 
@@ -1664,7 +1709,8 @@ export function RecipeDetailPage() {
                   >
                     <PackagePlus size={16} aria-hidden="true" />
                     <span>
-                      Zet {recipeFinishPlan.totalCheckedCount} op voorraad
+                      Zet {recipeFinishPlan.totalCheckedCount} op voorraad (
+                      {activeKitchen.name})
                     </span>
                   </button>
                 </div>

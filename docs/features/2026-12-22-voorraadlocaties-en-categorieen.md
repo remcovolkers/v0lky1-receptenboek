@@ -1,13 +1,13 @@
-# Feature Brief: Meerdere Voorraadlocaties, Inklapbare Categorieën & Categorie Blijvend Wijzigen
+# Feature Brief: Meerdere Voorraadlocaties, Categorie-tegels & Categorie Blijvend Wijzigen
 
 - **Datum:** 2026-12-22
-- **Status:** Opgeleverd (2026-12-22) — alle 75 unit tests, 42 E2E-tests (mobiel + desktop) en visuele screenshot-inspectie groen
+- **Status:** Opgeleverd & aangescherpt (2026-12-22) — inclusief 8-tegelraster met iconen, browser-terug, 1-tik keukenwissel op Home, volledige WAI-ARIA, uitgebreide tests en `ui-ux-reviewer` QA-gate
 - **Gekozen beslissingen:**
   1. **Volledig gescheiden per keuken:** Elke keuken (`Remco` en `Melany`) heeft zowel een **eigen voorraad** als een **eigen boodschappenlijst**.
   2. **Startstaat `Melany`:** Start met de **22 standaard basisproducten** (`Remco` erft bestaande `localStorage` / Gist-data).
-  3. **Keukennamen:** **`Remco`** en **`Melany`**.
-  4. **Inklapbare categorieën op Home:** Alle 7 categorieën standaard **dichtgeklapt** (`VASTGEZET` blijft bovenaan open; zoeken/filteren/`Minste te halen` klapt automatisch open).
-  5. **Categorie blijvend wijzigen:** Zowel via **`⋯ → Categorie wijzigen`** op `/recept/:id` als via **`Kookhulp`**-chat (`update_meta.categorie`), via 2-traps `recipeOverrides` + Gist-sync + GitHub-publicatie.
+  3. **Keukennamen:** **`Remco`** en **`Melany`** (wisselbaar op `/`, `/voorraad`, `/boodschappen` en in `PantryDrawer`).
+  4. **Categorie-tegels op Home:** Symmetrisch 8-tegelraster met bijpassende iconen (7 vaste categorieën + 8e tegel `Alle recepten`, altijd met totaaltellers en browser-terug; `VASTGEZET` blijft bovenaan open; zoeken/filteren/`Minste te halen` toont direct de resultatenlijst).
+  5. **Categorie blijvend wijzigen:** Zowel via **`⋯ → Categorie wijzigen`** op `/recept/:id` als via **`Kookhulp`**-chat (`update_meta.categorie`), via 2-traps `recipeOverrides` + Gist-sync + atomaire GitHub-publicatie op `<slug>.json` en `index.json`.
 - **Impactniveau:** Groot (raakt datamodel, Gist-sync, `/`, `/recept/:id`, `/boodschappen`, `/voorraad` en alle voorraad-drawers; 100% achterwaarts compatibel met bestaande `localStorage`, Gist en partner-QR)
 
 ---
