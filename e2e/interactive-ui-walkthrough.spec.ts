@@ -317,6 +317,79 @@ test('mobiele primaire knoppen en velden voldoen aan touch-target >= 44px', asyn
     'Te kleine touch-targets in RecipeCategoryDrawer'
   ).toEqual([]);
   await page.keyboard.press('Escape');
+
+  // RecipeCoachDrawer touch-targets (met starter chips, receptkaart & uitgeklapte details)
+  await page.route('https://generativelanguage.googleapis.com/v1/interactions', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        steps: [
+          {
+            type: 'model_output',
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({
+                  reply: 'Klaar! Bekijk je zalmrecept.',
+                  quickReplies: ['Iets pittiger'],
+                  newRecipe: {
+                    id: 'touch-zalm-citroen',
+                    titel: 'Gebakken Zalm met Citroen',
+                    categorie: 'Vis & Zeevruchten',
+                    keukens: ['Hollands'],
+                    effort: 'Laag',
+                    rol: 'hoofdgerecht',
+                    basisPersonen: 4,
+                    bereidingstijd: 'ca. 20 minuten',
+                    extraKostenSchatting: 11.5,
+                    boodschappen: [
+                      {
+                        afdeling: 'Vis & Vega',
+                        items: [
+                          {
+                            amount: 4,
+                            unit: 'stuks',
+                            name: 'zalmfilet',
+                            note: null,
+                            scalable: true,
+                            inVoorraad: false,
+                          },
+                        ],
+                      },
+                    ],
+                    keukengerei: ['Koekenpan'],
+                    miseEnPlace: ['Dep de zalm droog.'],
+                    bereidingswijze: [
+                      { stap: 1, titel: 'Bakken', tekst: 'Bak de zalm krokant.' },
+                    ],
+                  },
+                }),
+              },
+            ],
+          },
+        ],
+      }),
+    });
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /kookcoach/i }).click();
+  const touchCoachDlg = page.getByRole('dialog', { name: /kookcoach/i });
+  await touchCoachDlg.waitFor({ state: 'visible' });
+  expect(
+    await collectTooSmall('[role="dialog"]'),
+    'Te kleine touch-targets in RecipeCoachDrawer (starter chips)'
+  ).toEqual([]);
+  await touchCoachDlg.locator('#recipe-coach-input').fill('Maak zalmrecept');
+  await touchCoachDlg.getByRole('button', { name: /verstuur bericht/i }).click();
+  await touchCoachDlg.getByRole('button', { name: /voeg toe aan receptenboek/i }).waitFor({ state: 'visible' });
+  await touchCoachDlg.locator('.coach-recipe-details-summary').click();
+  expect(
+    await collectTooSmall('[role="dialog"]'),
+    'Te kleine touch-targets in RecipeCoachDrawer (met receptkaart & details)'
+  ).toEqual([]);
+  await page.keyboard.press('Escape');
+  await page.unroute('https://generativelanguage.googleapis.com/v1/interactions');
 });
 
 test('desktop toetsenbordnavigatie: Tab, "/" zoeksneltoets en focus-trap in dialogs', async ({
@@ -1864,6 +1937,344 @@ test('AI-Kookassistent: live kookcontext, validatieblokkade, 2-traps aanpassing 
   await expect(settingsDlg).toContainText('Kookassistent actief');
   await page.keyboard.press('Escape');
 
+  expect(errors.pageErrors).toEqual([]);
+  expect(errors.consoleErrors).toEqual([]);
+});
+
+test('Kookassistent: onbeperkt doorpraten (> 8 beurten) zonder gesprekslimiet-blokkade', async ({
+  page,
+}) => {
+  const errors = attachErrorCollectors(page);
+  let callCount = 0;
+
+  await page.route('https://generativelanguage.googleapis.com/v1/interactions', async (route) => {
+    callCount++;
+    const body = route.request().postDataJSON() as { input?: unknown[] };
+    // Sliding window mag nooit onbeperkt groeien
+    expect((body.input ?? []).length).toBeLessThanOrEqual(20);
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        steps: [
+          {
+            type: 'model_output',
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({
+                  reply: `Antwoord nummer ${callCount} op je vraag.`,
+                  quickReplies: ['Nog een vraag'],
+                  recipeProposal: null,
+                }),
+              },
+            ],
+          },
+        ],
+      }),
+    });
+  });
+
+  await page.goto('/recept/hutspot', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    window.localStorage.setItem(
+      'receptenboek:v1:ai-config',
+      JSON.stringify({
+        version: 1,
+        geminiApiKey: 'AIzaUnlimitedChatTest',
+        model: 'gemini-helium',
+      })
+    );
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('h1').waitFor({ state: 'visible' });
+
+  await page.getByRole('button', { name: /open kookassistent/i }).click();
+  const dlg = page.getByRole('dialog', { name: /kookassistent/i });
+  await dlg.waitFor({ state: 'visible' });
+
+  // Stuur 10 opeenvolgende vragen (vroeger blokkeerde het al bij 8!)
+  for (let i = 1; i <= 10; i++) {
+    await dlg.locator('#cooking-assistant-input').fill(`Kookvraag ${i}`);
+    await dlg.getByRole('button', { name: /verstuur vraag/i }).click();
+    await expect(dlg).toContainText(`Antwoord nummer ${i} op je vraag.`);
+  }
+
+  expect(callCount).toBe(10);
+  await expect(dlg.locator('#cooking-assistant-input')).toBeEnabled();
+  await expect(dlg).not.toContainText('Gesprekslimiet bereikt');
+
+  await page.keyboard.press('Escape');
+  await page.unroute('https://generativelanguage.googleapis.com/v1/interactions');
+  expect(errors.pageErrors).toEqual([]);
+  expect(errors.consoleErrors).toEqual([]);
+});
+
+test('Kookcoach: nieuw recept bedenken op lege plank, opslaan, filteren, openen, publiceren & verwijderen', async ({
+  page,
+}) => {
+  const errors = attachErrorCollectors(page);
+  let coachCallCount = 0;
+  let atomicTreeCommitted = false;
+
+  const generatedFishRecipe = {
+    id: 'gebakken-zalm-citroen-dille',
+    titel: 'Gebakken Zalm met Citroen-Dillesaus',
+    categorie: 'Vis & Zeevruchten',
+    keukens: ['Hollands'],
+    effort: 'Laag',
+    rol: 'hoofdgerecht',
+    basisPersonen: 4,
+    bereidingstijd: 'ca. 20 minuten',
+    extraKostenSchatting: 11.5,
+    boodschappen: [
+      {
+        afdeling: 'Vis & Vega',
+        items: [
+          {
+            amount: 4,
+            unit: 'stuks',
+            name: 'zalmfilet met huid',
+            note: null,
+            scalable: true,
+            inVoorraad: false,
+          },
+        ],
+      },
+      {
+        afdeling: 'Vers (Groente & Fruit)',
+        items: [
+          {
+            amount: 1,
+            unit: null,
+            name: 'citroen',
+            note: 'rasp en sap',
+            scalable: true,
+            inVoorraad: false,
+          },
+        ],
+      },
+      {
+        afdeling: 'Kruidenierswaren',
+        items: [
+          {
+            amount: null,
+            unit: null,
+            name: 'Zout',
+            note: 'naar smaak',
+            scalable: false,
+            inVoorraad: true,
+          },
+          {
+            amount: null,
+            unit: null,
+            name: 'Zwarte peper',
+            note: 'naar smaak',
+            scalable: false,
+            inVoorraad: true,
+          },
+        ],
+      },
+    ],
+    keukengerei: ['Koekenpan met dikke bodem', 'Spatel'],
+    miseEnPlace: [
+      'Dep de zalmfilets droog en bestrooi met zout en zwarte peper.',
+      'Rasp de schil van de citroen en pers het sap uit.',
+    ],
+    bereidingswijze: [
+      {
+        stap: 1,
+        titel: 'Zalm krokant bakken',
+        tekst: 'Bak de zalm op de huidkant krokant en keer kort om.',
+      },
+      {
+        stap: 2,
+        titel: 'Citroensaus afmaken',
+        tekst: 'Blus de pan af met citroensap en roomboter en serveer direct.',
+      },
+    ],
+  };
+
+  await page.route('https://generativelanguage.googleapis.com/v1/interactions', async (route) => {
+    coachCallCount++;
+    const payload =
+      coachCallCount === 1
+        ? {
+            reply:
+              'Hier zijn 3 snelle vis-ideeën:\n1. Gebakken Zalm met Citroen-Dillesaus (Vis & Zeevruchten | Laag) — ~€11,50 extra.\n2. Kabeljauw uit de oven\n3. Garnalenwok',
+            quickReplies: ['Schrijf voorstel 1 helemaal uit'],
+            newRecipe: null,
+          }
+        : {
+            reply:
+              'Topkeuze! Ik heb Gebakken Zalm met Citroen-Dillesaus volledig voor je uitgeschreven.',
+            quickReplies: ['Maak hem iets pittiger'],
+            newRecipe: generatedFishRecipe,
+          };
+
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        steps: [
+          {
+            type: 'model_output',
+            content: [{ type: 'text', text: JSON.stringify(payload) }],
+          },
+        ],
+      }),
+    });
+  });
+
+  // Mock GitHub API voor atomair publiceren van een nieuw recept (404 op bestand -> Git Data API)
+  await page.route(
+    'https://api.github.com/repos/remcovolkers/v0lky1-receptenboek/**',
+    async (route) => {
+      const url = route.request().url();
+      const method = route.request().method();
+      if (url.includes('/contents/data/recepten/gebakken-zalm-citroen-dille.json') && method === 'GET') {
+        await route.fulfill({ status: 404, body: JSON.stringify({ message: 'Not Found' }) });
+        return;
+      }
+      if (url.includes('/contents/data/recepten/index.json') && method === 'GET') {
+        const mockIdx = { version: 1, recepten: [] };
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            sha: 'idx-sha',
+            content: Buffer.from(JSON.stringify(mockIdx), 'utf8').toString('base64'),
+          }),
+        });
+        return;
+      }
+      if (url.includes('/git/ref/heads/main') && method === 'GET') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ object: { sha: 'head-sha' } }),
+        });
+        return;
+      }
+      if (url.includes('/git/commits/head-sha') && method === 'GET') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ tree: { sha: 'tree-sha' } }),
+        });
+        return;
+      }
+      if (url.includes('/git/trees') && method === 'POST') {
+        const treeBody = route.request().postDataJSON() as {
+          tree?: Array<{ path: string }>;
+        };
+        const paths = (treeBody.tree ?? []).map((t) => t.path);
+        expect(paths).toContain('data/recepten/gebakken-zalm-citroen-dille.json');
+        expect(paths).toContain('data/recepten/index.json');
+        atomicTreeCommitted = true;
+        await route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({ sha: 'new-tree-sha' }),
+        });
+        return;
+      }
+      if (url.includes('/git/commits') && method === 'POST') {
+        await route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            sha: 'coach-pub-sha',
+            html_url: 'https://github.com/remcovolkers/v0lky1-receptenboek/commit/coach-pub-sha',
+          }),
+        });
+        return;
+      }
+      if (url.includes('/git/refs/heads/main') && method === 'PATCH') {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+        return;
+      }
+      await route.fulfill({ status: 404, body: '{}' });
+    }
+  );
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    window.localStorage.setItem(
+      'receptenboek:v1:ai-config',
+      JSON.stringify({
+        version: 1,
+        geminiApiKey: 'AIzaCoachWalkthroughKey',
+        model: 'gemini-helium',
+        repoWriteToken: 'github_pat_coach_test',
+      })
+    );
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  // 1. Open lege plank Vis & Zeevruchten -> start Kookcoach direct met categoriecontext
+  await page.getByRole('button', { name: /vis & zeevruchten/i }).click();
+  await page.locator('.category-empty-state').waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: /bedenk een vis & zeevruchten-recept/i }).click();
+
+  const coachDlg = page.getByRole('dialog', { name: /kookcoach/i });
+  await coachDlg.waitFor({ state: 'visible' });
+  await expect(coachDlg).toContainText('Vis & Zeevruchten');
+
+  // 2. Sparren (Modus 1) via starter chip
+  await coachDlg.getByRole('button', { name: /3 ideeën voor vis & zeevruchten/i }).click();
+  await expect(coachDlg).toContainText('Gebakken Zalm met Citroen-Dillesaus');
+
+  // 3. Uitschrijven (Modus 2) via quick reply chip -> gevalideerde receptkaart verschijnt
+  await coachDlg.getByRole('button', { name: /schrijf voorstel 1 helemaal uit/i }).click();
+  await expect(coachDlg).toContainText('Voldoet aan alle recept- & schaalregels');
+
+  // 4. Opslaan in receptenboek + direct op boodschappenlijst + open recept
+  await coachDlg.getByRole('button', { name: /voeg toe aan receptenboek/i }).click();
+  await expect(coachDlg).toContainText('Toegevoegd aan je receptenboek');
+  await coachDlg.getByRole('button', { name: /zet op boodschappenlijst/i }).click();
+  await expect(coachDlg).toContainText('Op boodschappenlijst');
+
+  await coachDlg.getByRole('button', { name: /open recept/i }).click();
+  await page.waitForURL(/\/recept\/gebakken-zalm-citroen-dille$/);
+  await expect(page.locator('h1')).toContainText('Gebakken Zalm met Citroen-Dillesaus');
+  await expect(page.locator('.recipe-draft-strip')).toContainText('Eigen recept');
+
+  // 5. Schalen werkt direct op nieuw eigen recept (4 -> 6 pers.)
+  await page.getByRole('button', { name: 'Meer personen' }).click();
+  await page.getByRole('button', { name: 'Meer personen' }).click();
+  await expect(page.getByTestId('personen-count')).toContainText('6 pers.');
+
+  // 6. Controleer Home: Vis & Zeevruchten heeft nu 1 recept + Filter "Eigen recepten"
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const visTile = page.getByRole('button', { name: /vis & zeevruchten/i });
+  await expect(visTile).toContainText('1');
+  await page.getByRole('button', { name: /^filter/i }).click();
+  const filterDlg = page.getByRole('dialog', { name: /filter & sorteer/i });
+  await filterDlg.getByRole('button', { name: /eigen recepten/i }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.editorial-recipe-row')).toHaveCount(1);
+  await expect(page.locator('.editorial-recipe-row')).toContainText('Eigen');
+
+  // 7. Open eigen recept -> definitief opslaan op GitHub (atomair)
+  await page.locator('.editorial-recipe-link').first().click();
+  await page.waitForURL(/\/recept\/gebakken-zalm-citroen-dille$/);
+  await page.getByRole('button', { name: /definitief opslaan in receptenboek/i }).click();
+  await page.getByRole('button', { name: /ja, definitief opslaan/i }).click();
+  await expect(page.locator('.recipe-draft-strip')).toContainText(
+    'Definitief opgeslagen in je receptenboek'
+  );
+  expect(atomicTreeCommitted).toBe(true);
+
+  // 8. Verwijder eigen recept via ⋯ menu -> keert netjes terug naar Home
+  await page.getByRole('button', { name: /meer acties voor dit recept/i }).click();
+  await page.getByRole('menuitem', { name: /verwijder eigen recept/i }).click();
+  await page.getByRole('button', { name: /ja, verwijderen/i }).click();
+  await page.waitForURL(/\/$/);
+  await expect(page.getByRole('button', { name: /vis & zeevruchten/i })).toContainText('0');
+
+  await page.unroute('https://generativelanguage.googleapis.com/v1/interactions');
+  await page.unroute('https://api.github.com/repos/remcovolkers/v0lky1-receptenboek/**');
   expect(errors.pageErrors).toEqual([]);
   expect(errors.consoleErrors).toEqual([]);
 });

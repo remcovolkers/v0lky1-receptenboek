@@ -467,7 +467,7 @@ export function PantryListContent({
             <div className="pantry-inline-reset-row">
               <button
                 type="button"
-                className="text-link-btn"
+                className="btn btn-outline btn-compact"
                 onClick={handleReset}
               >
                 <RotateCcw size={15} aria-hidden="true" />

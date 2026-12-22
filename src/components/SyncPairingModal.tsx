@@ -100,7 +100,7 @@ export function SyncPairingModal() {
           </div>
           <button
             type="button"
-            className="btn btn-ghost btn-icon"
+            className="icon-action-btn"
             onClick={handleDismiss}
             disabled={isConnecting}
             aria-label="Annuleer koppelen"

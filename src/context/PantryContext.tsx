@@ -24,6 +24,20 @@ import {
   saveAiConfig,
 } from '../utils/aiAssistant';
 import {
+  CustomRecipeEntry,
+  CustomRecipesState,
+  deleteCustomRecipeState,
+  ensureUniqueRecipeSlug,
+  isCustomRecipePublishedPendingBuild,
+  loadCustomRecipesState,
+  markCustomRecipePublishedState,
+  mergeCustomRecipesStates,
+  prunePublishedCustomRecipesState,
+  restoreCustomRecipeSnapshotState,
+  saveCustomRecipesState,
+  upsertCustomRecipeState,
+} from '../utils/customRecipes';
+import {
   clearSyncConfig,
   clearSyncPairingHashFromUrl,
   createPantryGist,
@@ -136,6 +150,14 @@ export interface OpenPantryDrawerOptions {
   returnFocusRef?: React.RefObject<HTMLButtonElement | null>;
 }
 
+export interface OpenRecipeCoachOptions {
+  preferredCategory?: RecipeCategory | null;
+  preferredCuisine?: RecipeCuisine | null;
+  seedSearchQuery?: string | null;
+  initialPrompt?: string | null;
+  returnFocusRef?: React.RefObject<HTMLButtonElement | null>;
+}
+
 export interface SyncErrorInfo {
   code: GistSyncErrorCode;
   message: string;
@@ -191,9 +213,19 @@ export interface RecipeOverrideUndoInfo {
 }
 
 export interface PantryContextValue {
-  // Centrale effectieve recepten (originele recepten + eventuele lokale/Gist receptaanpassingen)
+  // Centrale effectieve recepten (originele + eigen Gist-recepten + lokale/Gist aanpassingen)
   baseRecipes: Recipe[];
   effectiveRecipes: Recipe[];
+  customRecipesState: CustomRecipesState;
+  customRecipeCount: number;
+  isCustomRecipe: (recipeId: string) => boolean;
+  getCustomRecipeEntry: (recipeId: string) => CustomRecipeEntry | undefined;
+  isCustomRecipePendingPublish: (recipeId: string) => boolean;
+  addCustomRecipe: (
+    recipe: Recipe,
+    options?: { source?: 'kookcoach' | 'manual' }
+  ) => Recipe;
+  deleteCustomRecipe: (recipeId: string) => boolean;
   getBaseRecipeById: (id: string) => Recipe | undefined;
   getEffectiveRecipeById: (id: string) => Recipe | undefined;
   recipeOverridesState: RecipeOverridesState;
@@ -300,6 +332,12 @@ export interface PantryContextValue {
   setActiveRecipeContext: (ctx: ActiveRecipePantryContext | null) => void;
   openPantryDrawer: (options?: OpenPantryDrawerOptions) => void;
   closePantryDrawer: () => void;
+  // Centrale Kookcoach drawer (nieuwe gerechten bedenken & opslaan in Gist)
+  isCoachOpen: boolean;
+  coachOptions: OpenRecipeCoachOptions | null;
+  coachReturnFocusRef: React.RefObject<HTMLButtonElement | null> | undefined;
+  openRecipeCoach: (options?: OpenRecipeCoachOptions) => void;
+  closeRecipeCoach: () => void;
   // GitHub Gist cloud-sync
   syncConfig: GistSyncConfig | null;
   syncStatus: GistSyncStatus;
@@ -342,7 +380,31 @@ function isBrowserOnline(): boolean {
 }
 
 export function PantryProvider({ children }: { children: ReactNode }) {
-  const baseRecipes = useMemo(() => getAllRecipes(), []);
+  const bundledBaseRecipes = useMemo(() => getAllRecipes(), []);
+  const bundledBaseRecipeMap = useMemo(
+    () => new Map<string, Recipe>(bundledBaseRecipes.map((r) => [r.id, r])),
+    [bundledBaseRecipes]
+  );
+
+  const [customRecipesState, setCustomRecipesState] =
+    useState<CustomRecipesState>(() => {
+      const loaded = loadCustomRecipesState();
+      const pruned = prunePublishedCustomRecipesState(
+        loaded,
+        bundledBaseRecipes,
+        new Date().toISOString()
+      );
+      return pruned.state;
+    });
+
+  const baseRecipes = useMemo(() => {
+    const customList = Object.values(customRecipesState.byId)
+      .filter((entry) => !bundledBaseRecipeMap.has(entry.recipe.id))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((entry) => entry.recipe);
+    return [...bundledBaseRecipes, ...customList];
+  }, [bundledBaseRecipes, bundledBaseRecipeMap, customRecipesState]);
+
   const baseRecipeMap = useMemo(
     () => new Map<string, Recipe>(baseRecipes.map((r) => [r.id, r])),
     [baseRecipes]
@@ -357,7 +419,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       const loaded = loadRecipeOverridesState();
       const pruned = prunePublishedOverridesState(
         loaded,
-        baseRecipes,
+        bundledBaseRecipes,
         new Date().toISOString()
       );
       return pruned.state;
@@ -367,6 +429,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
     recipeId: string;
     summary: string;
     snapshot: RecipeOverridesState;
+    customSnapshot?: CustomRecipesState;
   } | null>(null);
   const [aiConfig, setAiConfig] = useState<AiAssistantConfig | null>(() =>
     loadAiConfig()
@@ -470,6 +533,13 @@ export function PantryProvider({ children }: { children: ReactNode }) {
   const returnFocusRefHolder = useRef<
     React.RefObject<HTMLButtonElement | null> | undefined
   >(undefined);
+  const [isCoachOpen, setIsCoachOpen] = useState(false);
+  const [coachOptions, setCoachOptions] = useState<OpenRecipeCoachOptions | null>(
+    null
+  );
+  const coachReturnFocusRefHolder = useRef<
+    React.RefObject<HTMLButtonElement | null> | undefined
+  >(undefined);
 
   // Sync state
   const [syncConfig, setSyncConfig] = useState<GistSyncConfig | null>(() =>
@@ -509,6 +579,9 @@ export function PantryProvider({ children }: { children: ReactNode }) {
   const recipeOverridesStateRef = useRef(recipeOverridesState);
   recipeOverridesStateRef.current = recipeOverridesState;
 
+  const customRecipesStateRef = useRef(customRecipesState);
+  customRecipesStateRef.current = customRecipesState;
+
   const aiConfigRef = useRef(aiConfig);
   aiConfigRef.current = aiConfig;
 
@@ -543,6 +616,10 @@ export function PantryProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     saveRecipeOverridesState(recipeOverridesState);
   }, [recipeOverridesState]);
+
+  useEffect(() => {
+    saveCustomRecipesState(customRecipesState);
+  }, [customRecipesState]);
 
   const updateAiConfig = useCallback((next: AiAssistantConfig | null) => {
     const cleaned =
@@ -592,6 +669,109 @@ export function PantryProvider({ children }: { children: ReactNode }) {
     [persistSyncConfig]
   );
 
+  const isCustomRecipe = useCallback(
+    (recipeId: string) =>
+      Boolean(customRecipesState.byId[recipeId]) &&
+      !bundledBaseRecipeMap.has(recipeId),
+    [customRecipesState.byId, bundledBaseRecipeMap]
+  );
+
+  const getCustomRecipeEntry = useCallback(
+    (recipeId: string) => customRecipesState.byId[recipeId],
+    [customRecipesState.byId]
+  );
+
+  const isCustomRecipePendingPublish = useCallback(
+    (recipeId: string) =>
+      isCustomRecipePublishedPendingBuild(
+        customRecipesState.byId[recipeId],
+        bundledBaseRecipeMap.get(recipeId)
+      ),
+    [customRecipesState.byId, bundledBaseRecipeMap]
+  );
+
+  const customRecipeCount = useMemo(
+    () =>
+      Object.keys(customRecipesState.byId).filter(
+        (id) => !bundledBaseRecipeMap.has(id)
+      ).length,
+    [customRecipesState.byId, bundledBaseRecipeMap]
+  );
+
+  const addCustomRecipe = useCallback(
+    (
+      recipe: Recipe,
+      options?: { source?: 'kookcoach' | 'manual' }
+    ): Recipe => {
+      const existingIds = new Set<string>([
+        ...bundledBaseRecipeMap.keys(),
+        ...Object.keys(customRecipesStateRef.current.byId),
+      ]);
+      const uniqueId = ensureUniqueRecipeSlug(
+        recipe.id || recipe.titel,
+        existingIds
+      );
+      const savedRecipe: Recipe = { ...recipe, id: uniqueId };
+      const now = new Date().toISOString();
+      const nextState = upsertCustomRecipeState(
+        customRecipesStateRef.current,
+        savedRecipe,
+        now,
+        options
+      );
+      customRecipesStateRef.current = nextState;
+      setCustomRecipesState(nextState);
+      markLocalMutation();
+      return savedRecipe;
+    },
+    [bundledBaseRecipeMap, markLocalMutation]
+  );
+
+  const deleteCustomRecipe = useCallback(
+    (recipeId: string): boolean => {
+      if (!customRecipesStateRef.current.byId[recipeId]) return false;
+      const now = new Date().toISOString();
+      const nextCustom = deleteCustomRecipeState(
+        customRecipesStateRef.current,
+        recipeId,
+        now
+      );
+      customRecipesStateRef.current = nextCustom;
+      setCustomRecipesState(nextCustom);
+
+      // Ruim eventuele pins, boodschappenlijst-vermeldingen en overrides op
+      if (pinnedStateRef.current.pinnedIds.includes(recipeId)) {
+        setPinnedState((prev) => togglePinnedRecipeState(prev, recipeId, now));
+      }
+      for (const kId of [DEFAULT_KITCHEN_ID, SECOND_KITCHEN_ID] as const) {
+        if (
+          shoppingListByKitchenRef.current[kId].entries.some(
+            (e) => e.id === recipeId || e.recipeId === recipeId
+          )
+        ) {
+          setShoppingListState(
+            (prev) => removeShoppingEntryState(prev, recipeId, now),
+            kId
+          );
+        }
+      }
+      if (recipeOverridesStateRef.current.byRecipeId[recipeId]) {
+        const nextOv = resetRecipeBodyOverrideState(
+          recipeOverridesStateRef.current,
+          recipeId,
+          now,
+          { keepNotes: false }
+        );
+        recipeOverridesStateRef.current = nextOv;
+        setRecipeOverridesState(nextOv);
+      }
+
+      markLocalMutation();
+      return true;
+    },
+    [markLocalMutation, setShoppingListState]
+  );
+
   const getBaseRecipeById = useCallback(
     (id: string) => baseRecipeMap.get(id),
     [baseRecipeMap]
@@ -625,15 +805,61 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       summaryLabel?: string
     ): { undoId: number; summary: string } => {
       const now = new Date().toISOString();
-      const prevSnapshot = recipeOverridesStateRef.current;
+      const prevOverridesSnapshot = recipeOverridesStateRef.current;
+      const prevCustomSnapshot = customRecipesStateRef.current;
+      const isCustom =
+        Boolean(prevCustomSnapshot.byId[recipeId]) &&
+        !bundledBaseRecipeMap.has(recipeId);
+
+      undoSeqRef.current += 1;
+      const undoId = undoSeqRef.current;
+
+      if (isCustom) {
+        let nextCustom = prevCustomSnapshot;
+        if (preview.hasBodyChanges) {
+          nextCustom = upsertCustomRecipeState(
+            prevCustomSnapshot,
+            preview.updatedRecipe,
+            now
+          );
+          customRecipesStateRef.current = nextCustom;
+          setCustomRecipesState(nextCustom);
+        }
+        let nextOverrides = prevOverridesSnapshot;
+        if (preview.newNotes.length > 0) {
+          for (const noteText of preview.newNotes) {
+            nextOverrides = addManualCookingNoteState(
+              nextOverrides,
+              recipeId,
+              noteText,
+              now
+            );
+          }
+          recipeOverridesStateRef.current = nextOverrides;
+          setRecipeOverridesState(nextOverrides);
+        }
+        const summary =
+          summaryLabel?.trim() ||
+          (preview.hasBodyChanges
+            ? 'Eigen recept bijgewerkt en opgeslagen.'
+            : 'Persoonlijke kooknotitie opgeslagen.');
+        setRecipeOverrideUndoRecord({
+          id: undoId,
+          recipeId,
+          summary,
+          snapshot: prevOverridesSnapshot,
+          customSnapshot: prevCustomSnapshot,
+        });
+        markLocalMutation({ preserveRecipeUndo: true });
+        return { undoId, summary };
+      }
+
       const nextState = applyValidatedProposalToOverridesState(
-        prevSnapshot,
+        prevOverridesSnapshot,
         recipeId,
         preview,
         now
       );
-      undoSeqRef.current += 1;
-      const undoId = undoSeqRef.current;
       const summary =
         summaryLabel?.trim() ||
         (preview.hasBodyChanges
@@ -646,12 +872,12 @@ export function PantryProvider({ children }: { children: ReactNode }) {
         id: undoId,
         recipeId,
         summary,
-        snapshot: prevSnapshot,
+        snapshot: prevOverridesSnapshot,
       });
       markLocalMutation({ preserveRecipeUndo: true });
       return { undoId, summary };
     },
-    [markLocalMutation]
+    [bundledBaseRecipeMap, markLocalMutation]
   );
 
   const addRecipeCookingNote = useCallback(
@@ -697,14 +923,12 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       if (!catChanged && !keukensChanged) return null;
 
       const prevSnapshot = recipeOverridesStateRef.current;
+      const prevCustomSnapshot = customRecipesStateRef.current;
       const now = new Date().toISOString();
-      const nextState = setRecipeCategoryOverrideState(
-        prevSnapshot,
-        base,
-        nextCategory,
-        now,
-        cleanNextKeukens
-      );
+      const isCustom =
+        Boolean(prevCustomSnapshot.byId[recipeId]) &&
+        !bundledBaseRecipeMap.has(recipeId);
+
       undoSeqRef.current += 1;
       const undoId = undoSeqRef.current;
 
@@ -716,7 +940,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
             : 'geen wereldkeuken';
         summary = `Bijgewerkt: ${nextCategory} (${keukenLabel}).`;
       } else if (keukensChanged) {
-        const isBack = keukensEqual(base.keukens, cleanNextKeukens);
+        const isBack = !isCustom && keukensEqual(base.keukens, cleanNextKeukens);
         if (cleanNextKeukens && cleanNextKeukens.length > 0) {
           summary = isBack
             ? `Wereldkeuken hersteld naar ${cleanNextKeukens.join(' · ')}.`
@@ -728,10 +952,48 @@ export function PantryProvider({ children }: { children: ReactNode }) {
         }
       } else {
         summary =
-          nextCategory === base.categorie
+          !isCustom && nextCategory === base.categorie
             ? `Categorie hersteld naar ${nextCategory}.`
             : `Categorie gewijzigd naar ${nextCategory}.`;
       }
+
+      if (isCustom) {
+        const updatedCustomRecipe: Recipe = {
+          ...effective,
+          categorie: nextCategory,
+        };
+        if (cleanNextKeukens !== undefined) {
+          if (cleanNextKeukens.length > 0) {
+            updatedCustomRecipe.keukens = cleanNextKeukens;
+          } else {
+            delete updatedCustomRecipe.keukens;
+          }
+        }
+        const nextCustom = upsertCustomRecipeState(
+          prevCustomSnapshot,
+          updatedCustomRecipe,
+          now
+        );
+        customRecipesStateRef.current = nextCustom;
+        setCustomRecipesState(nextCustom);
+        setRecipeOverrideUndoRecord({
+          id: undoId,
+          recipeId,
+          summary,
+          snapshot: prevSnapshot,
+          customSnapshot: prevCustomSnapshot,
+        });
+        markLocalMutation({ preserveRecipeUndo: true });
+        return { undoId, summary };
+      }
+
+      const nextState = setRecipeCategoryOverrideState(
+        prevSnapshot,
+        base,
+        nextCategory,
+        now,
+        cleanNextKeukens
+      );
 
       recipeOverridesStateRef.current = nextState;
       setRecipeOverridesState(nextState);
@@ -744,7 +1006,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       markLocalMutation({ preserveRecipeUndo: true });
       return { undoId, summary };
     },
-    [baseRecipeMap, effectiveRecipeMap, markLocalMutation]
+    [baseRecipeMap, bundledBaseRecipeMap, effectiveRecipeMap, markLocalMutation]
   );
 
   const resetRecipeBodyOverride = useCallback(
@@ -784,6 +1046,11 @@ export function PantryProvider({ children }: { children: ReactNode }) {
     const rec = recipeOverrideUndoRecord;
     const now = new Date().toISOString();
     setRecipeOverrideUndoRecord(null);
+    if (rec.customSnapshot) {
+      setCustomRecipesState((prev) =>
+        restoreCustomRecipeSnapshotState(prev, rec.customSnapshot!, rec.recipeId, now)
+      );
+    }
     setRecipeOverridesState((prev) =>
       restoreRecipeOverrideSnapshotState(prev, rec.snapshot, rec.recipeId, now)
     );
@@ -801,21 +1068,31 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       if (!effective) {
         throw new Error('Recept niet gevonden.');
       }
+      const isCustom =
+        Boolean(customRecipesStateRef.current.byId[recipeId]) &&
+        !bundledBaseRecipeMap.has(recipeId);
       const result = await publishRecipeToGitHub({
         token,
         recipe: effective,
         commitMessage,
+        isNewRecipe: isCustom,
       });
       const now = new Date().toISOString();
       const signature = computeRecipeSignature(effective);
-      setRecipeOverridesState((prev) =>
-        markRecipeOverridePublishedState(prev, recipeId, signature, now)
-      );
+      if (isCustom) {
+        setCustomRecipesState((prev) =>
+          markCustomRecipePublishedState(prev, recipeId, signature, now)
+        );
+      } else {
+        setRecipeOverridesState((prev) =>
+          markRecipeOverridePublishedState(prev, recipeId, signature, now)
+        );
+      }
       setRecipeOverrideUndoRecord(null);
       markLocalMutation();
       return result;
     },
-    [effectiveRecipeMap, markLocalMutation]
+    [bundledBaseRecipeMap, effectiveRecipeMap, markLocalMutation]
   );
 
   const catalog = useMemo(
@@ -1480,6 +1757,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
         const latestLocalPins = pinnedStateRef.current;
         const latestLocalShopping = shoppingListByKitchenRef.current.remco;
         const latestLocalOverrides = recipeOverridesStateRef.current;
+        const latestLocalCustomRecipes = customRecipesStateRef.current;
         const latestLocalMelanyPantry = pantryByKitchenRef.current.melany;
         const latestLocalMelanyShopping = shoppingListByKitchenRef.current.melany;
 
@@ -1505,7 +1783,8 @@ export function PantryProvider({ children }: { children: ReactNode }) {
               buildExtraKitchensPayload(
                 latestLocalMelanyPantry,
                 latestLocalMelanyShopping
-              )
+              ),
+              latestLocalCustomRecipes
             );
             nextEtag = pushed.etag ?? nextEtag;
           }
@@ -1566,7 +1845,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
             );
             const pruned = prunePublishedOverridesState(
               overridesMerge.merged,
-              baseRecipes,
+              bundledBaseRecipes,
               new Date().toISOString()
             );
             nextOverrides = pruned.state;
@@ -1578,6 +1857,32 @@ export function PantryProvider({ children }: { children: ReactNode }) {
             }
           } else if (Object.keys(latestLocalOverrides.byRecipeId).length > 0) {
             overridesNeedPush = true;
+          }
+
+          let nextCustomRecipes = latestLocalCustomRecipes;
+          let customRecipesNeedPush = false;
+          if (fetched.customRecipes) {
+            const customMerge = mergeCustomRecipesStates(
+              latestLocalCustomRecipes,
+              fetched.customRecipes
+            );
+            const prunedCustom = prunePublishedCustomRecipesState(
+              customMerge.merged,
+              bundledBaseRecipes,
+              new Date().toISOString()
+            );
+            nextCustomRecipes = prunedCustom.state;
+            customRecipesNeedPush =
+              customMerge.needsRemotePush || prunedCustom.prunedIds.length > 0;
+            if (customMerge.changedLocally || prunedCustom.prunedIds.length > 0) {
+              customRecipesStateRef.current = prunedCustom.state;
+              setCustomRecipesState(prunedCustom.state);
+            }
+          } else if (
+            Object.keys(latestLocalCustomRecipes.byId).length > 0 ||
+            Object.keys(latestLocalCustomRecipes.deletedIds ?? {}).length > 0
+          ) {
+            customRecipesNeedPush = true;
           }
 
           // Tweede keuken (Melany) — eigen voorraad & eigen boodschappenlijst
@@ -1630,6 +1935,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
             pinsNeedPush ||
             shoppingNeedsPush ||
             overridesNeedPush ||
+            customRecipesNeedPush ||
             extraKitchensNeedPush ||
             activeConfig.pendingPush
           ) {
@@ -1681,6 +1987,16 @@ export function PantryProvider({ children }: { children: ReactNode }) {
                   : shoppingListByKitchenRef.current.melany
                 : nextMelanyShopping;
 
+            const customRecipesToPush =
+              customRecipesStateRef.current !== nextCustomRecipes
+                ? fetched.customRecipes
+                  ? mergeCustomRecipesStates(
+                      customRecipesStateRef.current,
+                      fetched.customRecipes
+                    ).merged
+                  : customRecipesStateRef.current
+                : nextCustomRecipes;
+
             const pushed = await updatePantryGist(
               activeConfig,
               pantryToPush,
@@ -1688,7 +2004,8 @@ export function PantryProvider({ children }: { children: ReactNode }) {
               pinsToPush,
               shoppingToPush,
               overridesToPush,
-              buildExtraKitchensPayload(melanyPantryToPush, melanyShoppingToPush)
+              buildExtraKitchensPayload(melanyPantryToPush, melanyShoppingToPush),
+              customRecipesToPush
             );
             nextEtag = pushed.etag ?? nextEtag;
           }
@@ -1726,7 +2043,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
         }
       }
     },
-    [baseRecipes, persistSyncConfig, setStorage, setShoppingListState]
+    [bundledBaseRecipes, persistSyncConfig, setStorage, setShoppingListState]
   );
 
   const connectNewGist = useCallback(
@@ -1771,7 +2088,8 @@ export function PantryProvider({ children }: { children: ReactNode }) {
           pinsSnapshot,
           shoppingSnapshot,
           overridesSnapshot,
-          extraKitchensSnapshot
+          extraKitchensSnapshot,
+          customRecipesStateRef.current
         );
         const nextConfig: GistSyncConfig = {
           version: 1,
@@ -1887,7 +2205,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
             );
             const pruned = prunePublishedOverridesState(
               overridesMerge.merged,
-              baseRecipes,
+              bundledBaseRecipes,
               new Date().toISOString()
             );
             mergedOverrides = pruned.state;
@@ -1899,6 +2217,29 @@ export function PantryProvider({ children }: { children: ReactNode }) {
             }
           } else if (Object.keys(recipeOverridesStateRef.current.byRecipeId).length > 0) {
             overridesNeedPush = true;
+          }
+
+          let mergedCustomRecipes = customRecipesStateRef.current;
+          let customRecipesNeedPush = false;
+          if (fetched.customRecipes) {
+            const customMerge = mergeCustomRecipesStates(
+              customRecipesStateRef.current,
+              fetched.customRecipes
+            );
+            const prunedCustom = prunePublishedCustomRecipesState(
+              customMerge.merged,
+              bundledBaseRecipes,
+              new Date().toISOString()
+            );
+            mergedCustomRecipes = prunedCustom.state;
+            customRecipesNeedPush =
+              customMerge.needsRemotePush || prunedCustom.prunedIds.length > 0;
+            if (customMerge.changedLocally || prunedCustom.prunedIds.length > 0) {
+              customRecipesStateRef.current = prunedCustom.state;
+              setCustomRecipesState(prunedCustom.state);
+            }
+          } else if (Object.keys(customRecipesStateRef.current.byId).length > 0) {
+            customRecipesNeedPush = true;
           }
 
           const remoteMelany = fetched.kitchens?.[SECOND_KITCHEN_ID];
@@ -1950,6 +2291,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
             pinsNeedPush ||
             shoppingNeedsPush ||
             overridesNeedPush ||
+            customRecipesNeedPush ||
             extraKitchensNeedPush
           ) {
             const pushed = await updatePantryGist(
@@ -1964,7 +2306,8 @@ export function PantryProvider({ children }: { children: ReactNode }) {
                   pantry: mergedMelanyPantry,
                   shoppingList: mergedMelanyShopping,
                 },
-              }
+              },
+              mergedCustomRecipes
             );
             nextEtag = pushed.etag ?? nextEtag;
           }
@@ -1989,7 +2332,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
         throw err;
       }
     },
-    [baseRecipes, persistSyncConfig, setStorage, setShoppingListState]
+    [bundledBaseRecipes, persistSyncConfig, setStorage, setShoppingListState]
   );
 
   const updateSyncToken = useCallback(
@@ -2154,10 +2497,27 @@ export function PantryProvider({ children }: { children: ReactNode }) {
     }
   }, [syncNow]);
 
+  const openRecipeCoach = useCallback((options?: OpenRecipeCoachOptions) => {
+    setCoachOptions(options ?? null);
+    coachReturnFocusRefHolder.current = options?.returnFocusRef;
+    setIsCoachOpen(true);
+  }, []);
+
+  const closeRecipeCoach = useCallback(() => {
+    setIsCoachOpen(false);
+  }, []);
+
   const value = useMemo<PantryContextValue>(
     () => ({
       baseRecipes,
       effectiveRecipes,
+      customRecipesState,
+      customRecipeCount,
+      isCustomRecipe,
+      getCustomRecipeEntry,
+      isCustomRecipePendingPublish,
+      addCustomRecipe,
+      deleteCustomRecipe,
       getBaseRecipeById,
       getEffectiveRecipeById,
       recipeOverridesState,
@@ -2245,6 +2605,11 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       setActiveRecipeContext,
       openPantryDrawer,
       closePantryDrawer,
+      isCoachOpen,
+      coachOptions,
+      coachReturnFocusRef: coachReturnFocusRefHolder.current,
+      openRecipeCoach,
+      closeRecipeCoach,
       syncConfig,
       syncStatus,
       syncError,
@@ -2260,6 +2625,13 @@ export function PantryProvider({ children }: { children: ReactNode }) {
     [
       baseRecipes,
       effectiveRecipes,
+      customRecipesState,
+      customRecipeCount,
+      isCustomRecipe,
+      getCustomRecipeEntry,
+      isCustomRecipePendingPublish,
+      addCustomRecipe,
+      deleteCustomRecipe,
       getBaseRecipeById,
       getEffectiveRecipeById,
       recipeOverridesState,
@@ -2322,6 +2694,10 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       activeRecipeContext,
       openPantryDrawer,
       closePantryDrawer,
+      isCoachOpen,
+      coachOptions,
+      openRecipeCoach,
+      closeRecipeCoach,
       syncConfig,
       syncStatus,
       syncError,

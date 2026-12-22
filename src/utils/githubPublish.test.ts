@@ -226,4 +226,88 @@ describe('githubPublish — definitief opslaan op remcovolkers/v0lky1-receptenbo
     ).recepten[0];
     expect(updatedIndexEntry.keukens).toEqual(['Hollands', 'Frans']);
   });
+
+  it('publiceert een nieuw eigen recept (404 op receptbestand) atomair samen met een nieuwe regel in index.json', async () => {
+    const base = getRecipeById('hutspot')!;
+    const brandNew = {
+      ...base,
+      id: 'griekse-citroenkip',
+      titel: 'Griekse Citroenkip uit de Oven',
+      categorie: 'Ovenschotels' as const,
+      keukens: ['Grieks'] as typeof base.keukens,
+    };
+
+    const mockIndex = {
+      version: 1,
+      recepten: [
+        {
+          id: base.id,
+          bestand: `${base.id}.json`,
+          titel: base.titel,
+          categorie: base.categorie,
+          keukens: base.keukens,
+          effort: base.effort,
+          rol: base.rol,
+          basisPersonen: base.basisPersonen,
+          bereidingstijd: base.bereidingstijd,
+          extraKostenSchatting: base.extraKostenSchatting,
+        },
+      ],
+    };
+
+    let postedTreeBody: { tree: Array<{ path: string; content: string }> } | null = null;
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      // 1. GET index.json (geen onnodige 404-lookup voor een nieuw recept!)
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            sha: 'i-sha',
+            content: Buffer.from(JSON.stringify(mockIndex), 'utf8').toString('base64'),
+          }),
+          { status: 200 }
+        )
+      )
+      // 3-7. Git Data API atomic commit
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ object: { sha: 'head-sha' } }), { status: 200 })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ tree: { sha: 'tree-sha' } }), { status: 200 })
+      )
+      .mockImplementationOnce(async (_url, init) => {
+        postedTreeBody = JSON.parse(String(init?.body ?? '{}'));
+        return new Response(JSON.stringify({ sha: 'new-tree-sha' }), { status: 201 });
+      })
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            sha: 'brand-new-sha',
+            html_url: 'https://github.com/remcovolkers/v0lky1-receptenboek/commit/brand-new-sha',
+          }),
+          { status: 201 }
+        )
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 200 }));
+
+    const res = await publishRecipeToGitHub({
+      token: 'github_pat_test',
+      recipe: brandNew,
+      isNewRecipe: true,
+      fetchImpl: fetchMock,
+    });
+
+    expect(res.updatedIndex).toBe(true);
+    expect(res.commitSha).toBe('brand-new-sha');
+    expect(
+      postedTreeBody!.tree.find((t) => t.path === 'data/recepten/griekse-citroenkip.json')
+    ).toBeDefined();
+    const nextIndex = JSON.parse(
+      postedTreeBody!.tree.find((t) => t.path === 'data/recepten/index.json')!.content
+    );
+    expect(nextIndex.recepten).toHaveLength(2);
+    expect(nextIndex.recepten[1].id).toBe('griekse-citroenkip');
+    expect(nextIndex.recepten[1].bestand).toBe('griekse-citroenkip.json');
+    expect(nextIndex.recepten[1].keukens).toEqual(['Grieks']);
+  });
 });

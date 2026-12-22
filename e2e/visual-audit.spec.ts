@@ -459,7 +459,10 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   await pantryCheckBtn.click();
   await settleAndCapture(page, path.join(outDir, '25-shopping-list-pantry-expanded.png'));
 
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => {
+    document.getElementById('main-content')?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+  });
   await switchTheme(page, 'dark');
   await settleAndCapture(page, path.join(outDir, '26-shopping-list-dark.png'));
   await switchTheme(page, 'light');
@@ -598,7 +601,10 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   );
   await settleAndCapture(page, path.join(outDir, '33-recipe-inline-modified-original.png'));
 
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => {
+    document.getElementById('main-content')?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+  });
   await switchTheme(page, 'dark');
   await page.getByRole('button', { name: /open kookassistent/i }).click();
   await assistantDlg.waitFor({ state: 'visible' });
@@ -610,6 +616,91 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   await page.locator('.header-settings-btn').click();
   await page.getByRole('tab', { name: /kookassistent/i }).click();
   await settleAndCapture(page, path.join(outDir, '34-ai-settings-panel.png'));
+  await page.keyboard.press('Escape');
+  await page.unroute('https://generativelanguage.googleapis.com/v1/interactions');
+
+  // 36. Kookcoach drawer met uitgeschreven receptkaart op Home
+  await page.route('https://generativelanguage.googleapis.com/v1/interactions', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        steps: [
+          {
+            type: 'model_output',
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({
+                  reply:
+                    'Top! Ik heb Gebakken Zalm met Citroen-Dillesaus direct volgens alle regels voor je uitgeschreven.',
+                  quickReplies: ['Iets pittiger maken'],
+                  newRecipe: {
+                    id: 'gebakken-zalm-citroen-dille',
+                    titel: 'Gebakken Zalm met Citroen-Dillesaus',
+                    categorie: 'Vis & Zeevruchten',
+                    keukens: ['Hollands'],
+                    effort: 'Laag',
+                    rol: 'hoofdgerecht',
+                    basisPersonen: 4,
+                    bereidingstijd: 'ca. 20 minuten',
+                    extraKostenSchatting: 11.5,
+                    boodschappen: [
+                      {
+                        afdeling: 'Vis & Vega',
+                        items: [
+                          {
+                            amount: 4,
+                            unit: 'stuks',
+                            name: 'zalmfilet met huid',
+                            note: null,
+                            scalable: true,
+                            inVoorraad: false,
+                          },
+                        ],
+                      },
+                      {
+                        afdeling: 'Vers (Groente & Fruit)',
+                        items: [
+                          {
+                            amount: 1,
+                            unit: null,
+                            name: 'citroen',
+                            note: 'rasp en sap',
+                            scalable: true,
+                            inVoorraad: false,
+                          },
+                        ],
+                      },
+                    ],
+                    keukengerei: ['Koekenpan', 'Spatel'],
+                    miseEnPlace: ['Dep de zalm droog en rasp de citroen.'],
+                    bereidingswijze: [
+                      {
+                        stap: 1,
+                        titel: 'Zalm krokant bakken',
+                        tekst: 'Bak de zalm op de huidkant krokant en blus af met citroen.',
+                      },
+                    ],
+                  },
+                }),
+              },
+            ],
+          },
+        ],
+      }),
+    });
+  });
+
+  await page.getByRole('button', { name: /kookcoach/i }).click();
+  const coachDlg = page.getByRole('dialog', { name: /kookcoach/i });
+  await coachDlg.waitFor({ state: 'visible' });
+  await coachDlg
+    .locator('#recipe-coach-input')
+    .fill('Schrijf een snel zalmrecept uit voor Vis & Zeevruchten');
+  await coachDlg.getByRole('button', { name: /verstuur bericht/i }).click();
+  await coachDlg.getByRole('button', { name: /voeg toe aan receptenboek/i }).waitFor({ state: 'visible' });
+  await settleAndCapture(page, path.join(outDir, '36-recipe-coach-drawer.png'));
   await page.keyboard.press('Escape');
   await page.unroute('https://generativelanguage.googleapis.com/v1/interactions');
 });

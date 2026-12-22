@@ -1,16 +1,27 @@
 import {
   EFFORT_LEVELS,
   EffortLevel,
+  GroceryGroup,
+  GroceryItem,
+  LEGACY_CATEGORY_MAP,
   MAX_CUISINES_PER_RECIPE,
+  PreparationStep,
   RECIPE_CATEGORIES,
   RECIPE_CUISINES,
+  Recipe,
   RecipeCategory,
   RecipeCuisine,
+  RecipeRole,
   SUPERMARKET_SECTIONS,
   SupermarketSection,
 } from '../types/recipe';
 import { CookingAssistantContext } from './cookingContext';
-import { RecipePatchOperation, RecipeProposal } from './recipeOverrides';
+import { slugifyRecipeTitle } from './customRecipes';
+import {
+  normalizeKeukens,
+  RecipePatchOperation,
+  RecipeProposal,
+} from './recipeOverrides';
 
 export const AI_CONFIG_STORAGE_KEY = 'receptenboek:v1:ai-config';
 export const GEMINI_INTERACTIONS_URL =
@@ -28,13 +39,20 @@ export const AI_MODEL_OPTIONS = [
   { id: 'gemini-4-neon', label: 'Gemini 4 Neon (uitgebreid · Paid)' },
 ] as const;
 
-export const MAX_CHAT_TURNS = 16;
+/** Maximaal aantal berichten dat lokaal in sessionStorage per gesprek wordt bewaard (geen harde blokkade meer). */
+export const MAX_CHAT_TURNS = 60;
+/** Sliding window van recente berichten dat naar Gemini wordt gestuurd (altijd startend met user_input). */
+export const MAX_GEMINI_CONTEXT_MESSAGES = 20;
+/** Automatische schone sessie na 12 uur inactiviteit. */
+export const CHAT_SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 export const MAX_USER_MESSAGE_LEN = 600;
-export const MAX_REPLY_LEN = 1200;
+export const MAX_REPLY_LEN = 1800;
 export const MAX_QUICK_REPLIES = 3;
 export const MAX_QUICK_REPLY_LEN = 60;
 export const AI_TIMEOUT_MS = 22_000;
 export const AI_FALLBACK_TIMEOUT_MS = 14_000;
+export const AI_COACH_TIMEOUT_MS = 32_000;
+export const AI_COACH_FALLBACK_TIMEOUT_MS = 20_000;
 
 const MODEL_RE = /^[a-z0-9][a-z0-9._-]{1,63}$/i;
 const VALID_SECTIONS = new Set<string>(SUPERMARKET_SECTIONS);
@@ -73,11 +91,48 @@ export interface AskCookingAssistantResult {
   recipeProposal: RecipeProposal | null;
 }
 
+export interface RecipeCoachContext {
+  kitchenName: string;
+  inPantryLabels: string[];
+  existingRecipeTitles: string[];
+  preferredCategory?: RecipeCategory | null;
+  preferredCuisine?: RecipeCuisine | null;
+  seedSearchQuery?: string | null;
+}
+
+export interface AskRecipeCoachResult {
+  ok: true;
+  model: string;
+  reply: string;
+  quickReplies: string[];
+  newRecipe: Recipe | null;
+}
+
 export interface AskCookingAssistantFailure {
   ok: false;
   code: AiAssistantErrorCode;
   message: string;
   retryable: boolean;
+}
+
+/**
+ * Sliding context window voor Gemini: stuurt de laatste N berichten mee en garandeert
+ * dat de geschiedenis altijd met een gebruikersbericht (`user`) start.
+ */
+export function sliceMessagesForGemini(
+  messages: AssistantChatMessage[],
+  maxMessages: number = MAX_GEMINI_CONTEXT_MESSAGES
+): AssistantChatMessage[] {
+  if (messages.length <= maxMessages) {
+    const firstUser = messages.findIndex((m) => m.role === 'user');
+    return firstUser > 0 ? messages.slice(firstUser) : messages;
+  }
+  const sliced = messages.slice(-maxMessages);
+  const firstUser = sliced.findIndex((m) => m.role === 'user');
+  if (firstUser > 0) {
+    return sliced.slice(firstUser);
+  }
+  return firstUser === 0 ? sliced : messages.slice(-1);
 }
 
 export function sanitizeModelName(raw: string | undefined | null): string {
@@ -266,7 +321,8 @@ export function buildGeminiCookingRequest({
   messages: AssistantChatMessage[];
 }) {
   const safeModel = sanitizeModelName(model);
-  const input = messages.map((m) =>
+  const windowed = sliceMessagesForGemini(messages);
+  const input = windowed.map((m) =>
     stepOf(m.role === 'model' ? 'model_output' : 'user_input', m.text)
   );
 
@@ -755,6 +811,553 @@ export async function askCookingAssistant({
     reply: outcome.reply,
     quickReplies: outcome.quickReplies,
     recipeProposal: outcome.recipeProposal,
+  };
+}
+
+export const COOKING_COACH_RESPONSE_SCHEMA = Object.freeze({
+  type: 'object',
+  properties: {
+    reply: { type: 'string' },
+    quickReplies: {
+      type: 'array',
+      items: { type: 'string' },
+    },
+    newRecipe: {
+      type: ['object', 'null'],
+      properties: {
+        id: { type: 'string' },
+        titel: { type: 'string' },
+        categorie: { type: 'string' },
+        keukens: {
+          type: ['array', 'null'],
+          items: { type: 'string' },
+        },
+        effort: { type: 'string', enum: ['Laag', 'Gemiddeld', 'Hoog'] },
+        rol: { type: ['string', 'null'], enum: ['hoofdgerecht', 'bijgerecht', 'basis', null] },
+        basisPersonen: { type: 'integer' },
+        bereidingstijd: { type: 'string' },
+        extraKostenSchatting: { type: 'number' },
+        boodschappen: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              afdeling: { type: 'string' },
+              items: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    amount: { type: ['number', 'null'] },
+                    unit: { type: ['string', 'null'] },
+                    name: { type: 'string' },
+                    note: { type: ['string', 'null'] },
+                    scalable: { type: 'boolean' },
+                    inVoorraad: { type: 'boolean' },
+                  },
+                  required: ['amount', 'unit', 'name', 'note', 'scalable', 'inVoorraad'],
+                },
+              },
+            },
+            required: ['afdeling', 'items'],
+          },
+        },
+        keukengerei: {
+          type: 'array',
+          items: { type: 'string' },
+        },
+        miseEnPlace: {
+          type: 'array',
+          items: { type: 'string' },
+        },
+        bereidingswijze: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              stap: { type: 'integer' },
+              titel: { type: 'string' },
+              tekst: { type: 'string' },
+            },
+            required: ['stap', 'titel', 'tekst'],
+          },
+        },
+      },
+      required: [
+        'id',
+        'titel',
+        'categorie',
+        'effort',
+        'basisPersonen',
+        'bereidingstijd',
+        'extraKostenSchatting',
+        'boodschappen',
+        'keukengerei',
+        'miseEnPlace',
+        'bereidingswijze',
+      ],
+    },
+  },
+  required: ['reply', 'quickReplies', 'newRecipe'],
+});
+
+export function buildCoachSystemInstruction(context: RecipeCoachContext): string {
+  const lines = [
+    'Je bent een praktische, directe Nederlandse kook-sparringpartner (Kookcoach) in het Persoonlijk Digitaal Receptenboek.',
+    'Je kookt smaakvol vanaf de basis, werkt altijd in metrische eenheden (gram, ml, el, tl, stuks, °C) en rekent met Nederlandse supermarktprijzen (AH/Jumbo/Lidl).',
+    '',
+    'TWEE MODI:',
+    '1. MODUS 1 — SPARREN (standaard zolang de gebruiker nog geen definitieve keuze maakte):',
+    '   - Laat `newRecipe` altijd `null`.',
+    `   - Geef 3 concrete, verschillende gerechtvoorstellen (elk kort en scanbaar: naam, categorie & effort, 1 zin waarom lekker, en geschatte extra kosten o.b.v. wat al in \`inPantryLabels\` ligt voor keuken "${context.kitchenName}").`,
+    '   - Vermijd duplicaten van gerechten in `existingRecipeTitles`.',
+    '   - Geef in `quickReplies` 3 korte 1-tik vervolgopties (bijv. "Kies nr. 1", "Kies nr. 2", "Iets snellers").',
+    '2. MODUS 2 — RECEPT UITSCHRIJVEN (zodra de gebruiker een keuze maakt, zegt "schrijf uit" / "voeg toe" / "doe maar die", of direct om één concreet recept vraagt):',
+    '   - Vul `newRecipe` volledig in als geldig recept-object en houd `reply` kort (2-3 zinnen).',
+    '',
+    'HARDE RECEPTREGELS VOOR `newRecipe` (wordt strikt client-side gevalideerd):',
+    `3. \`categorie\`: kies exact 1 waarde uit deze ${RECIPE_CATEGORIES.length} categorieën: ${RECIPE_CATEGORIES.join(', ')}.`,
+    `4. \`keukens\`: optioneel 0 tot ${MAX_CUISINES_PER_RECIPE} waarden uit deze ${RECIPE_CUISINES.length} wereldkeukens (of null bij neutrale gerechten): ${RECIPE_CUISINES.join(', ')}.`,
+    '5. `effort`: "Laag" (<= 25-30 min), "Gemiddeld" (30-60 min of rustig oven/pruttelen), of "Hoog" (60+ min uitgebreid).',
+    `6. \`boodschappen[].afdeling\`: uitsluitend deze 7 namen: ${SUPERMARKET_SECTIONS.join(', ')}. Laat lege afdelingen weg.`,
+    '7. SCHAALREGEL: Splits elk schaalbaar ingrediënt numeriek (`amount > 0`, `unit`, `name`, `scalable: true`). Niet-schaalbare items ("naar smaak", "om te bakken"): `amount: null, unit: null, scalable: false`.',
+    '8. HARDE TEKSTREGEL: Noem NOOIT harde ingrediënt-hoeveelheden (zoals "500 gram", "2 el", "1 ui", "3 teentjes") in `miseEnPlace` of `bereidingswijze`! (Temperaturen zoals "180 °C" en tijden zoals "15 minuten" mogen wel.)',
+    '9. HARDE PRODUCTREGEL: Combineer NOOIT peper en zout op één regel! Gebruik los `Zout` en de specifieke pepersoort (`Zwarte peper`, `Witte peper`, `Cayennepeper`, enz.). Schrijf nooit vaag alleen "peper".',
+    '10. 1-A4 INVARIANT: Houd zinnen kort en praktisch. Maximaal 4-5 `miseEnPlace`-punten en 4-6 overzichtelijke `bereidingswijze`-stappen.',
+    '11. Zet `inVoorraad: true` voor ingrediënten die al in `inPantryLabels` staan, anders `false`. Bereken `extraKostenSchatting` als realistische winkelverpakkingen van de nog te kopen items.',
+    '',
+    'Antwoord UITSLUITEND als geldig JSON-object volgens het opgegeven schema met velden: reply, quickReplies, newRecipe.',
+    '',
+    'KOOKCOACH CONTEXT (JSON):',
+    JSON.stringify({
+      kitchenName: context.kitchenName,
+      preferredCategory: context.preferredCategory ?? null,
+      preferredCuisine: context.preferredCuisine ?? null,
+      seedSearchQuery: context.seedSearchQuery ?? null,
+      inPantryLabels: context.inPantryLabels,
+      existingRecipeTitles: context.existingRecipeTitles,
+    }),
+  ];
+  return lines.join('\n');
+}
+
+export function buildGeminiCoachRequest({
+  model = DEFAULT_AI_MODEL,
+  context,
+  messages,
+}: {
+  model?: string;
+  context: RecipeCoachContext;
+  messages: AssistantChatMessage[];
+}) {
+  const safeModel = sanitizeModelName(model);
+  const windowed = sliceMessagesForGemini(messages);
+  const input = windowed.map((m) =>
+    stepOf(m.role === 'model' ? 'model_output' : 'user_input', m.text)
+  );
+
+  return {
+    model: safeModel,
+    store: false,
+    system_instruction: buildCoachSystemInstruction(context),
+    input,
+    generation_config: {
+      thinking_level: thinkingLevelFor(safeModel),
+      max_output_tokens: 4096,
+    },
+    response_format: {
+      type: 'text',
+      mime_type: 'application/json',
+      schema: COOKING_COACH_RESPONSE_SCHEMA,
+    },
+  };
+}
+
+function sanitizeCoachRecipe(raw: unknown): Recipe | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+
+  const titel = trimMax(obj.titel, 120);
+  if (!titel) return null;
+
+  const rawId = typeof obj.id === 'string' && obj.id.trim().length > 0 ? obj.id : titel;
+  const id = slugifyRecipeTitle(rawId);
+
+  let categorie: RecipeCategory = 'Eenpansgerechten';
+  if (typeof obj.categorie === 'string') {
+    if (VALID_CATEGORIES.has(obj.categorie)) {
+      categorie = obj.categorie as RecipeCategory;
+    } else if (obj.categorie in LEGACY_CATEGORY_MAP) {
+      categorie = LEGACY_CATEGORY_MAP[obj.categorie] ?? 'Eenpansgerechten';
+    }
+  }
+
+  const keukens = Array.isArray(obj.keukens)
+    ? normalizeKeukens(obj.keukens.filter((k): k is string => typeof k === 'string'))
+    : [];
+
+  const effort: EffortLevel =
+    typeof obj.effort === 'string' && VALID_EFFORTS.has(obj.effort)
+      ? (obj.effort as EffortLevel)
+      : 'Gemiddeld';
+
+  const rol: RecipeRole =
+    obj.rol === 'bijgerecht' || obj.rol === 'basis' ? obj.rol : 'hoofdgerecht';
+
+  const basisPersonen =
+    typeof obj.basisPersonen === 'number' &&
+    Number.isInteger(obj.basisPersonen) &&
+    obj.basisPersonen >= 1 &&
+    obj.basisPersonen <= 16
+      ? obj.basisPersonen
+      : 4;
+
+  const bereidingstijd = trimMax(obj.bereidingstijd, 80) ?? 'ca. 30 minuten';
+  const extraKostenSchatting =
+    typeof obj.extraKostenSchatting === 'number' &&
+    Number.isFinite(obj.extraKostenSchatting) &&
+    obj.extraKostenSchatting >= 0
+      ? Math.round(obj.extraKostenSchatting * 100) / 100
+      : 8.5;
+
+  const boodschappen: GroceryGroup[] = [];
+  if (Array.isArray(obj.boodschappen)) {
+    const bySection = new Map<SupermarketSection, GroceryItem[]>();
+    for (const groupRaw of obj.boodschappen) {
+      if (!groupRaw || typeof groupRaw !== 'object' || Array.isArray(groupRaw)) continue;
+      const gRec = groupRaw as Record<string, unknown>;
+      const afdeling: SupermarketSection =
+        typeof gRec.afdeling === 'string' && VALID_SECTIONS.has(gRec.afdeling)
+          ? (gRec.afdeling as SupermarketSection)
+          : 'Kruidenierswaren';
+      if (!Array.isArray(gRec.items)) continue;
+      const bucket = bySection.get(afdeling) ?? [];
+      for (const itemRaw of gRec.items) {
+        if (!itemRaw || typeof itemRaw !== 'object' || Array.isArray(itemRaw)) continue;
+        const iRec = itemRaw as Record<string, unknown>;
+        const name = trimMax(iRec.name, 120);
+        if (!name) continue;
+        const rawAmount =
+          typeof iRec.amount === 'number' && Number.isFinite(iRec.amount) && iRec.amount > 0
+            ? Math.round(iRec.amount * 100) / 100
+            : null;
+        const scalable =
+          typeof iRec.scalable === 'boolean' ? iRec.scalable : rawAmount !== null;
+        const unit =
+          scalable && typeof iRec.unit === 'string' && iRec.unit.trim().length > 0
+            ? iRec.unit.trim().slice(0, 30)
+            : null;
+        const note =
+          typeof iRec.note === 'string' && iRec.note.trim().length > 0
+            ? iRec.note.trim().slice(0, 120)
+            : null;
+        bucket.push({
+          amount: scalable ? rawAmount : null,
+          unit: scalable ? unit : null,
+          name,
+          note,
+          scalable,
+          inVoorraad: Boolean(iRec.inVoorraad),
+        });
+      }
+      if (bucket.length > 0) {
+        bySection.set(afdeling, bucket);
+      }
+    }
+    for (const section of SUPERMARKET_SECTIONS) {
+      const items = bySection.get(section);
+      if (items && items.length > 0) {
+        boodschappen.push({ afdeling: section, items });
+      }
+    }
+  }
+
+  const keukengerei = Array.isArray(obj.keukengerei)
+    ? obj.keukengerei
+        .map((t) => trimMax(t, 120))
+        .filter((t): t is string => Boolean(t))
+        .slice(0, 10)
+    : [];
+
+  const miseEnPlace = Array.isArray(obj.miseEnPlace)
+    ? obj.miseEnPlace
+        .map((m) => trimMax(m, 240))
+        .filter((m): m is string => Boolean(m))
+        .slice(0, 8)
+    : [];
+
+  const bereidingswijze: PreparationStep[] = [];
+  if (Array.isArray(obj.bereidingswijze)) {
+    for (const stepRaw of obj.bereidingswijze) {
+      if (!stepRaw || typeof stepRaw !== 'object' || Array.isArray(stepRaw)) continue;
+      const sRec = stepRaw as Record<string, unknown>;
+      const sTitel = trimMax(sRec.titel, 90);
+      const sTekst = trimMax(sRec.tekst, 500);
+      if (!sTitel || !sTekst) continue;
+      bereidingswijze.push({
+        stap: bereidingswijze.length + 1,
+        titel: sTitel,
+        tekst: sTekst,
+      });
+    }
+  }
+
+  return {
+    id,
+    titel,
+    categorie,
+    ...(keukens.length > 0 ? { keukens } : {}),
+    effort,
+    rol,
+    basisPersonen,
+    bereidingstijd,
+    extraKostenSchatting,
+    boodschappen,
+    keukengerei: keukengerei.length > 0 ? keukengerei : ['Ruime pan', 'Snijplank en koksmes'],
+    miseEnPlace,
+    bereidingswijze,
+  };
+}
+
+export function parseGeminiCoachReply(data: unknown): {
+  reply: string;
+  quickReplies: string[];
+  newRecipe: Recipe | null;
+} | null {
+  const rawText = extractModelText(data);
+  if (!rawText) return null;
+
+  const unwrapped = rawText
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  try {
+    const parsed = JSON.parse(unwrapped) as Record<string, unknown>;
+    const reply = trimMax(parsed?.reply, MAX_REPLY_LEN);
+    if (!reply) return null;
+    const quickReplies = Array.isArray(parsed?.quickReplies)
+      ? parsed.quickReplies
+          .map((q) => trimMax(q, MAX_QUICK_REPLY_LEN))
+          .filter((q): q is string => Boolean(q))
+          .slice(0, MAX_QUICK_REPLIES)
+      : [];
+    const newRecipe = sanitizeCoachRecipe(parsed?.newRecipe);
+    return { reply, quickReplies, newRecipe };
+  } catch {
+    const fallback = trimMax(unwrapped, MAX_REPLY_LEN);
+    return fallback
+      ? { reply: fallback, quickReplies: [], newRecipe: null }
+      : null;
+  }
+}
+
+async function callSingleGeminiCoachInteraction({
+  apiKey,
+  requestBody,
+  fetchImpl,
+  timeoutMs,
+  externalSignal,
+}: {
+  apiKey: string;
+  requestBody: Record<string, unknown>;
+  fetchImpl: typeof fetch;
+  timeoutMs: number;
+  externalSignal?: AbortSignal;
+}): Promise<
+  | {
+      ok: true;
+      reply: string;
+      quickReplies: string[];
+      newRecipe: Recipe | null;
+    }
+  | AskCookingAssistantFailure
+> {
+  const controller = new AbortController();
+  let timedOut = false;
+
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      return {
+        ok: false,
+        code: 'aborted',
+        message: 'Verzoek geannuleerd.',
+        retryable: false,
+      };
+    }
+    externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+  }
+
+  const timer = globalThis.setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
+  try {
+    const response = await fetchImpl(GEMINI_INTERACTIONS_URL, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey.trim(),
+      },
+      body: JSON.stringify(requestBody),
+    });
+
+    if (response.status === 401) {
+      return {
+        ok: false,
+        code: 'unauthorized',
+        message:
+          'Je Gemini API-sleutel wordt niet geaccepteerd. Controleer of je de juiste Auth Key hebt geplakt.',
+        retryable: false,
+      };
+    }
+    if (response.status === 403) {
+      return {
+        ok: false,
+        code: 'forbidden',
+        message:
+          'Geen toegang met deze Gemini API-sleutel (controleer eventueel je website-/referrer-restrictie in Google Cloud).',
+        retryable: false,
+      };
+    }
+    if (response.status === 429) {
+      return {
+        ok: false,
+        code: 'rate_limited',
+        message:
+          'Gemini is tijdelijk druk of je limiet is bereikt. Probeer het over een moment opnieuw.',
+        retryable: true,
+      };
+    }
+    if (!response.ok) {
+      const errBody = (await response.json().catch(() => null)) as {
+        error?: { status?: unknown };
+      } | null;
+      const errStatus =
+        typeof errBody?.error?.status === 'string' ? errBody.error.status : null;
+      const statusDetail =
+        response.status === 503 || errStatus === 'UNAVAILABLE'
+          ? 'Het gekozen Gemini-model is tijdelijk overbelast (HTTP 503). Probeer het over een moment opnieuw of schakel over naar Gemini Helium / Gemini 3.5 Flash-Lite.'
+          : `De Kookcoach reageerde niet goed (HTTP ${response.status}${
+              errStatus ? ` · ${errStatus}` : ''
+            }). Probeer het zo opnieuw.`;
+      return {
+        ok: false,
+        code: 'unavailable',
+        message: statusDetail,
+        retryable: response.status >= 500 || response.status === 404,
+      };
+    }
+
+    const data = (await response.json().catch(() => null)) as unknown;
+    const parsed = parseGeminiCoachReply(data);
+    if (!parsed) {
+      return {
+        ok: false,
+        code: 'unavailable',
+        message: 'De Kookcoach gaf een leeg antwoord terug. Probeer het nog een keer.',
+        retryable: true,
+      };
+    }
+    return { ok: true, ...parsed };
+  } catch (error) {
+    if (externalSignal?.aborted) {
+      return {
+        ok: false,
+        code: 'aborted',
+        message: 'Verzoek geannuleerd.',
+        retryable: false,
+      };
+    }
+    if (timedOut || (error instanceof Error && error.name === 'AbortError')) {
+      return {
+        ok: false,
+        code: 'timeout',
+        message: 'De Kookcoach deed er te lang over. Probeer het opnieuw.',
+        retryable: true,
+      };
+    }
+    return {
+      ok: false,
+      code: 'offline',
+      message:
+        'Geen verbinding met Google Gemini. Controleer je internetverbinding.',
+      retryable: true,
+    };
+  } finally {
+    globalThis.clearTimeout(timer);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
+  }
+}
+
+export async function askRecipeCoach({
+  config,
+  context,
+  messages,
+  fetchImpl = fetch,
+  signal,
+  timeoutMs = AI_COACH_TIMEOUT_MS,
+  fallbackTimeoutMs = AI_COACH_FALLBACK_TIMEOUT_MS,
+}: {
+  config: AiAssistantConfig | null;
+  context: RecipeCoachContext;
+  messages: AssistantChatMessage[];
+  fetchImpl?: typeof fetch;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  fallbackTimeoutMs?: number;
+}): Promise<AskRecipeCoachResult | AskCookingAssistantFailure> {
+  if (!config?.geminiApiKey?.trim()) {
+    return {
+      ok: false,
+      code: 'not_configured',
+      message: 'Koppel eerst je Gemini API-sleutel in de instellingen.',
+      retryable: false,
+    };
+  }
+
+  const primaryModel = sanitizeModelName(config.model);
+  let usedModel = primaryModel;
+  let outcome = await callSingleGeminiCoachInteraction({
+    apiKey: config.geminiApiKey,
+    requestBody: buildGeminiCoachRequest({
+      model: primaryModel,
+      context,
+      messages,
+    }),
+    fetchImpl,
+    timeoutMs,
+    externalSignal: signal,
+  });
+
+  if (!outcome.ok && outcome.retryable && primaryModel !== FALLBACK_AI_MODEL) {
+    usedModel = FALLBACK_AI_MODEL;
+    outcome = await callSingleGeminiCoachInteraction({
+      apiKey: config.geminiApiKey,
+      requestBody: buildGeminiCoachRequest({
+        model: FALLBACK_AI_MODEL,
+        context,
+        messages,
+      }),
+      fetchImpl,
+      timeoutMs: fallbackTimeoutMs,
+      externalSignal: signal,
+    });
+  }
+
+  if (!outcome.ok) {
+    return outcome;
+  }
+
+  return {
+    ok: true,
+    model: usedModel,
+    reply: outcome.reply,
+    quickReplies: outcome.quickReplies,
+    newRecipe: outcome.newRecipe,
   };
 }
 

@@ -164,6 +164,107 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await assertNoBlockingAxeViolations(page, 'RecipeFilterDrawer');
   await page.keyboard.press('Escape');
 
+  // Kookcoach drawer op Home (setup + gevulde receptkaart & details in Light & Dark Mode)
+  await page.getByRole('button', { name: /kookcoach/i }).click();
+  await page.getByRole('dialog', { name: /kookcoach/i }).waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'Light Mode — RecipeCoachDrawer (setup)');
+  await page.keyboard.press('Escape');
+
+  await page.route('https://generativelanguage.googleapis.com/v1/interactions', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        steps: [
+          {
+            type: 'model_output',
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({
+                  reply: 'Klaar! Hier is het recept.',
+                  quickReplies: ['Iets pittiger'],
+                  newRecipe: {
+                    id: 'axe-zalm-citroen',
+                    titel: 'Gebakken Zalm met Citroen',
+                    categorie: 'Vis & Zeevruchten',
+                    keukens: ['Hollands'],
+                    effort: 'Laag',
+                    rol: 'hoofdgerecht',
+                    basisPersonen: 4,
+                    bereidingstijd: 'ca. 20 minuten',
+                    extraKostenSchatting: 11.5,
+                    boodschappen: [
+                      {
+                        afdeling: 'Vis & Vega',
+                        items: [
+                          {
+                            amount: 4,
+                            unit: 'stuks',
+                            name: 'zalmfilet',
+                            note: null,
+                            scalable: true,
+                            inVoorraad: false,
+                          },
+                        ],
+                      },
+                      {
+                        afdeling: 'Kruidenierswaren',
+                        items: [
+                          {
+                            amount: null,
+                            unit: null,
+                            name: 'Zwarte peper',
+                            note: 'naar smaak',
+                            scalable: false,
+                            inVoorraad: true,
+                          },
+                        ],
+                      },
+                    ],
+                    keukengerei: ['Koekenpan'],
+                    miseEnPlace: ['Dep de zalm droog.'],
+                    bereidingswijze: [
+                      { stap: 1, titel: 'Bakken', tekst: 'Bak de zalm op de huidkant krokant.' },
+                    ],
+                  },
+                }),
+              },
+            ],
+          },
+        ],
+      }),
+    });
+  });
+  await page.evaluate(() => {
+    window.localStorage.setItem(
+      'receptenboek:v1:ai-config',
+      JSON.stringify({ version: 1, geminiApiKey: 'AIzaCoachAxeKey', model: 'gemini-helium' })
+    );
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /kookcoach/i }).click();
+  const axeCoachDlg = page.getByRole('dialog', { name: /kookcoach/i });
+  await axeCoachDlg.waitFor({ state: 'visible' });
+  await axeCoachDlg.locator('#recipe-coach-input').fill('Geef zalmrecept');
+  await axeCoachDlg.getByRole('button', { name: /verstuur bericht/i }).click();
+  await axeCoachDlg.getByRole('button', { name: /voeg toe aan receptenboek/i }).waitFor({ state: 'visible' });
+  await axeCoachDlg.locator('.coach-recipe-details-summary').click();
+  await assertNoBlockingAxeViolations(page, 'Light Mode — RecipeCoachDrawer met receptkaart & details');
+  await page.keyboard.press('Escape');
+
+  await switchTheme(page, 'dark');
+  await page.getByRole('button', { name: /kookcoach/i }).click();
+  await axeCoachDlg.waitFor({ state: 'visible' });
+  await assertNoBlockingAxeViolations(page, 'Dark Mode — RecipeCoachDrawer met receptkaart & details');
+  await page.keyboard.press('Escape');
+  await switchTheme(page, 'light');
+  await page.unroute('https://generativelanguage.googleapis.com/v1/interactions');
+  await page.evaluate(() => {
+    window.localStorage.removeItem('receptenboek:v1:ai-config');
+    window.sessionStorage.clear();
+  });
+
   // Instellingen (Sync + AI) via tandwiel
   await page.locator('.header-settings-btn').click();
   const settingsDialog = page.getByRole('dialog', { name: /instellingen/i });
@@ -746,6 +847,12 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) zonde
     await assertZeroMobileOverflow(`${width}px RecipeFilterDrawer`);
     await page.keyboard.press('Escape');
 
+    // Kookcoach drawer vanaf Home
+    await page.getByRole('button', { name: /kookcoach/i }).click();
+    await page.getByRole('dialog', { name: /kookcoach/i }).waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`${width}px RecipeCoachDrawer`);
+    await page.keyboard.press('Escape');
+
     // /voorraad pagina (inclusief eigen item toevoegen)
     await page.goto('/voorraad', { waitUntil: 'domcontentloaded' });
     await page.locator('h1').first().waitFor({ state: 'visible' });
@@ -938,4 +1045,86 @@ test('Desktop: nul horizontaal of verticaal verspringen bij tabs (Recepten, Bood
   expect(manifest.start_url).toBe('./');
   expect(manifest.scope).toBe('./');
   expect(manifest.display).toBe('standalone');
+});
+
+test('Mobiel: native app-shell scrollt in #main-content terwijl bottom-nav rotsvast blijft (0px bounce)', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'Alleen van toepassing op mobile project');
+
+  const mobileScrollRoutes = ['/?weergave=alle', '/voorraad', '/boodschappen'];
+  for (const url of mobileScrollRoutes) {
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await page.locator('.bottom-nav').waitFor({ state: 'visible' });
+    await page.waitForTimeout(120);
+
+    const before = await page.evaluate(() => {
+      const nav = document.querySelector('.bottom-nav')!.getBoundingClientRect();
+      const main = document.getElementById('main-content')!;
+      return {
+        navTop: nav.top,
+        navBottom: nav.bottom,
+        mainScrollHeight: main.scrollHeight,
+        mainClientHeight: main.clientHeight,
+        windowScrollY: window.scrollY,
+      };
+    });
+
+    if (before.mainScrollHeight > before.mainClientHeight + 10) {
+      await page.evaluate(() => {
+        const main = document.getElementById('main-content')!;
+        main.scrollTo({ top: main.scrollHeight, behavior: 'instant' as ScrollBehavior });
+      });
+      await page.waitForTimeout(80);
+
+      const atBottom = await page.evaluate(() => {
+        const nav = document.querySelector('.bottom-nav')!.getBoundingClientRect();
+        const main = document.getElementById('main-content')!;
+        return {
+          navTop: nav.top,
+          navBottom: nav.bottom,
+          mainScrollTop: main.scrollTop,
+          windowScrollY: window.scrollY,
+        };
+      });
+
+      expect(atBottom.mainScrollTop).toBeGreaterThan(20);
+      expect(atBottom.windowScrollY).toBe(0);
+      expect(Math.abs(atBottom.navTop - before.navTop)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(atBottom.navBottom - before.navBottom)).toBeLessThanOrEqual(0.5);
+
+      await page.evaluate(() => {
+        const main = document.getElementById('main-content')!;
+        main.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      });
+      await page.waitForTimeout(80);
+      const backAtTop = await page.evaluate(() => {
+        const nav = document.querySelector('.bottom-nav')!.getBoundingClientRect();
+        return { navTop: nav.top, navBottom: nav.bottom };
+      });
+      expect(Math.abs(backAtTop.navTop - before.navTop)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(backAtTop.navBottom - before.navBottom)).toBeLessThanOrEqual(0.5);
+    }
+  }
+
+  // Controleer op mobiele receptpagina dat sticky .recipe-mobile-tabs strak op y = main.top afdicht (nul tekst-doorlek)
+  await page.goto('/recept/hutspot?erbij=omas-gehaktballen', { waitUntil: 'domcontentloaded' });
+  await page.locator('#recipe-tab-bereiding').waitFor({ state: 'visible' });
+  await page.evaluate(() => {
+    const main = document.getElementById('main-content')!;
+    main.scrollTo({ top: 600, behavior: 'instant' as ScrollBehavior });
+  });
+  await page.waitForTimeout(80);
+  const stickyMetrics = await page.evaluate(() => {
+    const mainRect = document.getElementById('main-content')!.getBoundingClientRect();
+    const tabsRect = document.querySelector('.recipe-mobile-tabs')!.getBoundingClientRect();
+    return {
+      mainTop: Math.round(mainRect.top * 10) / 10,
+      tabsTop: Math.round(tabsRect.top * 10) / 10,
+    };
+  });
+  expect(
+    stickyMetrics.tabsTop,
+    `Sticky .recipe-mobile-tabs laat een kier boven zich open: tabsTop=${stickyMetrics.tabsTop} > mainTop=${stickyMetrics.mainTop}`
+  ).toBeLessThanOrEqual(stickyMetrics.mainTop + 0.5);
 });

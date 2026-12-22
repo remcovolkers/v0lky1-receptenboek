@@ -12,7 +12,12 @@ import {
   RecipeCuisine,
 } from '../types/recipe';
 
-export type HomeRoleFilter = 'Alle' | 'hoofdgerecht' | 'erbij' | 'vastgezet';
+export type HomeRoleFilter =
+  | 'Alle'
+  | 'hoofdgerecht'
+  | 'erbij'
+  | 'vastgezet'
+  | 'eigen';
 export type HomeSortMode = 'standaard' | 'minste';
 
 interface RecipeFilterDrawerProps {
@@ -25,7 +30,7 @@ interface RecipeFilterDrawerProps {
   selectedCategory: RecipeCategory | 'Alle';
   selectedCuisine: RecipeCuisine | 'Alle';
   sortMode: HomeSortMode;
-  roleCounts: { hoofd: number; erbij: number; pinned: number };
+  roleCounts: { hoofd: number; erbij: number; pinned: number; custom: number };
   categoryCounts: Map<string, number>;
   cuisineCounts: Map<string, number>;
   hasActiveFilters: boolean;
@@ -77,6 +82,9 @@ export function RecipeFilterDrawer({
     { value: 'Alle', label: 'Alle recepten', count: totalCount },
     ...(roleCounts.pinned > 0 || selectedRole === 'vastgezet'
       ? [{ value: 'vastgezet' as const, label: 'Vastgezet', count: roleCounts.pinned }]
+      : []),
+    ...(roleCounts.custom > 0 || selectedRole === 'eigen'
+      ? [{ value: 'eigen' as const, label: 'Eigen recepten', count: roleCounts.custom }]
       : []),
     { value: 'hoofdgerecht', label: 'Maaltijden', count: roleCounts.hoofd },
     { value: 'erbij', label: 'Erbij & basis', count: roleCounts.erbij },
@@ -336,7 +344,7 @@ export function RecipeFilterDrawer({
           {hasActiveFilters && (
             <button
               type="button"
-              className="text-link-btn"
+              className="btn btn-outline btn-compact"
               onClick={onResetFilters}
             >
               <RotateCcw size={15} aria-hidden="true" />

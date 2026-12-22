@@ -150,7 +150,7 @@ export function FinishShoppingDrawer({
           <button
             ref={closeButtonRef}
             type="button"
-            className="btn btn-ghost btn-icon"
+            className="icon-action-btn"
             onClick={onClose}
             aria-label="Sluit klaar met winkelen"
           >

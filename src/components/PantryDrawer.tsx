@@ -135,7 +135,7 @@ export function PantryDrawer({
             {!isSettingsView && (
               <button
                 type="button"
-                className="text-link-btn drawer-header-text-btn"
+                className="btn btn-outline btn-compact drawer-header-text-btn"
                 onClick={() => {
                   setCameFromPantryList(true);
                   setDrawerView('sync');
@@ -293,7 +293,7 @@ export function PantryDrawer({
               {!isDefault && (
                 <button
                   type="button"
-                  className="text-link-btn pantry-reset-btn"
+                  className="btn btn-outline btn-compact pantry-reset-btn"
                   onClick={resetPantryToDefaults}
                 >
                   <RotateCcw size={15} aria-hidden="true" />

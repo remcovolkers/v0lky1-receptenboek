@@ -1,5 +1,11 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -89,11 +95,17 @@ function formatStepNumeral(n: number): string {
 
 export function RecipeDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const fromSearch = (location.state as LocationState | null)?.fromSearch ?? '';
 
   const {
+    effectiveRecipes,
+    isCustomRecipe,
+    isCustomRecipePendingPublish,
+    deleteCustomRecipe,
+    syncConfig,
     getBaseRecipeById,
     getEffectiveRecipeById,
     getRecipeOverrideEntry,
@@ -157,6 +169,8 @@ export function RecipeDetailPage() {
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [confirmResetOverride, setConfirmResetOverride] = useState(false);
+  const [confirmDeleteCustom, setConfirmDeleteCustom] = useState(false);
+  const [showAllReversePairings, setShowAllReversePairings] = useState(false);
   const [copiedJsonJustNow, setCopiedJsonJustNow] = useState(false);
   const [showNoteForm, setShowNoteForm] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
@@ -236,13 +250,13 @@ export function RecipeDetailPage() {
   );
 
   const recommendedAddons = useMemo(
-    () => (recipe ? getRecommendedAddons(recipe) : []),
-    [recipe]
+    () => (recipe ? getRecommendedAddons(recipe, effectiveRecipes) : []),
+    [recipe, effectiveRecipes]
   );
 
   const reversePairings = useMemo(
-    () => (recipe ? getReversePairingsFor(recipe.id) : []),
-    [recipe]
+    () => (recipe ? getReversePairingsFor(recipe.id, effectiveRecipes) : []),
+    [recipe, effectiveRecipes]
   );
 
   const pantryLookup = useMemo(
@@ -319,6 +333,8 @@ export function RecipeDetailPage() {
     setRevealedOriginals(new Set());
     setConfirmPublish(false);
     setConfirmResetOverride(false);
+    setConfirmDeleteCustom(false);
+    setShowAllReversePairings(false);
     setPublishError(null);
     setOverrideStatusMessage(null);
     setShowNoteForm(false);
@@ -642,6 +658,9 @@ export function RecipeDetailPage() {
       ? variantResolution.active.id
       : undefined;
 
+  const isCustom = isCustomRecipe(recipe.id);
+  const isCustomPendingBuild = isCustomRecipePendingPublish(recipe.id);
+
   const primaryOverrideEntry = getRecipeOverrideEntry(recipe.id);
   const primaryInlineDiff = originalRecipe
     ? computeActiveBodyInlineDiff(
@@ -729,7 +748,9 @@ export function RecipeDetailPage() {
         recipe.keukens && recipe.keukens.length > 0
           ? recipe.keukens.join(', ')
           : 'geen';
-      const commitMessage = onlyCatChanged
+      const commitMessage = isCustom
+        ? `recept(${recipe.id}): nieuw recept "${recipe.titel}" toegevoegd`
+        : onlyCatChanged
         ? `recept(${recipe.id}): categorie gewijzigd naar ${recipe.categorie}`
         : onlyKeukensChanged
         ? `recept(${recipe.id}): wereldkeuken gewijzigd naar ${keukensText}`
@@ -1030,6 +1051,21 @@ export function RecipeDetailPage() {
           },
         ]
       : []),
+    ...(isCustom
+      ? [
+          {
+            id: 'delete-custom',
+            label: 'Verwijder eigen recept',
+            icon: <Trash2 size={16} />,
+            danger: true,
+            onSelect: () => {
+              setConfirmDeleteCustom(true);
+              setConfirmPublish(false);
+              setConfirmResetOverride(false);
+            },
+          },
+        ]
+      : []),
   ];
 
   const compactTime = meal.timeDisplay
@@ -1157,6 +1193,9 @@ export function RecipeDetailPage() {
             >
               {metaCostText}
             </span>
+            {isCustom && (
+              <span className="editorial-recipe-custom"> · Eigen recept</span>
+            )}
           </p>
 
           <h1 className="recipe-detail-title">{meal.titel}</h1>
@@ -1246,7 +1285,7 @@ export function RecipeDetailPage() {
               {existingShoppingEntry && (
                 <Link
                   to="/boodschappen"
-                  className="text-link-btn recipe-list-open-link"
+                  className="btn btn-outline btn-compact recipe-list-open-link"
                   aria-label="Bekijk boodschappenlijst"
                 >
                   <span>Lijst</span>
@@ -1348,7 +1387,10 @@ export function RecipeDetailPage() {
               <>
                 <span className="recipe-pairing-label">Lekker bij:</span>
                 <div className="recipe-pairing-links">
-                  {reversePairings.map((host) => (
+                  {(showAllReversePairings
+                    ? reversePairings
+                    : reversePairings.slice(0, 2)
+                  ).map((host) => (
                     <Link
                       key={host.id}
                       to={`/recept/${host.id}?erbij=${recipe.id}`}
@@ -1358,6 +1400,20 @@ export function RecipeDetailPage() {
                       <ArrowUpRight size={13} aria-hidden="true" />
                     </Link>
                   ))}
+                  {reversePairings.length > 2 && (
+                    <button
+                      type="button"
+                      className="pairing-more-link"
+                      aria-expanded={showAllReversePairings}
+                      onClick={() => setShowAllReversePairings((v) => !v)}
+                    >
+                      <span>
+                        {showAllReversePairings
+                          ? 'Minder tonen'
+                          : `Meer (+${reversePairings.length - 2})`}
+                      </span>
+                    </button>
+                  )}
                   {selectedAddons.map((addon) => (
                     <button
                       key={addon.id}
@@ -1420,17 +1476,21 @@ export function RecipeDetailPage() {
           )}
         </header>
 
-        {/* 2-traps aanpassingsstatus (vlakke redactionele strip zonder zware doos) */}
-        {(primaryInlineDiff?.hasUnpublishedBodyChanges ||
+        {/* 2-traps aanpassings- & eigen-recept statusstrip */}
+        {(isCustom ||
+          confirmDeleteCustom ||
+          primaryInlineDiff?.hasUnpublishedBodyChanges ||
           primaryInlineDiff?.isPublishedPendingBuild ||
           overrideStatusMessage) && (
           <section
             className={`recipe-draft-strip${
-              primaryInlineDiff?.isPublishedPendingBuild
+              isCustomPendingBuild || primaryInlineDiff?.isPublishedPendingBuild
                 ? ' recipe-draft-strip--published'
                 : ''
             }`}
-            aria-label="Status receptaanpassingen"
+            aria-label={
+              isCustom ? 'Status eigen recept' : 'Status receptaanpassingen'
+            }
           >
             {overrideStatusMessage && (
               <div
@@ -1443,7 +1503,7 @@ export function RecipeDetailPage() {
                   {canUndoRecipeOverride && (
                     <button
                       type="button"
-                      className="btn btn-secondary shopping-undo-btn"
+                      className="btn btn-outline btn-compact shopping-undo-btn"
                       onClick={() => {
                         undoLastRecipeOverrideAction();
                         setOverrideStatusMessage('Aanpassing ongedaan gemaakt.');
@@ -1465,7 +1525,169 @@ export function RecipeDetailPage() {
               </div>
             )}
 
-            {primaryInlineDiff?.isPublishedPendingBuild ? (
+            {isCustom && confirmDeleteCustom ? (
+              <div className="recipe-draft-confirm">
+                <p>
+                  Weet je zeker dat je <strong>{recipe.titel}</strong> wilt
+                  verwijderen? Het recept verdwijnt uit je receptenboek
+                  {syncConfig ? ' en uit je Gist-sync' : ''}.
+                </p>
+                <div className="recipe-draft-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => {
+                      deleteCustomRecipe(recipe.id);
+                      navigate('/', { replace: true });
+                    }}
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                    <span>Ja, verwijderen</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={() => setConfirmDeleteCustom(false)}
+                  >
+                    Annuleren
+                  </button>
+                </div>
+              </div>
+            ) : isCustom ? (
+              isCustomPendingBuild ? (
+                <div className="recipe-draft-main">
+                  <div className="recipe-draft-copy">
+                    <strong className="recipe-draft-title">
+                      <Check size={16} aria-hidden="true" />
+                      <span>Definitief opgeslagen in je receptenboek</span>
+                    </strong>
+                    <p className="recipe-draft-text">
+                      Dit recept staat al op GitHub. Zodra GitHub Pages (~1
+                      minuut) is bijgewerkt, wordt het automatisch een vast
+                      standaardrecept.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="recipe-draft-main">
+                    <div className="recipe-draft-copy">
+                      <strong className="recipe-draft-title">
+                        <Sparkles size={16} aria-hidden="true" />
+                        <span>
+                          Eigen recept — opgeslagen in je receptenboek
+                          {syncConfig ? ' (Gist)' : ' (lokaal)'}
+                        </span>
+                      </strong>
+                      <p className="recipe-draft-text">
+                        Pas aan via <em>Kookhulp</em> of{' '}
+                        <em>⋯ → Categorie &amp; wereldkeuken</em>. Bevalt hij?
+                        Sla hem definitief op in de GitHub-repo of kopieer de
+                        JSON.
+                      </p>
+                    </div>
+
+                    {!confirmPublish && (
+                      <div className="recipe-draft-actions">
+                        {canPublishToGitHub ? (
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-outline--active"
+                            onClick={() => {
+                              setConfirmPublish(true);
+                              setPublishError(null);
+                            }}
+                          >
+                            <GitCommitHorizontal size={16} aria-hidden="true" />
+                            <span>Definitief opslaan in receptenboek</span>
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-compact"
+                              onClick={() =>
+                                openPantryDrawer({ initialView: 'ai' })
+                              }
+                            >
+                              <GitCommitHorizontal size={15} aria-hidden="true" />
+                              <span>Definitief opslaan instellen</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-compact"
+                              onClick={() => void handleCopyRecipeJson()}
+                            >
+                              {copiedJsonJustNow ? (
+                                <Check size={15} aria-hidden="true" />
+                              ) : (
+                                <Copy size={15} aria-hidden="true" />
+                              )}
+                              <span>
+                                {copiedJsonJustNow
+                                  ? 'JSON gekopieerd!'
+                                  : 'Kopieer recept-JSON'}
+                              </span>
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-outline--danger btn-compact"
+                          onClick={() => setConfirmDeleteCustom(true)}
+                        >
+                          <Trash2 size={15} aria-hidden="true" />
+                          <span>Verwijder</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {confirmPublish && (
+                    <div className="recipe-draft-confirm">
+                      <p>
+                        Weet je het zeker? Dit voegt{' '}
+                        <code>data/recepten/{recipe.id}.json</code> en de
+                        overzichtsregel in <code>data/recepten/index.json</code>{' '}
+                        atomair toe aan GitHub.
+                      </p>
+                      <div className="recipe-draft-actions">
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          disabled={isPublishing}
+                          onClick={() => void handlePublishToGitHub()}
+                        >
+                          <GitCommitHorizontal size={16} aria-hidden="true" />
+                          <span>
+                            {isPublishing
+                              ? 'Definitief opslaan…'
+                              : 'Ja, definitief opslaan'}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-outline"
+                          disabled={isPublishing}
+                          onClick={() => setConfirmPublish(false)}
+                        >
+                          Annuleren
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {publishError && (
+                    <div
+                      className="status-banner status-banner--error"
+                      role="alert"
+                    >
+                      {publishError}
+                    </div>
+                  )}
+                </>
+              )
+            ) : primaryInlineDiff?.isPublishedPendingBuild ? (
               <div className="recipe-draft-main">
                 <div className="recipe-draft-copy">
                   <strong className="recipe-draft-title">
@@ -1508,7 +1730,7 @@ export function RecipeDetailPage() {
                       {canPublishToGitHub ? (
                         <button
                           type="button"
-                          className="btn btn-primary"
+                          className="btn btn-outline btn-outline--active"
                           onClick={() => {
                             setConfirmPublish(true);
                             setPublishError(null);
@@ -1521,7 +1743,7 @@ export function RecipeDetailPage() {
                         <>
                           <button
                             type="button"
-                            className="btn btn-primary"
+                            className="btn btn-outline btn-outline--active"
                             onClick={() => openPantryDrawer({ initialView: 'ai' })}
                           >
                             <GitCommitHorizontal size={16} aria-hidden="true" />
@@ -1529,7 +1751,7 @@ export function RecipeDetailPage() {
                           </button>
                           <button
                             type="button"
-                            className="btn btn-secondary"
+                            className="btn btn-outline btn-compact"
                             onClick={() => void handleCopyRecipeJson()}
                           >
                             {copiedJsonJustNow ? (
@@ -1548,7 +1770,7 @@ export function RecipeDetailPage() {
 
                       <button
                         type="button"
-                        className="text-link-btn"
+                        className="btn btn-outline btn-compact"
                         onClick={() => setConfirmResetOverride(true)}
                       >
                         <RotateCcw size={15} aria-hidden="true" />
@@ -1581,7 +1803,7 @@ export function RecipeDetailPage() {
                       </button>
                       <button
                         type="button"
-                        className="btn btn-secondary"
+                        className="btn btn-outline"
                         disabled={isPublishing}
                         onClick={() => setConfirmPublish(false)}
                       >
@@ -1607,7 +1829,7 @@ export function RecipeDetailPage() {
                       </button>
                       <button
                         type="button"
-                        className="btn btn-secondary"
+                        className="btn btn-outline"
                         onClick={() => setConfirmResetOverride(false)}
                       >
                         Annuleren
@@ -1675,67 +1897,70 @@ export function RecipeDetailPage() {
             aria-label="Boodschappen en keukengerei"
           >
             <section className="editorial-section">
-              <div className="editorial-section-head">
-                <div>
+              <div className="editorial-section-head editorial-section-head--stacked">
+                <div className="editorial-section-head-row">
                   <h2 className="editorial-section-title">Boodschappen</h2>
-                  <p className="editorial-section-sub recipe-pantry-sub">
-                    <span>
-                      {remainingToBuyCount === 0
-                        ? 'Alles in huis'
-                        : `${remainingToBuyCount} te halen`}
-                      {meal.totalPantryCount > 0
-                        ? ` · ${meal.totalPantryCount} op voorraad`
-                        : ''}
-                    </span>
-                    <span aria-hidden="true"> · </span>
-                    <button
-                      type="button"
-                      className="home-kitchen-toggle recipe-kitchen-toggle"
-                      aria-label={`Actieve keuken: ${activeKitchen.name} — tik om te wisselen naar ${otherKitchen.name}`}
-                      title={`Wissel naar keuken ${otherKitchen.name}`}
-                      onClick={() => setActiveKitchenId(otherKitchen.id)}
-                    >
-                      <strong>{activeKitchen.name}</strong>
-                      <ArrowLeftRight size={13} aria-hidden="true" />
-                    </button>
-                  </p>
+
+                  <div className="editorial-section-actions">
+                    {meal.totalPantryCount > 0 && (
+                      <button
+                        type="button"
+                        className={`btn btn-outline btn-compact${
+                          state.hidePantry ? ' btn-outline--active' : ''
+                        }`}
+                        aria-pressed={state.hidePantry}
+                        onClick={() =>
+                          setState((prev) => ({
+                            ...prev,
+                            hidePantry: !prev.hidePantry,
+                          }))
+                        }
+                      >
+                        {state.hidePantry ? (
+                          <Eye size={15} aria-hidden="true" />
+                        ) : (
+                          <EyeOff size={15} aria-hidden="true" />
+                        )}
+                        <span>
+                          {state.hidePantry ? 'Toon voorraad' : 'Verberg voorraad'}
+                        </span>
+                      </button>
+                    )}
+
+                    {checkedVisibleCount > 0 && (
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-compact"
+                        onClick={resetGroceries}
+                      >
+                        <RotateCcw size={14} aria-hidden="true" />
+                        <span>Reset</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
-                <div className="editorial-section-actions">
-                  {meal.totalPantryCount > 0 && (
-                    <button
-                      type="button"
-                      className="text-link-btn"
-                      aria-pressed={state.hidePantry}
-                      onClick={() =>
-                        setState((prev) => ({
-                          ...prev,
-                          hidePantry: !prev.hidePantry,
-                        }))
-                      }
-                    >
-                      {state.hidePantry ? (
-                        <Eye size={15} aria-hidden="true" />
-                      ) : (
-                        <EyeOff size={15} aria-hidden="true" />
-                      )}
-                      <span>
-                        {state.hidePantry ? 'Toon voorraad' : 'Verberg voorraad'}
-                      </span>
-                    </button>
-                  )}
-
-                  {checkedVisibleCount > 0 && (
-                    <button
-                      type="button"
-                      className="text-link-btn"
-                      onClick={resetGroceries}
-                    >
-                      <RotateCcw size={14} aria-hidden="true" />
-                      <span>Reset</span>
-                    </button>
-                  )}
-                </div>
+                <p className="editorial-section-sub recipe-pantry-sub">
+                  <span>
+                    {remainingToBuyCount === 0
+                      ? 'Alles in huis'
+                      : `${remainingToBuyCount} te halen`}
+                    {meal.totalPantryCount > 0
+                      ? ` · ${meal.totalPantryCount} op voorraad`
+                      : ''}
+                  </span>
+                  <span aria-hidden="true"> · </span>
+                  <button
+                    type="button"
+                    className="home-kitchen-toggle recipe-kitchen-toggle"
+                    aria-label={`Actieve keuken: ${activeKitchen.name} — tik om te wisselen naar ${otherKitchen.name}`}
+                    title={`Wissel naar keuken ${otherKitchen.name}`}
+                    onClick={() => setActiveKitchenId(otherKitchen.id)}
+                  >
+                    <strong>{activeKitchen.name}</strong>
+                    <ArrowLeftRight size={13} aria-hidden="true" />
+                  </button>
+                </p>
               </div>
 
               {recipeFinishPlan.totalCheckedCount > 0 && (
@@ -2206,7 +2431,7 @@ export function RecipeDetailPage() {
                     {!showNoteForm && (
                       <button
                         type="button"
-                        className="text-link-btn"
+                        className="btn btn-outline btn-compact"
                         onClick={() => setShowNoteForm(true)}
                       >
                         <Plus size={14} aria-hidden="true" />
@@ -2262,7 +2487,7 @@ export function RecipeDetailPage() {
                         </button>
                         <button
                           type="button"
-                          className="text-link-btn"
+                          className="btn btn-outline btn-compact"
                           onClick={() => {
                             setShowNoteForm(false);
                             setNoteDraft('');
@@ -2299,7 +2524,7 @@ export function RecipeDetailPage() {
                   <button
                     ref={postCookRefineRef}
                     type="button"
-                    className="text-link-btn"
+                    className="btn btn-outline btn-compact"
                     aria-haspopup="dialog"
                     onClick={() => {
                       activeAssistantTriggerRef.current = postCookRefineRef;
@@ -2316,7 +2541,7 @@ export function RecipeDetailPage() {
                   {!showNoteForm && primaryNotes.length === 0 && (
                     <button
                       type="button"
-                      className="text-link-btn"
+                      className="btn btn-outline btn-compact"
                       onClick={() => setShowNoteForm(true)}
                     >
                       <Plus size={14} aria-hidden="true" />
@@ -2327,7 +2552,7 @@ export function RecipeDetailPage() {
                   {totalProgressChecks > 0 && (
                     <button
                       type="button"
-                      className="text-link-btn"
+                      className="btn btn-outline btn-compact"
                       onClick={resetAllChecks}
                     >
                       <RotateCcw size={14} aria-hidden="true" />

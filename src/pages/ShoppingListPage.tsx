@@ -392,7 +392,7 @@ export function ShoppingListPage() {
           <button
             ref={pickerTriggerRef}
             type="button"
-            className="text-link-btn shopping-add-dish-btn"
+            className="btn btn-outline btn-compact shopping-add-dish-btn"
             aria-haspopup="dialog"
             onClick={() => setIsPickerOpen(true)}
           >
@@ -652,7 +652,7 @@ export function ShoppingListPage() {
                         {item.isForcedToBuy && (
                           <button
                             type="button"
-                            className="text-link-btn shopping-inline-action"
+                            className="btn btn-outline btn-compact shopping-inline-action"
                             onClick={() =>
                               handleMoveBackToPantry(item.key, item.displayName)
                             }
@@ -726,7 +726,7 @@ export function ShoppingListPage() {
                         </div>
                         <button
                           type="button"
-                          className="text-link-btn shopping-force-buy-link"
+                          className="btn btn-outline btn-compact shopping-force-buy-link"
                           onClick={() =>
                             handleForceBuyFromPantry(item.key, item.displayName)
                           }
@@ -849,7 +849,7 @@ export function ShoppingListPage() {
 
                           <button
                             type="button"
-                            className="text-link-btn shopping-cooked-link"
+                            className="btn btn-outline btn-compact shopping-cooked-link"
                             aria-haspopup="dialog"
                             aria-label={`Gekookt — werk voorraad bij voor ${resolved.baseRecipe.titel}`}
                             onClick={(event) => {

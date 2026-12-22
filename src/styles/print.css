@@ -300,13 +300,16 @@
 @media print {
   html,
   html[data-theme='dark'],
-  body {
+  body,
+  #root {
     color-scheme: light !important;
     background: #ffffff !important;
     color: #161311 !important;
     margin: 0 !important;
     padding: 0 !important;
     width: auto !important;
+    height: auto !important;
+    position: static !important;
     overflow: visible !important;
     scrollbar-gutter: auto !important;
   }
@@ -314,6 +317,7 @@
   .screen-only,
   .site-header,
   .site-footer,
+  .bottom-nav,
   .modal-backdrop,
   .skip-link {
     display: none !important;
@@ -321,11 +325,16 @@
 
   .app-shell,
   .main-content {
+    position: static !important;
+    inset: auto !important;
     display: block !important;
     max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
     padding: 0 !important;
     margin: 0 !important;
     min-height: 0 !important;
+    overflow: visible !important;
   }
 
   .print-only-sheet {

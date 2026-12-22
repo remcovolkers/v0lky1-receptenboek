@@ -2,13 +2,18 @@ import { describe, expect, it, vi } from 'vitest';
 import { getAllRecipes, getRecipeById } from '../data/recipes';
 import {
   askCookingAssistant,
+  askRecipeCoach,
+  buildGeminiCoachRequest,
   buildGeminiCookingRequest,
   DEFAULT_AI_MODEL,
   FALLBACK_AI_MODEL,
+  parseGeminiCoachReply,
   parseGeminiCookingReply,
   sanitizeModelName,
+  sliceMessagesForGemini,
   testGeminiConnection,
 } from './aiAssistant';
+import { validateFullRecipe } from './recipeValidation';
 import { composeMeal } from './compose';
 import { buildCookingContext } from './cookingContext';
 import {
@@ -201,5 +206,165 @@ describe('aiAssistant — Gemini Interactions API client', () => {
       (capturedBodies[0] as { generation_config?: { max_output_tokens?: number } })
         .generation_config?.max_output_tokens
     ).toBe(256);
+  });
+
+  it('houdt het sliding window beperkt tot de laatste N berichten en start altijd op een user-bericht', () => {
+    const longHistory = Array.from({ length: 30 }, (_, idx) => ({
+      role: (idx % 2 === 0 ? 'user' : 'model') as 'user' | 'model',
+      text: `Bericht ${idx + 1}`,
+    }));
+
+    const slicedEven = sliceMessagesForGemini(longHistory, 20);
+    expect(slicedEven).toHaveLength(20);
+    expect(slicedEven[0].role).toBe('user');
+    expect(slicedEven[0].text).toBe('Bericht 11');
+
+    // Oneven window zou op een model-bericht uitkomen -> schuift automatisch 1 op naar eerstvolgende user
+    const slicedOdd = sliceMessagesForGemini(longHistory, 19);
+    expect(slicedOdd[0].role).toBe('user');
+    expect(slicedOdd).toHaveLength(18);
+  });
+
+  it('ondersteunt Kookcoach Modus 1 (sparren) en Modus 2 (volledig recept-JSON met validatie)', async () => {
+    const coachContext = {
+      kitchenName: 'Remco',
+      inPantryLabels: ['Olijfolie', 'Uien', 'Knoflook', 'Zout', 'Zwarte peper'],
+      existingRecipeTitles: ['Klassieke smeuïge Hutspot'],
+      preferredCategory: 'Vis & Zeevruchten' as const,
+      preferredCuisine: null,
+      seedSearchQuery: null,
+    };
+
+    const req = buildGeminiCoachRequest({
+      model: DEFAULT_AI_MODEL,
+      context: coachContext,
+      messages: [{ role: 'user', text: 'Geef 3 snelle vis-ideeën' }],
+    });
+    expect(req.store).toBe(false);
+    expect(req.generation_config.max_output_tokens).toBe(4096);
+    expect(req.system_instruction).toContain('MODUS 1');
+    expect(req.system_instruction).toContain('Vis & Zeevruchten');
+
+    const parsedCoach = parseGeminiCoachReply({
+      steps: [
+        {
+          type: 'model_output',
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                reply: 'Hier is het volledige recept voor Gebakken Zalm met Citroen!',
+                quickReplies: ['Maak hem pittiger'],
+                newRecipe: {
+                  id: 'gebakken-zalm-met-citroen',
+                  titel: 'Gebakken Zalm met Citroen',
+                  categorie: 'Vis & Zeevruchten',
+                  keukens: ['Hollands'],
+                  effort: 'Laag',
+                  rol: 'hoofdgerecht',
+                  basisPersonen: 4,
+                  bereidingstijd: 'ca. 20 minuten',
+                  extraKostenSchatting: 10.5,
+                  boodschappen: [
+                    {
+                      afdeling: 'Vis & Vega',
+                      items: [
+                        {
+                          amount: 4,
+                          unit: 'stuks',
+                          name: 'zalmfilet',
+                          note: null,
+                          scalable: true,
+                          inVoorraad: false,
+                        },
+                      ],
+                    },
+                    {
+                      afdeling: 'Vers (Groente & Fruit)',
+                      items: [
+                        {
+                          amount: 1,
+                          unit: null,
+                          name: 'citroen',
+                          note: 'in partjes',
+                          scalable: true,
+                          inVoorraad: false,
+                        },
+                      ],
+                    },
+                    {
+                      afdeling: 'Kruidenierswaren',
+                      items: [
+                        {
+                          amount: null,
+                          unit: null,
+                          name: 'Zwarte peper',
+                          note: 'naar smaak',
+                          scalable: false,
+                          inVoorraad: true,
+                        },
+                      ],
+                    },
+                  ],
+                  keukengerei: ['Koekenpan', 'Spatel'],
+                  miseEnPlace: ['Dep de zalmfilets droog en snijd de citroen in partjes.'],
+                  bereidingswijze: [
+                    {
+                      stap: 1,
+                      titel: 'Zalm bakken',
+                      tekst: 'Bak de zalm op de huidkant krokant en serveer met de citroen.',
+                    },
+                  ],
+                },
+              }),
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(parsedCoach?.newRecipe).not.toBeNull();
+    expect(validateFullRecipe(parsedCoach!.newRecipe!).valid).toBe(true);
+
+    // Fallback bij 503 ook in askRecipeCoach
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response('busy', { status: 503 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            steps: [
+              {
+                type: 'model_output',
+                content: [
+                  {
+                    type: 'text',
+                    text: JSON.stringify({
+                      reply: '1. Krokante zalm 2. Kabeljauw uit de oven 3. Garnalenwok',
+                      quickReplies: ['Schrijf voorstel 1 uit'],
+                      newRecipe: null,
+                    }),
+                  },
+                ],
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      );
+
+    const coachRes = await askRecipeCoach({
+      config: { version: 1, geminiApiKey: 'AIza-coach-test', model: DEFAULT_AI_MODEL },
+      context: coachContext,
+      messages: [{ role: 'user', text: '3 ideeën graag' }],
+      fetchImpl: fetchMock,
+    });
+
+    expect(coachRes.ok).toBe(true);
+    if (coachRes.ok) {
+      expect(coachRes.model).toBe(FALLBACK_AI_MODEL);
+      expect(coachRes.newRecipe).toBeNull();
+      expect(coachRes.reply).toContain('Krokante zalm');
+    }
   });
 });

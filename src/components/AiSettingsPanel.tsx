@@ -380,7 +380,7 @@ export function AiSettingsPanel() {
               />
               <button
                 type="button"
-                className="btn btn-ghost btn-icon sync-secret-toggle"
+                className="icon-action-btn sync-secret-toggle"
                 onClick={() => setShowApiKey((v) => !v)}
                 aria-label={
                   showApiKey ? 'Verberg Gemini sleutel' : 'Toon Gemini sleutel'
@@ -433,7 +433,7 @@ export function AiSettingsPanel() {
             {isAiConfigured && !confirmClearGemini && (
               <button
                 type="button"
-                className="btn btn-ghost sync-danger-btn"
+                className="btn btn-outline btn-outline--danger"
                 onClick={() => setConfirmClearGemini(true)}
                 disabled={isTesting}
               >
@@ -621,7 +621,7 @@ export function AiSettingsPanel() {
               />
               <button
                 type="button"
-                className="btn btn-ghost btn-icon sync-secret-toggle"
+                className="icon-action-btn sync-secret-toggle"
                 onClick={() => setShowRepoToken((v) => !v)}
                 aria-label={
                   showRepoToken
@@ -646,7 +646,7 @@ export function AiSettingsPanel() {
             {canPublishToGitHub && !confirmClearRepo && (
               <button
                 type="button"
-                className="btn btn-ghost sync-danger-btn"
+                className="btn btn-outline btn-outline--danger"
                 onClick={() => setConfirmClearRepo(true)}
               >
                 <Trash2 size={16} aria-hidden="true" />

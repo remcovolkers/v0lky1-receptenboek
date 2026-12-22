@@ -10,6 +10,7 @@ import {
 import { BottomNav } from './components/BottomNav';
 import { Header } from './components/Header';
 import { PantryDrawer } from './components/PantryDrawer';
+import { RecipeCoachDrawer } from './components/RecipeCoachDrawer';
 import { SyncPairingModal } from './components/SyncPairingModal';
 import { PantryProvider, usePantry } from './context/PantryContext';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
@@ -23,6 +24,10 @@ import { getRouterBasename } from './utils/basePath';
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
+    const main = document.getElementById('main-content');
+    if (main && typeof main.scrollTo === 'function') {
+      main.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    }
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
   }, [pathname]);
   return null;
@@ -93,6 +98,8 @@ function AppShell() {
         onClose={closePantryDrawer}
         returnFocusRef={drawerReturnFocusRef ?? settingsTriggerRef}
       />
+
+      <RecipeCoachDrawer />
 
       <SyncPairingModal />
     </div>

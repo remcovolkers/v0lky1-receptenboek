@@ -52,12 +52,18 @@ export function getRecipeRole(recipe: Recipe): RecipeRole {
   return recipe.rol ?? 'hoofdgerecht';
 }
 
-export function getRecommendedAddons(recipe: Recipe): Recipe[] {
+export function getRecommendedAddons(
+  recipe: Recipe,
+  recipePool?: readonly Recipe[]
+): Recipe[] {
   const ids = recipe.aanbevolenErbij?.receptIds ?? [];
   const results: Recipe[] = [];
+  const poolMap = recipePool
+    ? new Map(recipePool.map((r) => [r.id, r]))
+    : recipeMap;
   for (const id of ids) {
     if (id === recipe.id) continue;
-    const found = recipeMap.get(id);
+    const found = poolMap.get(id);
     if (found) results.push(found);
   }
   return results;
@@ -66,8 +72,12 @@ export function getRecommendedAddons(recipe: Recipe): Recipe[] {
 /**
  * Leidt automatisch omgekeerde koppelingen af ("Lekker bij...") zonder dubbele JSON-administratie.
  */
-export function getReversePairingsFor(recipeId: string): Recipe[] {
-  return orderedRecipes.filter(
+export function getReversePairingsFor(
+  recipeId: string,
+  recipePool?: readonly Recipe[]
+): Recipe[] {
+  const source = recipePool ?? orderedRecipes;
+  return source.filter(
     (candidate) =>
       candidate.id !== recipeId &&
       (candidate.aanbevolenErbij?.receptIds.includes(recipeId) ?? false)

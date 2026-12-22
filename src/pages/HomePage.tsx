@@ -10,6 +10,7 @@ import {
   RotateCcw,
   Search,
   SlidersHorizontal,
+  Sparkles,
   X,
 } from 'lucide-react';
 import {
@@ -52,10 +53,13 @@ import {
 
 type HomeBrowseTab = 'gerechten' | 'keukens';
 
-function getRecipeLinkedNames(recipe: Recipe): string[] {
+function getRecipeLinkedNames(
+  recipe: Recipe,
+  recipePool: readonly Recipe[]
+): string[] {
   return [
-    ...getRecommendedAddons(recipe).map((r) => r.titel),
-    ...getReversePairingsFor(recipe.id).map((r) => r.titel),
+    ...getRecommendedAddons(recipe, recipePool).map((r) => r.titel),
+    ...getReversePairingsFor(recipe.id, recipePool).map((r) => r.titel),
   ];
 }
 
@@ -89,7 +93,12 @@ function parseEffort(raw: string | null): EffortLevel | 'Alle' {
 }
 
 function parseRoleFilter(raw: string | null): HomeRoleFilter {
-  if (raw === 'hoofdgerecht' || raw === 'erbij' || raw === 'vastgezet') {
+  if (
+    raw === 'hoofdgerecht' ||
+    raw === 'erbij' ||
+    raw === 'vastgezet' ||
+    raw === 'eigen'
+  ) {
     return raw;
   }
   return 'Alle';
@@ -109,7 +118,10 @@ function compactTimeLabel(timeDisplay: string): string {
 export function HomePage() {
   const {
     effectiveRecipes: allRecipes,
+    customRecipeCount,
+    isCustomRecipe,
     hasRecipeDraftChanges,
+    openRecipeCoach,
     kitchens,
     activeKitchen,
     setActiveKitchenId,
@@ -133,6 +145,7 @@ export function HomePage() {
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const filterTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const coachTriggerRef = useRef<HTMLButtonElement | null>(null);
   const gerechtenTabRef = useRef<HTMLButtonElement | null>(null);
   const keukensTabRef = useRef<HTMLButtonElement | null>(null);
 
@@ -233,7 +246,7 @@ export function HomePage() {
         matchRecipeSearchWithVariant(
           recipe,
           searchQuery,
-          getRecipeLinkedNames(recipe)
+          getRecipeLinkedNames(recipe, allRecipes)
         )
       );
     }
@@ -271,8 +284,8 @@ export function HomePage() {
       if (getRecipeRole(recipe) === 'hoofdgerecht') hoofd++;
       else erbij++;
     }
-    return { hoofd, erbij, pinned: pinnedIds.length };
-  }, [allRecipes, pinnedIds.length]);
+    return { hoofd, erbij, pinned: pinnedIds.length, custom: customRecipeCount };
+  }, [allRecipes, pinnedIds.length, customRecipeCount]);
 
   const pinnedOrderMap = useMemo(
     () => new Map<string, number>(pinnedIds.map((id, idx) => [id, idx])),
@@ -283,6 +296,9 @@ export function HomePage() {
     const filtered = allRecipes.filter((recipe) => {
       const role = getRecipeRole(recipe);
       if (selectedRole === 'vastgezet' && !pinnedIdSet.has(recipe.id)) {
+        return false;
+      }
+      if (selectedRole === 'eigen' && !isCustomRecipe(recipe.id)) {
         return false;
       }
       if (selectedRole === 'hoofdgerecht' && role !== 'hoofdgerecht') {
@@ -343,6 +359,7 @@ export function HomePage() {
     searchVariantMatchMap,
     pinnedIdSet,
     pinnedOrderMap,
+    isCustomRecipe,
   ]);
 
   const activeFilterCount =
@@ -382,6 +399,7 @@ export function HomePage() {
   if (selectedRole === 'hoofdgerecht') extraFilterParts.push('Maaltijden');
   if (selectedRole === 'erbij') extraFilterParts.push('Erbij');
   if (selectedRole === 'vastgezet') extraFilterParts.push('Vastgezet');
+  if (selectedRole === 'eigen') extraFilterParts.push('Eigen recepten');
   if (selectedEffort !== 'Alle') extraFilterParts.push(`Effort: ${selectedEffort}`);
 
   // Splits vastgezette recepten netjes als eigen stille topsectie (zoals Stitch Screen 1)
@@ -474,8 +492,8 @@ export function HomePage() {
     const matchedVariant =
       searchVariantMatchMap.get(recipe.id)?.matchedVariant ?? null;
     const role = getRecipeRole(recipe);
-    const recommendedAddons = getRecommendedAddons(recipe);
-    const reversePairings = getReversePairingsFor(recipe.id);
+    const recommendedAddons = getRecommendedAddons(recipe, allRecipes);
+    const reversePairings = getReversePairingsFor(recipe.id, allRecipes);
 
     let pairingText: string | null = null;
     if (recommendedAddons.length > 0) {
@@ -505,6 +523,7 @@ export function HomePage() {
     const isPinned = pinnedIdSet.has(recipe.id);
     const isOnShoppingList = isRecipeOnShoppingList(recipe.id);
     const hasDraftChanges = hasRecipeDraftChanges(recipe.id);
+    const isCustom = isCustomRecipe(recipe.id);
 
     const effortLabel =
       metrics.maxEffort && metrics.maxEffort !== metrics.minEffort
@@ -563,7 +582,10 @@ export function HomePage() {
               )}
               {' · '}
               <span className="meta-nowrap">{effortLabel}</span>
-              {hasDraftChanges && (
+              {isCustom && (
+                <span className="editorial-recipe-custom"> · Eigen</span>
+              )}
+              {hasDraftChanges && !isCustom && (
                 <span className="editorial-recipe-modified"> · Aangepast</span>
               )}
             </span>
@@ -654,57 +676,92 @@ export function HomePage() {
         className="home-search-zone"
         aria-label="Recepten zoeken en filteren"
       >
-        <div className="home-search-bar">
-          <div className="editorial-search-wrap home-search-input-wrap">
-            <Search size={17} className="search-icon" aria-hidden="true" />
-            <label htmlFor="recipe-search" className="sr-only">
-              Zoek op gerecht, ingrediënt, categorie of wereldkeuken
-            </label>
-            <input
-              ref={searchInputRef}
-              id="recipe-search"
-              type="search"
-              className={`editorial-search-input${
-                searchQuery.length === 0 ? ' editorial-search-input--compact-end' : ''
+        <div className="home-search-row">
+          <div className="home-search-bar">
+            <div className="editorial-search-wrap home-search-input-wrap">
+              <Search size={17} className="search-icon" aria-hidden="true" />
+              <label htmlFor="recipe-search" className="sr-only">
+                Zoek op gerecht, ingrediënt, categorie of wereldkeuken
+              </label>
+              <input
+                ref={searchInputRef}
+                id="recipe-search"
+                type="search"
+                className={`editorial-search-input${
+                  searchQuery.length === 0 ? ' editorial-search-input--compact-end' : ''
+                }`}
+                placeholder="Zoek in recepten…"
+                value={searchQuery}
+                onChange={(event) => updateParam('q', event.target.value)}
+              />
+              {searchQuery.length > 0 && (
+                <button
+                  type="button"
+                  className="search-clear-btn"
+                  onClick={() => {
+                    updateParam('q', '');
+                    searchInputRef.current?.focus();
+                  }}
+                  aria-label="Zoektekst wissen"
+                >
+                  <X size={17} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            <button
+              ref={filterTriggerRef}
+              type="button"
+              className={`home-filter-trigger${
+                activeFilterCount > 0 ? ' home-filter-trigger--active' : ''
               }`}
-              placeholder="Zoek in recepten…"
-              value={searchQuery}
-              onChange={(event) => updateParam('q', event.target.value)}
-            />
-            {searchQuery.length > 0 && (
-              <button
-                type="button"
-                className="search-clear-btn"
-                onClick={() => {
-                  updateParam('q', '');
-                  searchInputRef.current?.focus();
-                }}
-                aria-label="Zoektekst wissen"
-              >
-                <X size={17} aria-hidden="true" />
-              </button>
-            )}
+              aria-haspopup="dialog"
+              aria-label={
+                activeFilterCount > 0
+                  ? `Filter (${activeFilterCount} actief)`
+                  : 'Filter recepten'
+              }
+              onClick={() => setIsFilterOpen(true)}
+            >
+              <SlidersHorizontal size={16} strokeWidth={1.8} aria-hidden="true" />
+              <span>
+                Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+              </span>
+            </button>
           </div>
 
-          <button
-            ref={filterTriggerRef}
-            type="button"
-            className={`home-filter-trigger${
-              activeFilterCount > 0 ? ' home-filter-trigger--active' : ''
-            }`}
-            aria-haspopup="dialog"
-            aria-label={
-              activeFilterCount > 0
-                ? `Filter (${activeFilterCount} actief)`
-                : 'Filter recepten'
-            }
-            onClick={() => setIsFilterOpen(true)}
-          >
-            <SlidersHorizontal size={16} strokeWidth={1.8} aria-hidden="true" />
-            <span>
-              Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
-            </span>
-          </button>
+          {!isPureEmptyCategoryOrCuisine &&
+            !(filteredRecipes.length === 0 && searchQuery.trim().length > 0) && (
+              <button
+                ref={coachTriggerRef}
+                type="button"
+                className="btn btn-outline home-coach-btn"
+                aria-haspopup="dialog"
+                onClick={() =>
+                  openRecipeCoach({
+                    preferredCategory:
+                      selectedCategory !== 'Alle' ? selectedCategory : null,
+                    preferredCuisine:
+                      selectedCuisine !== 'Alle' ? selectedCuisine : null,
+                    seedSearchQuery: searchQuery.trim() || null,
+                    returnFocusRef: coachTriggerRef,
+                  })
+                }
+              >
+                <span className="home-coach-btn-main">
+                  <Sparkles
+                    size={15}
+                    className="home-coach-btn-icon"
+                    aria-hidden="true"
+                  />
+                  <span>Kookcoach</span>
+                </span>
+                <span className="home-coach-btn-hint">
+                  <span>Nieuw gerecht</span>
+                  <ArrowRight size={13} aria-hidden="true" />
+                </span>
+              </button>
+            )}
         </div>
 
         <div className="home-status-strip">
@@ -831,13 +888,31 @@ export function HomePage() {
               })()}
               <h3>Nog geen recepten onder {activeBrowseTitle}</h3>
               <p>
-                Deze plank is nog leeg — een mooi startpunt om samen met je
-                kook-coach nieuwe gerechten aan je receptenboek toe te voegen.
+                Deze plank is nog leeg — bedenk samen met je Kookcoach direct
+                een gerecht vanaf de basis en voeg het met 1 tik toe aan je
+                receptenboek.
               </p>
               <div className="category-empty-actions">
                 <button
                   type="button"
                   className="btn btn-primary"
+                  onClick={() =>
+                    openRecipeCoach({
+                      preferredCategory: isCuisinePrimaryBrowse
+                        ? null
+                        : (selectedCategory as RecipeCategory),
+                      preferredCuisine: isCuisinePrimaryBrowse
+                        ? (selectedCuisine as RecipeCuisine)
+                        : null,
+                    })
+                  }
+                >
+                  <Sparkles size={16} aria-hidden="true" />
+                  <span>Bedenk een {activeBrowseTitle}-recept</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline"
                   onClick={() => updateParam('weergave', 'alle', { push: true })}
                 >
                   <span>Bekijk alle {allRecipes.length} recepten</span>
@@ -849,19 +924,38 @@ export function HomePage() {
             <section className="empty-state editorial-empty" aria-live="polite">
               <h2>Geen recepten gevonden</h2>
               <p>
-                Pas je zoekterm aan of wis de actieve filters om alle recepten
-                weer te zien.
+                {searchQuery.trim().length > 0
+                  ? `Nog geen recept voor “${searchQuery.trim()}” in je boek — laat de Kookcoach er direct een bedenken of pas je filters aan.`
+                  : 'Pas je zoekterm aan of wis de actieve filters om alle recepten weer te zien.'}
               </p>
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={resetFilters}
-                >
-                  <RotateCcw size={16} aria-hidden="true" />
-                  <span>Alle filters wissen</span>
-                </button>
-              )}
+              <div className="category-empty-actions">
+                {searchQuery.trim().length > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() =>
+                      openRecipeCoach({
+                        seedSearchQuery: searchQuery.trim(),
+                      })
+                    }
+                  >
+                    <Sparkles size={16} aria-hidden="true" />
+                    <span>Bedenk een recept voor &ldquo;{searchQuery.trim()}&rdquo;</span>
+                  </button>
+                )}
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    className={`btn ${
+                      searchQuery.trim().length > 0 ? 'btn-outline' : 'btn-primary'
+                    }`}
+                    onClick={resetFilters}
+                  >
+                    <RotateCcw size={16} aria-hidden="true" />
+                    <span>Alle filters wissen</span>
+                  </button>
+                )}
+              </div>
             </section>
           )
         ) : (
@@ -1022,6 +1116,8 @@ export function HomePage() {
                   <h2 className="aisle-heading">
                     {selectedRole === 'vastgezet'
                       ? 'Vastgezet'
+                      : selectedRole === 'eigen'
+                      ? 'Eigen recepten'
                       : hasActiveFilters
                       ? 'Gevonden recepten'
                       : 'Alle recepten'}

@@ -1,4 +1,4 @@
-import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertCircle,
@@ -17,6 +17,7 @@ import { Recipe } from '../types/recipe';
 import {
   askCookingAssistant,
   AssistantChatMessage,
+  CHAT_SESSION_MAX_AGE_MS,
   MAX_CHAT_TURNS,
   MAX_USER_MESSAGE_LEN,
 } from '../utils/aiAssistant';
@@ -56,12 +57,37 @@ interface CookingAssistantDrawerProps {
 
 const SESSION_KEY_PREFIX = 'receptenboek:v1:assistant-chat:';
 
+interface PersistedChatSession {
+  updatedAt: number;
+  turns: ChatTurn[];
+}
+
 function loadSessionTurns(recipeId: string): ChatTurn[] {
   try {
-    const raw = window.sessionStorage.getItem(`${SESSION_KEY_PREFIX}${recipeId}`);
+    const key = `${SESSION_KEY_PREFIX}${recipeId}`;
+    const raw = window.sessionStorage.getItem(key);
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as ChatTurn[]).slice(-MAX_CHAT_TURNS) : [];
+    const parsed = JSON.parse(raw) as unknown;
+    // Achterwaartse compatibiliteit met eerdere platte arrays
+    if (Array.isArray(parsed)) {
+      return (parsed as ChatTurn[]).slice(-MAX_CHAT_TURNS);
+    }
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      Array.isArray((parsed as PersistedChatSession).turns)
+    ) {
+      const session = parsed as PersistedChatSession;
+      if (
+        typeof session.updatedAt === 'number' &&
+        Date.now() - session.updatedAt > CHAT_SESSION_MAX_AGE_MS
+      ) {
+        window.sessionStorage.removeItem(key);
+        return [];
+      }
+      return session.turns.slice(-MAX_CHAT_TURNS);
+    }
+    return [];
   } catch {
     return [];
   }
@@ -69,13 +95,15 @@ function loadSessionTurns(recipeId: string): ChatTurn[] {
 
 function saveSessionTurns(recipeId: string, turns: ChatTurn[]): void {
   try {
+    const key = `${SESSION_KEY_PREFIX}${recipeId}`;
     if (turns.length === 0) {
-      window.sessionStorage.removeItem(`${SESSION_KEY_PREFIX}${recipeId}`);
+      window.sessionStorage.removeItem(key);
     } else {
-      window.sessionStorage.setItem(
-        `${SESSION_KEY_PREFIX}${recipeId}`,
-        JSON.stringify(turns.slice(-MAX_CHAT_TURNS))
-      );
+      const payload: PersistedChatSession = {
+        updatedAt: Date.now(),
+        turns: turns.slice(-MAX_CHAT_TURNS),
+      };
+      window.sessionStorage.setItem(key, JSON.stringify(payload));
     }
   } catch {
     // Negeer sessionStorage-fouten
@@ -180,12 +208,6 @@ export function CookingAssistantDrawer({
     returnFocusRef,
   });
 
-  const userTurnCount = useMemo(
-    () => turns.filter((t) => t.role === 'user').length,
-    [turns]
-  );
-  const atTurnLimit = userTurnCount >= MAX_CHAT_TURNS / 2;
-
   const evaluateProposal = (proposal: RecipeProposal): {
     targetTitle: string;
     targetVariantLabel: string | null;
@@ -223,15 +245,41 @@ export function CookingAssistantDrawer({
     setErrorState(null);
     setQuickReplies([]);
 
-    const apiMessages: AssistantChatMessage[] = nextTurns.map((t) => ({
-      role: t.role,
-      text:
-        t.role === 'model' && t.proposal
-          ? `${t.text}\n\n[Eerder receptvoorstel JSON: ${JSON.stringify(
-              t.proposal
-            )}]`
-          : t.text,
-    }));
+    let lastPendingProposalIdx = -1;
+    for (let i = nextTurns.length - 1; i >= 0; i--) {
+      if (
+        nextTurns[i].role === 'model' &&
+        nextTurns[i].proposal &&
+        nextTurns[i].proposalStatus === 'pending'
+      ) {
+        lastPendingProposalIdx = i;
+        break;
+      }
+    }
+
+    const apiMessages: AssistantChatMessage[] = nextTurns.map((t, idx) => {
+      if (t.role !== 'model' || !t.proposal) {
+        return { role: t.role, text: t.text };
+      }
+      if (idx === lastPendingProposalIdx) {
+        return {
+          role: t.role,
+          text: `${t.text}\n\n[Laatste openstaande receptvoorstel JSON: ${JSON.stringify(
+            t.proposal
+          )}]`,
+        };
+      }
+      const statusText =
+        t.proposalStatus === 'applied'
+          ? 'toegepast'
+          : t.proposalStatus === 'dismissed'
+          ? 'genegeerd'
+          : 'bekeken';
+      return {
+        role: t.role,
+        text: `${t.text}\n\n[Eerder voorstel (${statusText}): ${t.proposal.summary}]`,
+      };
+    });
 
     const result = await askCookingAssistant({
       config: aiConfig,
@@ -263,20 +311,20 @@ export function CookingAssistantDrawer({
       proposal: result.recipeProposal,
       proposalStatus: result.recipeProposal ? 'pending' : undefined,
     };
-    setTurns((prev) => [...prev, modelTurn]);
+    setTurns((prev) => [...prev, modelTurn].slice(-MAX_CHAT_TURNS));
     setQuickReplies(result.quickReplies);
   };
 
   const handleSendText = async (rawText: string) => {
     const clean = rawText.trim().slice(0, MAX_USER_MESSAGE_LEN);
-    if (!clean || isLoading || !isAiConfigured || atTurnLimit) return;
+    if (!clean || isLoading || !isAiConfigured) return;
 
     const userTurn: ChatTurn = {
       id: `u-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
       role: 'user',
       text: clean,
     };
-    const nextTurns = [...turns, userTurn];
+    const nextTurns = [...turns, userTurn].slice(-MAX_CHAT_TURNS);
     setTurns(nextTurns);
     setInputValue('');
     await sendMessagesToGemini(nextTurns);
@@ -376,7 +424,7 @@ export function CookingAssistantDrawer({
             {turns.length > 0 && (
               <button
                 type="button"
-                className="btn btn-ghost btn-icon"
+                className="icon-action-btn"
                 onClick={handleResetChat}
                 aria-label="Start nieuw gesprek"
                 title="Nieuw gesprek"
@@ -386,7 +434,7 @@ export function CookingAssistantDrawer({
             )}
             <button
               type="button"
-              className="btn btn-ghost btn-icon"
+              className="icon-action-btn"
               onClick={() => {
                 onClose();
                 onOpenAiSettings();
@@ -399,7 +447,7 @@ export function CookingAssistantDrawer({
             <button
               ref={closeButtonRef}
               type="button"
-              className="btn btn-ghost btn-icon"
+              className="icon-action-btn"
               onClick={onClose}
               aria-label="Sluit kookassistent"
             >
@@ -602,7 +650,7 @@ export function CookingAssistantDrawer({
                                     ))}
                                     <button
                                       type="button"
-                                      className="btn btn-ghost assistant-a4-link"
+                                      className="btn btn-outline btn-compact assistant-a4-link"
                                       onClick={() => {
                                         onClose();
                                         onOpenPrintPreview();
@@ -650,7 +698,7 @@ export function CookingAssistantDrawer({
                                 </button>
                                 <button
                                   type="button"
-                                  className="btn btn-secondary"
+                                  className="btn btn-outline"
                                   onClick={() => {
                                     setInputValue('Pas het voorstel iets aan: ');
                                     inputRef.current?.focus();
@@ -660,7 +708,7 @@ export function CookingAssistantDrawer({
                                 </button>
                                 <button
                                   type="button"
-                                  className="btn btn-ghost"
+                                  className="btn btn-outline"
                                   onClick={() => handleDismissProposal(turn.id)}
                                 >
                                   Negeer
@@ -671,7 +719,7 @@ export function CookingAssistantDrawer({
                                 <button
                                   type="button"
                                   className="btn btn-secondary"
-                                  disabled={isLoading || atTurnLimit}
+                                  disabled={isLoading}
                                   onClick={() =>
                                     void handleSendText(
                                       `Herstel je receptvoorstel zodat het voldoet aan de regels. Foutmelding: ${evaluated.preview.errors.join(
@@ -685,7 +733,7 @@ export function CookingAssistantDrawer({
                                 </button>
                                 <button
                                   type="button"
-                                  className="btn btn-ghost"
+                                  className="btn btn-outline"
                                   onClick={() => handleDismissProposal(turn.id)}
                                 >
                                   Negeer
@@ -705,7 +753,7 @@ export function CookingAssistantDrawer({
                   <span>Kookassistent denkt mee…</span>
                   <button
                     type="button"
-                    className="btn btn-ghost assistant-cancel-btn"
+                    className="btn btn-outline btn-compact assistant-cancel-btn"
                     onClick={() => {
                       abortRef.current?.abort();
                       setIsLoading(false);
@@ -726,7 +774,7 @@ export function CookingAssistantDrawer({
                     {errorState.retryable && turns.length > 0 && (
                       <button
                         type="button"
-                        className="btn btn-secondary"
+                        className="btn btn-outline btn-compact"
                         onClick={() => void sendMessagesToGemini(turns)}
                       >
                         Opnieuw proberen
@@ -735,7 +783,7 @@ export function CookingAssistantDrawer({
                     {errorState.canOpenSettings && (
                       <button
                         type="button"
-                        className="btn btn-secondary"
+                        className="btn btn-outline btn-compact"
                         onClick={() => {
                           onClose();
                           onOpenAiSettings();
@@ -748,7 +796,7 @@ export function CookingAssistantDrawer({
                 </div>
               )}
 
-              {!isLoading && !atTurnLimit && quickReplies.length > 0 && (
+              {!isLoading && quickReplies.length > 0 && (
                 <div
                   className="assistant-chips-row assistant-chips-row--replies"
                   aria-label="Snelle vervolgopties"
@@ -764,22 +812,6 @@ export function CookingAssistantDrawer({
                       {reply}
                     </button>
                   ))}
-                </div>
-              )}
-
-              {atTurnLimit && (
-                <div className="assistant-limit-box" role="status">
-                  <span>
-                    Gesprekslimiet bereikt — start een schoon gesprek met de
-                    actuele stand van je recept.
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={handleResetChat}
-                  >
-                    Nieuw gesprek
-                  </button>
                 </div>
               )}
             </>
@@ -804,16 +836,13 @@ export function CookingAssistantDrawer({
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={handleKeyDown}
-              disabled={isLoading || atTurnLimit || !isOnline}
+              disabled={isLoading || !isOnline}
             />
             <button
               type="submit"
               className="btn btn-primary assistant-send-btn"
               disabled={
-                isLoading ||
-                atTurnLimit ||
-                !isOnline ||
-                inputValue.trim().length === 0
+                isLoading || !isOnline || inputValue.trim().length === 0
               }
               aria-label="Verstuur vraag aan kookassistent"
             >

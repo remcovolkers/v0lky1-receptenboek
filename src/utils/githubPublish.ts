@@ -125,13 +125,46 @@ async function safeFetch(
   }
 }
 
+function buildIndexEntryForRecipe(
+  recipe: Recipe,
+  existing?: RecipeIndexEntry
+): RecipeIndexEntry {
+  const recipeKeukens = normalizeKeukens(recipe.keukens);
+  return {
+    id: existing?.id ?? recipe.id,
+    bestand: existing?.bestand ?? `${recipe.id}.json`,
+    titel: recipe.titel,
+    categorie: recipe.categorie,
+    ...(recipeKeukens.length > 0 ? { keukens: recipeKeukens } : {}),
+    effort: recipe.effort,
+    ...(existing?.rol !== undefined || recipe.rol !== undefined
+      ? { rol: recipe.rol }
+      : {}),
+    basisPersonen: recipe.basisPersonen,
+    bereidingstijd: recipe.bereidingstijd,
+    extraKostenSchatting: recipe.extraKostenSchatting,
+  };
+}
+
 function indexEntryNeedsUpdate(
   index: RecipeIndex,
-  recipe: Recipe
+  recipe: Recipe,
+  allowInsert = false
 ): { needsUpdate: boolean; updatedIndexJson: string | null } {
   const idx = index.recepten.findIndex((e) => e.id === recipe.id);
   if (idx < 0) {
-    return { needsUpdate: false, updatedIndexJson: null };
+    if (!allowInsert) {
+      return { needsUpdate: false, updatedIndexJson: null };
+    }
+    const nextEntry = buildIndexEntryForRecipe(recipe);
+    const nextIndex: RecipeIndex = {
+      ...index,
+      recepten: [...index.recepten, nextEntry],
+    };
+    return {
+      needsUpdate: true,
+      updatedIndexJson: `${JSON.stringify(nextIndex, null, 2)}\n`,
+    };
   }
   const current = index.recepten[idx];
   const recipeKeukens = normalizeKeukens(recipe.keukens);
@@ -150,20 +183,7 @@ function indexEntryNeedsUpdate(
     return { needsUpdate: false, updatedIndexJson: null };
   }
 
-  const nextEntry: RecipeIndexEntry = {
-    id: current.id,
-    bestand: current.bestand,
-    titel: recipe.titel,
-    categorie: recipe.categorie,
-    ...(recipeKeukens.length > 0 ? { keukens: recipeKeukens } : {}),
-    effort: recipe.effort,
-    ...(current.rol !== undefined || recipe.rol !== undefined
-      ? { rol: recipe.rol }
-      : {}),
-    basisPersonen: recipe.basisPersonen,
-    bereidingstijd: recipe.bereidingstijd,
-    extraKostenSchatting: recipe.extraKostenSchatting,
-  };
+  const nextEntry = buildIndexEntryForRecipe(recipe, current);
   const nextIndex: RecipeIndex = {
     ...index,
     recepten: index.recepten.map((entry, i) => (i === idx ? nextEntry : entry)),
@@ -182,11 +202,13 @@ export async function publishRecipeToGitHub({
   token,
   recipe,
   commitMessage,
+  isNewRecipe = false,
   fetchImpl = fetch,
 }: {
   token: string;
   recipe: Recipe;
   commitMessage?: string;
+  isNewRecipe?: boolean;
   fetchImpl?: typeof fetch;
 }): Promise<PublishRecipeResult> {
   const cleanToken = token.trim();
@@ -208,29 +230,49 @@ export async function publishRecipeToGitHub({
   const recipePath = `data/recepten/${recipe.id}.json`;
   const indexPath = 'data/recepten/index.json';
   const serializedRecipe = serializeCanonicalRecipeJson(recipe);
-  const message =
-    commitMessage?.trim() || `recept(${recipe.id}): blijvende aanpassing uit kookassistent`;
 
-  // 1. Haal actuele file-sha van recept + index op
-  const recipeRes = await safeFetch(
-    fetchImpl,
-    `${GITHUB_API_BASE}/contents/${encodeURIComponent(recipePath).replace(/%2F/g, '/')}?ref=${GITHUB_REPO_BRANCH}`,
-    { method: 'GET', headers: buildHeaders(cleanToken) }
-  );
-  if (!recipeRes.ok) throw mapPublishHttpError(recipeRes);
-  const recipeFile = (await recipeRes.json()) as { sha?: string };
-  if (!recipeFile?.sha) {
-    throw new GitHubPublishError(
-      'unknown',
-      'Kon de huidige versie van dit recept op GitHub niet uitlezen.'
+  let existingRecipeSha: string | null = null;
+  let creatingNewFile = isNewRecipe;
+
+  // 1. Voor bestaande recepten halen we de file-sha op; voor nieuwe eigen recepten slaan we
+  // de onnodige 404-lookup over en gaan direct door naar index.json + atomaire Git Data API commit.
+  if (!isNewRecipe) {
+    const recipeRes = await safeFetch(
+      fetchImpl,
+      `${GITHUB_API_BASE}/contents/${encodeURIComponent(recipePath).replace(/%2F/g, '/')}?ref=${GITHUB_REPO_BRANCH}`,
+      { method: 'GET', headers: buildHeaders(cleanToken) }
     );
+
+    if (recipeRes.status === 404) {
+      creatingNewFile = true;
+    } else if (!recipeRes.ok) {
+      throw mapPublishHttpError(recipeRes);
+    } else {
+      const recipeFile = (await recipeRes.json()) as { sha?: string };
+      if (!recipeFile?.sha) {
+        throw new GitHubPublishError(
+          'unknown',
+          'Kon de huidige versie van dit recept op GitHub niet uitlezen.'
+        );
+      }
+      existingRecipeSha = recipeFile.sha;
+    }
   }
+
+  const message =
+    commitMessage?.trim() ||
+    (creatingNewFile
+      ? `recept(${recipe.id}): nieuw recept toegevoegd uit Kookcoach`
+      : `recept(${recipe.id}): blijvende aanpassing uit kookassistent`);
 
   const indexRes = await safeFetch(
     fetchImpl,
     `${GITHUB_API_BASE}/contents/${indexPath}?ref=${GITHUB_REPO_BRANCH}`,
     { method: 'GET', headers: buildHeaders(cleanToken) }
   );
+  if (!indexRes.ok && creatingNewFile) {
+    throw mapPublishHttpError(indexRes);
+  }
   let updatedIndexJson: string | null = null;
   if (indexRes.ok) {
     const indexFile = (await indexRes.json()) as { content?: string };
@@ -239,18 +281,23 @@ export async function publishRecipeToGitHub({
         const parsedIndex = JSON.parse(
           decodeUtf8Base64(indexFile.content)
         ) as RecipeIndex;
-        const check = indexEntryNeedsUpdate(parsedIndex, recipe);
+        const check = indexEntryNeedsUpdate(parsedIndex, recipe, creatingNewFile);
         if (check.needsUpdate) {
           updatedIndexJson = check.updatedIndexJson;
         }
       } catch {
-        // Als index niet parsebaar is, val terug op alleen het receptbestand
+        if (creatingNewFile) {
+          throw new GitHubPublishError(
+            'unknown',
+            'Kon data/recepten/index.json op GitHub niet uitlezen om het nieuwe recept toe te voegen.'
+          );
+        }
       }
     }
   }
 
-  // 2a. Alleen receptbestand gewijzigd → 1 schone PUT /contents
-  if (!updatedIndexJson) {
+  // 2a. Alleen bestaand receptbestand gewijzigd → 1 schone PUT /contents
+  if (!updatedIndexJson && existingRecipeSha) {
     const putRes = await safeFetch(
       fetchImpl,
       `${GITHUB_API_BASE}/contents/${encodeURIComponent(recipePath).replace(/%2F/g, '/')}`,
@@ -260,7 +307,7 @@ export async function publishRecipeToGitHub({
         body: JSON.stringify({
           message,
           content: encodeUtf8Base64(serializedRecipe),
-          sha: recipeFile.sha,
+          sha: existingRecipeSha,
           branch: GITHUB_REPO_BRANCH,
         }),
       }
@@ -304,25 +351,31 @@ export async function publishRecipeToGitHub({
     throw new GitHubPublishError('unknown', 'Kon Git-tree van main niet bepalen.');
   }
 
+  const treeItems = [
+    {
+      path: recipePath,
+      mode: '100644',
+      type: 'blob',
+      content: serializedRecipe,
+    },
+    ...(updatedIndexJson
+      ? [
+          {
+            path: indexPath,
+            mode: '100644',
+            type: 'blob',
+            content: updatedIndexJson,
+          },
+        ]
+      : []),
+  ];
+
   const treeRes = await safeFetch(fetchImpl, `${GITHUB_API_BASE}/git/trees`, {
     method: 'POST',
     headers: buildHeaders(cleanToken, { 'Content-Type': 'application/json' }),
     body: JSON.stringify({
       base_tree: baseTreeSha,
-      tree: [
-        {
-          path: recipePath,
-          mode: '100644',
-          type: 'blob',
-          content: serializedRecipe,
-        },
-        {
-          path: indexPath,
-          mode: '100644',
-          type: 'blob',
-          content: updatedIndexJson,
-        },
-      ],
+      tree: treeItems,
     }),
   });
   if (!treeRes.ok) throw mapPublishHttpError(treeRes);
@@ -370,6 +423,6 @@ export async function publishRecipeToGitHub({
     commitUrl:
       newCommitData?.html_url ??
       `https://github.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/commit/${newCommitSha}`,
-    updatedIndex: true,
+    updatedIndex: Boolean(updatedIndexJson),
   };
 }

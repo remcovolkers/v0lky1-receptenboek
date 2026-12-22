@@ -314,7 +314,7 @@ export function PantrySyncPanel() {
               />
               <button
                 type="button"
-                className="btn btn-ghost btn-icon sync-secret-toggle"
+                className="icon-action-btn sync-secret-toggle"
                 onClick={() => setShowToken((v) => !v)}
                 aria-label={showToken ? 'Verberg GitHub-token' : 'Toon GitHub-token'}
               >
@@ -563,7 +563,7 @@ export function PantrySyncPanel() {
                 />
                 <button
                   type="button"
-                  className="btn btn-ghost btn-icon sync-secret-toggle"
+                  className="icon-action-btn sync-secret-toggle"
                   onClick={() => setShowRefreshToken((v) => !v)}
                   aria-label={
                     showRefreshToken ? 'Verberg nieuw token' : 'Toon nieuw token'
@@ -587,7 +587,7 @@ export function PantrySyncPanel() {
               </button>
               <button
                 type="button"
-                className="btn btn-ghost"
+                className="btn btn-outline"
                 onClick={() => {
                   setShowTokenRefresh(false);
                   setRefreshTokenInput('');
@@ -611,7 +611,7 @@ export function PantrySyncPanel() {
             {!confirmDisconnect ? (
               <button
                 type="button"
-                className="btn btn-ghost sync-danger-btn"
+                className="btn btn-outline btn-outline--danger"
                 onClick={() => setConfirmDisconnect(true)}
               >
                 <Unlink size={16} aria-hidden="true" />
