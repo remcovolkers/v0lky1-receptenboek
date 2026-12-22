@@ -1,0 +1,123 @@
+{
+  "id": "beenham-honing-mosterd-glaze",
+  "titel": "Geglazuurde Beenham met Honing-Mosterd Glaze",
+  "categorie": "Vlees & Kip",
+  "keukens": [
+    "Hollands"
+  ],
+  "effort": "Gemiddeld",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "ca. 55 minuten",
+  "extraKostenSchatting": 10.25,
+  "aanbevolenErbij": {
+    "label": "Lekker erbij",
+    "selectie": "meerdere",
+    "receptIds": [
+      "snelle-aardappel-roast",
+      "zoetzure-komkommersla"
+    ]
+  },
+  "boodschappen": [
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 600,
+          "unit": "gram",
+          "name": "beenham",
+          "note": "naturel, ongekruid",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "honing",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "grove mosterd",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "bruine basterdsuiker",
+          "note": "voor extra karamelisatie",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Olijfolie of roomboter",
+          "note": "om in te smeren en de ovenschaal in te vetten",
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zwarte peper",
+          "note": "versgemalen, naar smaak",
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zout",
+          "note": "optioneel, naar smaak (beenham is al licht gezouten)",
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Ovenschaal of braadslede",
+    "Klein kommetje en kwastje (of lepel)",
+    "Kernthermometer (aanrader) en aluminiumfolie",
+    "Snijplank en scherp vleesmes"
+  ],
+  "miseEnPlace": [
+    "Haal de beenham vooraf uit de koelkast zodat hij op kamertemperatuur komt en dep droog met keukenpapier.",
+    "Verwarm de oven voor op 180 °C (boven- en onderwarmte) of 160 °C (hetelucht) en vet de ovenschaal licht in.",
+    "Roer de honing, grove mosterd, bruine basterdsuiker en zwarte peper in een kommetje tot een glanzende glaze.",
+    "Zet aluminiumfolie klaar om de beenham na het braden rustig onder te laten nagaren."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Beenham voorbereiden",
+      "tekst": "Wrijf de drooggedepte beenham rondom dun in met wat olie of boter en versgemalen zwarte peper. Leg hem met de vetkant naar boven in de ingevette ovenschaal."
+    },
+    {
+      "stap": 2,
+      "titel": "Eerste deel braden",
+      "tekst": "Schuif de ovenschaal in het midden van de oven en braad de beenham 30 minuten voor. De glaze gaat er pas later op, zodat de honing en suiker niet te vroeg donker worden."
+    },
+    {
+      "stap": 3,
+      "titel": "Glazuren en karamelliseren",
+      "tekst": "Haal de schaal uit de oven, bestrijk boven- en zijkanten royaal met de honing-mosterd glaze en zet 15 tot 20 minuten terug. Blijf de laatste minuten in de buurt zodat de korst mooi kleurt zonder te verbranden (kerntemperatuur 62–65 °C voor sappig roze vlees)."
+    },
+    {
+      "stap": 4,
+      "titel": "Laten rusten en aansnijden",
+      "tekst": "Dek de beenham losjes af met aluminiumfolie en laat 10 minuten rusten zodat de sappen zich verdelen. Snijd in mooie plakken en lepel het achtergebleven braadvocht en de glaze uit de schaal eroverheen."
+    }
+  ]
+}

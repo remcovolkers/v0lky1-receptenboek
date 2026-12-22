@@ -1,7 +1,10 @@
 {
   "id": "eenpans-jambalaya-kip-rookworst",
   "titel": "Kruidige Eenpans-Jambalaya (Kip & Rookworst)",
-  "categorie": "Pasta, Rijst & Noedels",
+  "categorie": "Rijst & Noedels",
+  "keukens": [
+    "Amerikaans"
+  ],
   "effort": "Gemiddeld",
   "rol": "hoofdgerecht",
   "basisPersonen": 4,

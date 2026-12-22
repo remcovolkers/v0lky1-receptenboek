@@ -1,12 +1,12 @@
 {
   "id": "tropische-fruitsmoothie-kokosyoghurt",
   "titel": "Tropische Fruitsmoothie (Banaan, Mango & Aardbei)",
-  "categorie": "Ontbijt, Lunch & Bakken",
+  "categorie": "Ontbijt & Lunch",
   "effort": "Laag",
   "rol": "hoofdgerecht",
   "basisPersonen": 2,
   "bereidingstijd": "ca. 5 minuten",
-  "extraKostenSchatting": 9.0,
+  "extraKostenSchatting": 9,
   "boodschappen": [
     {
       "afdeling": "Vers (Groente & Fruit)",

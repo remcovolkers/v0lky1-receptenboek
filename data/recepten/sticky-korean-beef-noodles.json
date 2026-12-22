@@ -1,7 +1,10 @@
 {
   "id": "sticky-korean-beef-noodles",
   "titel": "Sticky Korean Beef Noodles",
-  "categorie": "Pasta, Rijst & Noedels",
+  "categorie": "Rijst & Noedels",
+  "keukens": [
+    "Aziatisch"
+  ],
   "effort": "Laag",
   "basisPersonen": 4,
   "bereidingstijd": "ca. 20 minuten",

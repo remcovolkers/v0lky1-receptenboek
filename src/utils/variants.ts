@@ -281,6 +281,7 @@ function variantSearchableText(
   return [
     baseRecipe.titel,
     baseRecipe.categorie,
+    ...(baseRecipe.keukens ?? []),
     variant.label,
     variant.omschrijving ?? '',
     variant.recipe.effort,

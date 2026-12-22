@@ -339,7 +339,7 @@ describe('meer-gerechten boodschappenlijst (shoppingList.ts)', () => {
       personen: 8,
     });
     state = upsertShoppingEntryState(state, {
-      recipeId: 'honing-mosterd-glaze',
+      recipeId: 'beenham-honing-mosterd-glaze',
       addonIds: [],
       personen: 4,
     });

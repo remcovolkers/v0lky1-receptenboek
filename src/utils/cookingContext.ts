@@ -1,4 +1,4 @@
-import { Recipe } from '../types/recipe';
+import { Recipe, RecipeCategory, RecipeCuisine } from '../types/recipe';
 import { ComposedMeal } from './compose';
 import { PantryCatalogIndex } from './pantry';
 import { formatRawGroceryLine, RecipeCookingNote } from './recipeOverrides';
@@ -14,6 +14,8 @@ export interface CookingStarterChip {
 export interface CookingContextRecipeSummary {
   id: string;
   titel: string;
+  categorie: RecipeCategory;
+  keukens: RecipeCuisine[];
   isPrimary: boolean;
   activeVariantId: string | null;
   activeVariantLabel: string | null;
@@ -120,6 +122,8 @@ function summarizeRecipeComponent(
   return {
     id: recipe.id,
     titel: recipe.titel,
+    categorie: recipe.categorie,
+    keukens: [...(recipe.keukens ?? [])],
     isPrimary: options.isPrimary,
     activeVariantId: options.activeVariantId,
     activeVariantLabel: options.activeVariantLabel,

@@ -31,6 +31,9 @@ export function PrintCard({
         <div className="print-card-kicker">
           <span>
             {meal.primary.categorie}
+            {meal.primary.keukens && meal.primary.keukens.length > 0
+              ? ` · ${meal.primary.keukens.join(' / ')}`
+              : ''}
             {meal.isComposed ? ' · Samengesteld gerecht' : ''}
           </span>
           <span>Effort: {meal.effort}</span>

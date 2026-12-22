@@ -7,7 +7,9 @@ import {
   EFFORT_LEVELS,
   EffortLevel,
   RECIPE_CATEGORIES,
+  RECIPE_CUISINES,
   RecipeCategory,
+  RecipeCuisine,
 } from '../types/recipe';
 
 export type HomeRoleFilter = 'Alle' | 'hoofdgerecht' | 'erbij' | 'vastgezet';
@@ -21,13 +23,16 @@ interface RecipeFilterDrawerProps {
   selectedRole: HomeRoleFilter;
   selectedEffort: EffortLevel | 'Alle';
   selectedCategory: RecipeCategory | 'Alle';
+  selectedCuisine: RecipeCuisine | 'Alle';
   sortMode: HomeSortMode;
   roleCounts: { hoofd: number; erbij: number; pinned: number };
   categoryCounts: Map<string, number>;
+  cuisineCounts: Map<string, number>;
   hasActiveFilters: boolean;
   onSelectRole: (role: HomeRoleFilter) => void;
   onSelectEffort: (effort: EffortLevel | 'Alle') => void;
   onSelectCategory: (category: RecipeCategory | 'Alle') => void;
+  onSelectCuisine: (cuisine: RecipeCuisine | 'Alle') => void;
   onSelectSort: (sort: HomeSortMode) => void;
   onResetFilters: () => void;
   returnFocusRef?: React.RefObject<HTMLButtonElement | null>;
@@ -41,13 +46,16 @@ export function RecipeFilterDrawer({
   selectedRole,
   selectedEffort,
   selectedCategory,
+  selectedCuisine,
   sortMode,
   roleCounts,
   categoryCounts,
+  cuisineCounts,
   hasActiveFilters,
   onSelectRole,
   onSelectEffort,
   onSelectCategory,
+  onSelectCuisine,
   onSelectSort,
   onResetFilters,
   returnFocusRef,
@@ -258,6 +266,63 @@ export function RecipeFilterDrawer({
                       <span className="filter-option-count">{count}</span>
                       {isSelected && (
                         <Check size={17} className="filter-option-check" aria-hidden="true" />
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="filter-sheet-section" aria-label="Wereldkeukens">
+            <h3 className="aisle-heading">Wereldkeuken</h3>
+            <div
+              className="filter-option-list"
+              role="group"
+              aria-label="Filter op wereldkeuken"
+            >
+              <button
+                type="button"
+                className={`filter-option-row${
+                  selectedCuisine === 'Alle' ? ' filter-option-row--active' : ''
+                }`}
+                aria-pressed={selectedCuisine === 'Alle'}
+                onClick={() => onSelectCuisine('Alle')}
+              >
+                <span className="filter-option-label">Alle wereldkeukens</span>
+                <span className="filter-option-right">
+                  <span className="filter-option-count">{totalCount}</span>
+                  {selectedCuisine === 'Alle' && (
+                    <Check
+                      size={17}
+                      className="filter-option-check"
+                      aria-hidden="true"
+                    />
+                  )}
+                </span>
+              </button>
+              {RECIPE_CUISINES.map((cuisine) => {
+                const count = cuisineCounts.get(cuisine) ?? 0;
+                const isSelected = selectedCuisine === cuisine;
+                return (
+                  <button
+                    key={cuisine}
+                    type="button"
+                    className={`filter-option-row${
+                      isSelected ? ' filter-option-row--active' : ''
+                    }${count === 0 ? ' filter-option-row--muted' : ''}`}
+                    aria-pressed={isSelected}
+                    onClick={() => onSelectCuisine(cuisine)}
+                  >
+                    <span className="filter-option-label">{cuisine}</span>
+                    <span className="filter-option-right">
+                      <span className="filter-option-count">{count}</span>
+                      {isSelected && (
+                        <Check
+                          size={17}
+                          className="filter-option-check"
+                          aria-hidden="true"
+                        />
                       )}
                     </span>
                   </button>

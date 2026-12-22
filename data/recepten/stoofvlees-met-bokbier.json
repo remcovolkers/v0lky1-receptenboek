@@ -1,7 +1,10 @@
 {
   "id": "stoofvlees-met-bokbier",
   "titel": "Stoofvlees met Bokbier en Ontbijtkoek",
-  "categorie": "Stoof, Oven & Comfort",
+  "categorie": "Stoof",
+  "keukens": [
+    "Hollands"
+  ],
   "effort": "Hoog",
   "rol": "hoofdgerecht",
   "aanbevolenErbij": {

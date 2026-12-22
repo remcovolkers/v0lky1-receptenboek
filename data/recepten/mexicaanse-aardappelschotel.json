@@ -1,7 +1,10 @@
 {
   "id": "mexicaanse-aardappelschotel",
   "titel": "Mexicaanse Aardappelschotel met Gehakt",
-  "categorie": "Doordeweeks & Snel",
+  "categorie": "Eenpansgerechten",
+  "keukens": [
+    "Mexicaans"
+  ],
   "effort": "Laag",
   "rol": "hoofdgerecht",
   "basisPersonen": 4,

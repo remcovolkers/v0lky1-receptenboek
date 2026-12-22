@@ -1,7 +1,10 @@
 {
   "id": "hollandse-pannenkoeken-spek-rumrozijnen",
   "titel": "Klassieke Hollandse Pannenkoeken (Spek & Rumrozijnen)",
-  "categorie": "Ontbijt, Lunch & Bakken",
+  "categorie": "Ontbijt & Lunch",
+  "keukens": [
+    "Hollands"
+  ],
   "effort": "Gemiddeld",
   "rol": "hoofdgerecht",
   "basisPersonen": 4,

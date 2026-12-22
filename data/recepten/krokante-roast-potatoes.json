@@ -1,7 +1,10 @@
 {
   "id": "krokante-roast-potatoes",
   "titel": "Krokante Roast Potatoes (Voorgekookt & Opgeruwd)",
-  "categorie": "Bijgerechten, Sauzen & Basis",
+  "categorie": "Bijgerechten & Borrel",
+  "keukens": [
+    "Brits & Pub"
+  ],
   "effort": "Gemiddeld",
   "rol": "bijgerecht",
   "basisPersonen": 3,

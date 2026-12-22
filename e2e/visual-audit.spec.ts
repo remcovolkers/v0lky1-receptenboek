@@ -73,10 +73,20 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   await page.locator('.category-tile').first().waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '01-home.png'));
 
-  // 1c. Geopende categorie op Home
-  await page.getByRole('button', { name: /doordeweeks & snel/i }).click();
+  // 1c. Geopende categorie op Home + Wereldkeukens tab + lege categorie empty state
+  await page.getByRole('button', { name: /eenpansgerechten/i }).click();
   await page.locator('.editorial-recipe-row').first().waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '01c-home-category-open.png'));
+  await page.getByRole('button', { name: /alle categorieën/i }).click();
+
+  await page.getByRole('tab', { name: /wereldkeukens/i }).click();
+  await page.locator('.category-tile').first().waitFor({ state: 'visible' });
+  await settleAndCapture(page, path.join(outDir, '01d-home-wereldkeukens.png'));
+
+  await page.getByRole('tab', { name: /gerechten/i }).click();
+  await page.getByRole('button', { name: /vis & zeevruchten/i }).click();
+  await page.locator('.category-empty-state').waitFor({ state: 'visible' });
+  await settleAndCapture(page, path.join(outDir, '01e-home-empty-category.png'));
   await page.getByRole('button', { name: /alle categorieën/i }).click();
 
   // 1b. Filter & sorteer sheet op Home
@@ -184,6 +194,13 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   await page.locator('h1').first().waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '03c-varkenshaas-triple.png'));
 
+  // 3d. Nieuw hoofdgerecht: Geglazuurde Beenham met Honing-Mosterd Glaze
+  await page.goto('/recept/beenham-honing-mosterd-glaze', {
+    waitUntil: 'domcontentloaded',
+  });
+  await page.locator('h1').first().waitFor({ state: 'visible' });
+  await settleAndCapture(page, path.join(outDir, '03d-beenham-detail.png'));
+
   await page.goto('/recept/hutspot?erbij=omas-gehaktballen', { waitUntil: 'domcontentloaded' });
   await page.locator('h1').first().waitFor({ state: 'visible' });
 
@@ -235,12 +252,12 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   await page.evaluate(() => window.localStorage.clear());
   await page.reload({ waitUntil: 'domcontentloaded' });
   await switchTheme(page, 'dark');
-  await page.getByRole('button', { name: /stoof & comfort/i }).click();
+  await page.getByRole('button', { name: /\bstoof\b/i }).click();
   await page
     .getByRole('button', { name: /zet stoofvlees met bokbier en ontbijtkoek vast/i })
     .click();
   await page.getByRole('button', { name: /alle categorieën/i }).click();
-  await page.getByRole('button', { name: /vlees & streetfood/i }).click();
+  await page.getByRole('button', { name: /vlees & kip/i }).click();
   await page
     .getByRole('button', { name: /zet gebraden varkenshaas in roomboter vast/i })
     .click();
@@ -550,8 +567,8 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   await page.goto('/recept/hutspot', { waitUntil: 'domcontentloaded' });
   await page.locator('h1').first().waitFor({ state: 'visible' });
   await page.getByRole('button', { name: /meer acties voor dit recept/i }).click();
-  await page.getByRole('menuitem', { name: /categorie wijzigen/i }).click();
-  await page.getByRole('dialog', { name: /categorie wijzigen/i }).waitFor({ state: 'visible' });
+  await page.getByRole('menuitem', { name: /categorie & wereldkeuken/i }).click();
+  await page.getByRole('dialog', { name: /categorie & wereldkeuken/i }).waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '35-category-drawer.png'));
   await page.keyboard.press('Escape');
 

@@ -1,7 +1,10 @@
 {
   "id": "tarta-de-santiago",
   "titel": "Tarta de Santiago (Glutenvrije Amandelcake)",
-  "categorie": "Ontbijt, Lunch & Bakken",
+  "categorie": "Taart, Gebak & Zoet",
+  "keukens": [
+    "Spaans"
+  ],
   "effort": "Gemiddeld",
   "rol": "hoofdgerecht",
   "basisPersonen": 8,

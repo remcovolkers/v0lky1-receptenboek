@@ -1,7 +1,10 @@
 {
   "id": "maaltijdsalade-kip-avocado-mozzarella",
   "titel": "Maaltijdsalade met Gegrilde Kip, Avocado & Mozzarella",
-  "categorie": "Soepen & Maaltijdsalades",
+  "categorie": "Salades & Bowls",
+  "keukens": [
+    "Italiaans"
+  ],
   "effort": "Laag",
   "rol": "hoofdgerecht",
   "basisPersonen": 2,

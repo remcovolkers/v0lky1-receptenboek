@@ -77,6 +77,32 @@ describe('interactieve voorraadkast (pantry.ts)', () => {
         defaultActiveIds
       ).isInPantry
     ).toBe(true);
+
+    // Hele beenham (€8,50) blijft gescheiden van plakken ham (€2,75)
+    const beenhamRes = resolveGroceryItemPantry(
+      { name: 'beenham', inVoorraad: false },
+      'Vleeswaren & Gevogelte',
+      catalog,
+      defaultActiveIds
+    );
+    const hamRes = resolveGroceryItemPantry(
+      { name: 'plakken ham', inVoorraad: false },
+      'Vleeswaren & Gevogelte',
+      catalog,
+      defaultActiveIds
+    );
+    expect(beenhamRes.pantryIds).toEqual(['hele-beenham']);
+    expect(beenhamRes.estimatedPackPrice).toBe(8.5);
+    expect(hamRes.pantryIds).toEqual(['ham']);
+    expect(hamRes.estimatedPackPrice).toBe(3.0);
+
+    const beenhamRecipe = getRecipeById('beenham-honing-mosterd-glaze')!;
+    const beenhamCost = calculateDynamicMealCost(
+      [beenhamRecipe],
+      catalog,
+      defaultActiveIds
+    );
+    expect(beenhamCost.estimatedCost).toBeCloseTo(10.25, 2);
     expect(
       resolveGroceryItemPantry(
         { name: 'rode ui', inVoorraad: false },

@@ -1,7 +1,10 @@
 {
   "id": "klassieke-hollandse-kippensoep",
   "titel": "Klassieke Hollandse Kippensoep",
-  "categorie": "Soepen & Maaltijdsalades",
+  "categorie": "Soepen",
+  "keukens": [
+    "Hollands"
+  ],
   "effort": "Gemiddeld",
   "rol": "hoofdgerecht",
   "basisPersonen": 8,

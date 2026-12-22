@@ -1,8 +1,11 @@
 import {
   EFFORT_LEVELS,
   EffortLevel,
+  MAX_CUISINES_PER_RECIPE,
   RECIPE_CATEGORIES,
+  RECIPE_CUISINES,
   RecipeCategory,
+  RecipeCuisine,
   SUPERMARKET_SECTIONS,
   SupermarketSection,
 } from '../types/recipe';
@@ -37,6 +40,7 @@ const MODEL_RE = /^[a-z0-9][a-z0-9._-]{1,63}$/i;
 const VALID_SECTIONS = new Set<string>(SUPERMARKET_SECTIONS);
 const VALID_EFFORTS = new Set<string>(EFFORT_LEVELS);
 const VALID_CATEGORIES = new Set<string>(RECIPE_CATEGORIES);
+const VALID_CUISINES = new Set<string>(RECIPE_CUISINES);
 
 export interface AiAssistantConfig {
   version: 1;
@@ -196,6 +200,10 @@ export const COOKING_ASSISTANT_RESPONSE_SCHEMA = Object.freeze({
               effort: { type: ['string', 'null'] },
               extraKostenSchatting: { type: ['number', 'null'] },
               categorie: { type: ['string', 'null'] },
+              keukens: {
+                type: ['array', 'null'],
+                items: { type: 'string' },
+              },
             },
             required: ['type'],
           },
@@ -227,7 +235,8 @@ export function buildCookingSystemInstruction(
     '8. HARDE TEKSTREGEL: Noem NOOIT vaste ingrediënt-hoeveelheden (zoals "500 gram", "2 el", "1 ui", "3 teentjes") in `miseEnPlace` of `bereidingswijze` (temperaturen zoals "180 °C" en tijden zoals "10 minuten" mogen wel). Zo blijft dynamisch schalen 100% kloppen.',
     '9. HARDE PRODUCTREGEL: Combineer NOOIT peper en zout op één regel (gebruik los "Zout" en bijv. "Zwarte peper") en schrijf nooit vaag "peper" zonder soort.',
     `10. Gebruik bij 'afdeling' uitsluitend een van deze 7 namen: ${SUPERMARKET_SECTIONS.join(', ')}.`,
-    `10b. Gebruik bij 'update_meta.categorie' uitsluitend een van deze 7 vaste categorieën: ${RECIPE_CATEGORIES.join(', ')}.`,
+    `10b. Gebruik bij 'update_meta.categorie' uitsluitend een van deze ${RECIPE_CATEGORIES.length} vaste categorieën: ${RECIPE_CATEGORIES.join(', ')}.`,
+    `10c. Gebruik bij 'update_meta.keukens' optioneel 0 tot ${MAX_CUISINES_PER_RECIPE} wereldkeukens uit deze ${RECIPE_CUISINES.length} waarden (of null om te wissen): ${RECIPE_CUISINES.join(', ')}.`,
     '11. Niet-schaalbare ingrediënten (bijv. naar smaak / om te bakken) hebben `scalable: false`, `amount: null`, `unit: null`. Schaalbare ingrediënten hebben `scalable: true` en een positief getal voor `amount`.',
     '12. Houd zinnen compact zodat het recept op 1 A4-printkaart blijft passen.',
     '',
@@ -443,11 +452,29 @@ function sanitizePatchOperation(raw: unknown): RecipePatchOperation | null {
         typeof op.categorie === 'string' && VALID_CATEGORIES.has(op.categorie)
           ? (op.categorie as RecipeCategory)
           : undefined;
+      let keukens: RecipeCuisine[] | null | undefined;
+      if (op.keukens === null) {
+        keukens = null;
+      } else if (Array.isArray(op.keukens)) {
+        const cleaned: RecipeCuisine[] = [];
+        for (const item of op.keukens) {
+          if (
+            typeof item === 'string' &&
+            VALID_CUISINES.has(item) &&
+            !cleaned.includes(item as RecipeCuisine)
+          ) {
+            cleaned.push(item as RecipeCuisine);
+            if (cleaned.length >= MAX_CUISINES_PER_RECIPE) break;
+          }
+        }
+        keukens = cleaned.length > 0 ? cleaned : null;
+      }
       if (
         !bereidingstijd &&
         !effort &&
         extraKostenSchatting === undefined &&
-        !categorie
+        !categorie &&
+        keukens === undefined
       ) {
         return null;
       }
@@ -457,6 +484,7 @@ function sanitizePatchOperation(raw: unknown): RecipePatchOperation | null {
         ...(effort ? { effort } : {}),
         ...(extraKostenSchatting !== undefined ? { extraKostenSchatting } : {}),
         ...(categorie ? { categorie } : {}),
+        ...(keukens !== undefined ? { keukens } : {}),
       };
     }
     case 'add_note': {

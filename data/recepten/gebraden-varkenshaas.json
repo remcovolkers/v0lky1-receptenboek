@@ -1,7 +1,10 @@
 {
   "id": "gebraden-varkenshaas",
   "titel": "Gebraden Varkenshaas in Roomboter",
-  "categorie": "Vlees, Burgers & Streetfood",
+  "categorie": "Vlees & Kip",
+  "keukens": [
+    "Hollands"
+  ],
   "effort": "Laag",
   "rol": "hoofdgerecht",
   "aanbevolenErbij": {

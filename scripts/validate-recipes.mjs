@@ -6,14 +6,38 @@ const RECIPES_DIR = path.resolve(process.cwd(), 'data', 'recepten');
 const INDEX_PATH = path.join(RECIPES_DIR, 'index.json');
 
 const VALID_CATEGORIES = new Set([
-  'Doordeweeks & Snel',
-  'Stoof, Oven & Comfort',
-  'Pasta, Rijst & Noedels',
-  'Vlees, Burgers & Streetfood',
-  'Soepen & Maaltijdsalades',
-  'Bijgerechten, Sauzen & Basis',
-  'Ontbijt, Lunch & Bakken',
+  'Vlees & Kip',
+  'Vis & Zeevruchten',
+  'Vegetarisch',
+  'Stoof',
+  'Ovenschotels',
+  'Stamppot',
+  'Eenpansgerechten',
+  'Pasta & Risotto',
+  'Rijst & Noedels',
+  'Burgers, Pizza & Streetfood',
+  'Soepen',
+  'Salades & Bowls',
+  'Ontbijt & Lunch',
+  'Taart, Gebak & Zoet',
+  'Bijgerechten & Borrel',
+  'Sauzen & Basis',
 ]);
+
+const VALID_CUISINES = new Set([
+  'Hollands',
+  'Italiaans',
+  'Mexicaans',
+  'Aziatisch',
+  'Amerikaans',
+  'Brits & Pub',
+  'Frans',
+  'Spaans',
+  'Grieks',
+  'Midden-Oosters',
+  'Indiaas',
+]);
+const MAX_CUISINES_PER_RECIPE = 2;
 
 const VALID_EFFORTS = new Set(['Laag', 'Gemiddeld', 'Hoog']);
 const VALID_ROLES = new Set(['hoofdgerecht', 'bijgerecht', 'basis']);
@@ -283,6 +307,16 @@ if (!fs.existsSync(RECIPES_DIR)) {
           )}) en ${fileName} (${JSON.stringify(recipe.rol)}).`
         );
       }
+      const idxKeukens = Array.isArray(idxEntry.keukens) ? idxEntry.keukens : [];
+      const recKeukens = Array.isArray(recipe.keukens) ? recipe.keukens : [];
+      if (JSON.stringify(idxKeukens) !== JSON.stringify(recKeukens)) {
+        fail(
+          fileName,
+          `Metadata "keukens" verschilt tussen index.json (${JSON.stringify(
+            idxEntry.keukens
+          )}) en ${fileName} (${JSON.stringify(recipe.keukens)}).`
+        );
+      }
     }
 
     if (typeof recipe.titel !== 'string' || recipe.titel.trim().length < 2) {
@@ -291,8 +325,33 @@ if (!fs.existsSync(RECIPES_DIR)) {
     if (!VALID_CATEGORIES.has(recipe.categorie)) {
       fail(
         fileName,
-        `Ongeldige categorie "${recipe.categorie}". Kies een van de 7 vaste categorieën.`
+        `Ongeldige categorie "${recipe.categorie}". Kies een van de ${VALID_CATEGORIES.size} vaste categorieën.`
       );
+    }
+    if (recipe.keukens !== undefined) {
+      if (!Array.isArray(recipe.keukens)) {
+        fail(fileName, 'Veld "keukens" moet een array zijn.');
+      } else {
+        if (recipe.keukens.length > MAX_CUISINES_PER_RECIPE) {
+          fail(
+            fileName,
+            `Veld "keukens" mag maximaal ${MAX_CUISINES_PER_RECIPE} wereldkeukens bevatten.`
+          );
+        }
+        const seenCuisines = new Set();
+        for (const c of recipe.keukens) {
+          if (!VALID_CUISINES.has(c)) {
+            fail(
+              fileName,
+              `Ongeldige wereldkeuken "${c}". Kies een van de ${VALID_CUISINES.size} vaste wereldkeukens.`
+            );
+          } else if (seenCuisines.has(c)) {
+            fail(fileName, `Dubbele wereldkeuken "${c}" in "keukens".`);
+          } else {
+            seenCuisines.add(c);
+          }
+        }
+      }
     }
     if (!VALID_EFFORTS.has(recipe.effort)) {
       fail(fileName, `Ongeldig effort level "${recipe.effort}". Gebruik Laag, Gemiddeld of Hoog.`);

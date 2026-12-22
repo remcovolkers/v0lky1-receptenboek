@@ -1,7 +1,11 @@
 {
   "id": "kimchi-crunch-smashburgers",
   "titel": "Kimchi Crunch Smashburgers",
-  "categorie": "Vlees, Burgers & Streetfood",
+  "categorie": "Burgers, Pizza & Streetfood",
+  "keukens": [
+    "Amerikaans",
+    "Aziatisch"
+  ],
   "effort": "Laag",
   "rol": "hoofdgerecht",
   "aanbevolenErbij": {

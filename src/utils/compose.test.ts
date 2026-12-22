@@ -74,7 +74,7 @@ describe('composeMeal & receptkoppelingen', () => {
     const recipeA: Recipe = {
       id: 'a',
       titel: 'Basis A',
-      categorie: 'Stoof, Oven & Comfort',
+      categorie: 'Stoof',
       effort: 'Laag',
       basisPersonen: 4,
       bereidingstijd: 'ca. 20 minuten',

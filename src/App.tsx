@@ -1,5 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { BrowserRouter, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useParams,
+} from 'react-router-dom';
 import { BottomNav } from './components/BottomNav';
 import { Header } from './components/Header';
 import { PantryDrawer } from './components/PantryDrawer';
@@ -63,6 +70,10 @@ function AppShell() {
           <Route path="/" element={<HomePage />} />
           <Route path="/boodschappen" element={<ShoppingListPage />} />
           <Route path="/voorraad" element={<PantryPage />} />
+          <Route
+            path="/recept/honing-mosterd-glaze"
+            element={<Navigate to="/recept/beenham-honing-mosterd-glaze" replace />}
+          />
           <Route path="/recept/:id" element={<RecipeDetailRoute />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

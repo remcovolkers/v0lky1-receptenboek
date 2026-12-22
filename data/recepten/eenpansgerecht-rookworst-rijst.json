@@ -1,7 +1,10 @@
 {
   "id": "eenpansgerecht-rookworst-rijst",
   "titel": "Eenpansgerecht met Rookworst, Rijst en Groenten",
-  "categorie": "Pasta, Rijst & Noedels",
+  "categorie": "Rijst & Noedels",
+  "keukens": [
+    "Hollands"
+  ],
   "effort": "Gemiddeld",
   "rol": "hoofdgerecht",
   "basisPersonen": 4,

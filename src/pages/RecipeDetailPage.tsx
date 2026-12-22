@@ -712,13 +712,32 @@ export function RecipeDetailPage() {
     setIsPublishing(true);
     setPublishError(null);
     try {
-      const onlyCategoryChanged =
+      const onlyCatChanged =
         Boolean(primaryInlineDiff?.changedMeta.categorie) &&
+        !primaryInlineDiff?.changedMeta.keukens &&
         primaryInlineDiff?.summaryItems.length === 1;
-      const commitMessage = onlyCategoryChanged
+      const onlyKeukensChanged =
+        Boolean(primaryInlineDiff?.changedMeta.keukens) &&
+        !primaryInlineDiff?.changedMeta.categorie &&
+        primaryInlineDiff?.summaryItems.length === 1;
+      const onlyTaxonomyChanged =
+        Boolean(
+          primaryInlineDiff?.changedMeta.categorie &&
+            primaryInlineDiff?.changedMeta.keukens
+        ) && primaryInlineDiff?.summaryItems.length === 2;
+      const keukensText =
+        recipe.keukens && recipe.keukens.length > 0
+          ? recipe.keukens.join(', ')
+          : 'geen';
+      const commitMessage = onlyCatChanged
         ? `recept(${recipe.id}): categorie gewijzigd naar ${recipe.categorie}`
-        : primaryInlineDiff?.changedMeta.categorie
-        ? `recept(${recipe.id}): recept en categorie bijgewerkt`
+        : onlyKeukensChanged
+        ? `recept(${recipe.id}): wereldkeuken gewijzigd naar ${keukensText}`
+        : onlyTaxonomyChanged
+        ? `recept(${recipe.id}): categorie en wereldkeuken bijgewerkt`
+        : primaryInlineDiff?.changedMeta.categorie ||
+          primaryInlineDiff?.changedMeta.keukens
+        ? `recept(${recipe.id}): recept, categorie en wereldkeuken bijgewerkt`
         : undefined;
       const res = await publishRecipeOverrideToGitHub(recipe.id, commitMessage);
       setConfirmPublish(false);
@@ -988,7 +1007,7 @@ export function RecipeDetailPage() {
     },
     {
       id: 'category',
-      label: 'Categorie wijzigen',
+      label: 'Categorie & wereldkeuken',
       icon: <Tag size={16} />,
       onSelect: () => setShowCategoryDrawer(true),
     },
@@ -1105,15 +1124,36 @@ export function RecipeDetailPage() {
                 (was: {primaryInlineDiff.changedMeta.categorie.before})
               </span>
             )}
+            {((recipe.keukens && recipe.keukens.length > 0) ||
+              primaryInlineDiff?.changedMeta.keukens) && (
+              <>
+                <span aria-hidden="true"> · </span>
+                <span>
+                  {recipe.keukens && recipe.keukens.length > 0
+                    ? recipe.keukens.join(' / ')
+                    : 'Geen wereldkeuken'}
+                </span>
+                {primaryInlineDiff?.changedMeta.keukens && (
+                  <span className="recipe-meta-changed">
+                    {' '}
+                    (was:{' '}
+                    {primaryInlineDiff.changedMeta.keukens.before.length > 0
+                      ? primaryInlineDiff.changedMeta.keukens.before.join(' / ')
+                      : 'geen'}
+                    )
+                  </span>
+                )}
+              </>
+            )}
             <span aria-hidden="true"> · </span>
-            <span>{meal.effort}</span>
+            <span className="meta-nowrap">{meal.effort}</span>
             <span aria-hidden="true"> · </span>
-            <span>{compactTime}</span>
+            <span className="meta-nowrap">{compactTime}</span>
             <span aria-hidden="true"> · </span>
             <span
-              className={
-                remainingToBuyCount === 0 ? 'editorial-in-stock-text' : undefined
-              }
+              className={`meta-nowrap${
+                remainingToBuyCount === 0 ? ' editorial-in-stock-text' : ''
+              }`}
             >
               {metaCostText}
             </span>
@@ -2374,8 +2414,14 @@ export function RecipeDetailPage() {
         recipeTitle={recipe.titel}
         currentCategory={recipe.categorie}
         originalCategory={originalRecipe?.categorie ?? recipe.categorie}
-        onSelectCategory={(nextCategory) => {
-          const result = setRecipeCategoryOverride(recipe.id, nextCategory);
+        currentKeukens={recipe.keukens ?? []}
+        originalKeukens={originalRecipe?.keukens ?? []}
+        onSave={(nextCategory, nextKeukens) => {
+          const result = setRecipeCategoryOverride(
+            recipe.id,
+            nextCategory,
+            nextKeukens
+          );
           if (result) {
             setOverrideStatusMessage(result.summary);
             setConfirmPublish(false);

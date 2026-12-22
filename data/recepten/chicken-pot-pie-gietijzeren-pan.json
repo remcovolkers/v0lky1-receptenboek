@@ -1,7 +1,10 @@
 {
   "id": "chicken-pot-pie-gietijzeren-pan",
   "titel": "Chicken Pot Pie uit de Gietijzeren Pan",
-  "categorie": "Stoof, Oven & Comfort",
+  "categorie": "Ovenschotels",
+  "keukens": [
+    "Amerikaans"
+  ],
   "effort": "Hoog",
   "rol": "hoofdgerecht",
   "aanbevolenErbij": {

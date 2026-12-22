@@ -1,7 +1,10 @@
 {
   "id": "oven-lunch-frittata",
   "titel": "Lunch-Frittata uit de Oven met Spinazie & Paprika",
-  "categorie": "Ontbijt, Lunch & Bakken",
+  "categorie": "Ontbijt & Lunch",
+  "keukens": [
+    "Italiaans"
+  ],
   "effort": "Laag",
   "rol": "hoofdgerecht",
   "basisPersonen": 4,

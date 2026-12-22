@@ -1,7 +1,10 @@
 {
   "id": "cottage-pie-gietijzeren-pan",
   "titel": "Cottage Pie uit de Gietijzeren Pan",
-  "categorie": "Stoof, Oven & Comfort",
+  "categorie": "Ovenschotels",
+  "keukens": [
+    "Brits & Pub"
+  ],
   "effort": "Gemiddeld",
   "rol": "hoofdgerecht",
   "aanbevolenErbij": {

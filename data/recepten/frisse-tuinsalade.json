@@ -1,7 +1,10 @@
 {
   "id": "frisse-tuinsalade",
   "titel": "Frisse Tuinsalade met Mosterd-Vinaigrette",
-  "categorie": "Bijgerechten, Sauzen & Basis",
+  "categorie": "Bijgerechten & Borrel",
+  "keukens": [
+    "Frans"
+  ],
   "effort": "Laag",
   "rol": "bijgerecht",
   "basisPersonen": 3,

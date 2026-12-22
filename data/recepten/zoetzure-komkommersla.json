@@ -1,7 +1,10 @@
 {
   "id": "zoetzure-komkommersla",
   "titel": "Frisse Zoetzure Komkommersla met Dille",
-  "categorie": "Bijgerechten, Sauzen & Basis",
+  "categorie": "Bijgerechten & Borrel",
+  "keukens": [
+    "Hollands"
+  ],
   "effort": "Laag",
   "rol": "bijgerecht",
   "basisPersonen": 2,

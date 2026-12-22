@@ -1,7 +1,10 @@
 {
   "id": "gevulde-groentesoep-gehaktballetjes",
   "titel": "Gevulde Groentesoep met Gehaktballetjes en Vermicelli",
-  "categorie": "Soepen & Maaltijdsalades",
+  "categorie": "Soepen",
+  "keukens": [
+    "Hollands"
+  ],
   "effort": "Gemiddeld",
   "rol": "hoofdgerecht",
   "basisPersonen": 4,

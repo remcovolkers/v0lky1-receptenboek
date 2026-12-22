@@ -95,21 +95,43 @@ describe('kitchens (Remco & Melany) + category overrides', () => {
     );
   });
 
-  it('wijzigt, parst en herstelt receptcategorie en behoudt wachtende publishedSignature bij terugzetten', () => {
+  it('wijzigt, parst en herstelt receptcategorie & wereldkeuken, ondersteunt legacy-categorieën en behoudt wachtende publishedSignature', () => {
     const base = getRecipeById('hutspot')!;
-    expect(base.categorie).toBe('Stoof, Oven & Comfort');
+    expect(base.categorie).toBe('Stamppot');
+    expect(base.keukens).toEqual(['Hollands']);
 
     const changed = setRecipeCategoryOverrideState(
       { version: 1, byRecipeId: {} },
       base,
-      'Doordeweeks & Snel',
-      '2026-12-22T18:00:00.000Z'
+      'Eenpansgerechten',
+      '2026-12-22T18:00:00.000Z',
+      ['Hollands', 'Frans']
     );
     const reparsed = parseRecipeOverridesState(JSON.parse(JSON.stringify(changed)));
-    expect(reparsed.byRecipeId.hutspot.categorie).toBe('Doordeweeks & Snel');
-    expect(applyRecipeOverride(base, reparsed.byRecipeId.hutspot).categorie).toBe(
-      'Doordeweeks & Snel'
-    );
+    expect(reparsed.byRecipeId.hutspot.categorie).toBe('Eenpansgerechten');
+    expect(reparsed.byRecipeId.hutspot.keukens).toEqual(['Hollands', 'Frans']);
+    const applied = applyRecipeOverride(base, reparsed.byRecipeId.hutspot);
+    expect(applied.categorie).toBe('Eenpansgerechten');
+    expect(applied.keukens).toEqual(['Hollands', 'Frans']);
+
+    // Legacy 7-categorie overrides uit oude localStorage/Gist worden veilig gemapt
+    const legacyParsed = parseRecipeOverridesState({
+      version: 1,
+      byRecipeId: {
+        hutspot: {
+          recipeId: 'hutspot',
+          categorie: 'Soepen & Maaltijdsalades',
+          updatedAt: '2026-12-20T12:00:00.000Z',
+        },
+        'sloppy-joes': {
+          recipeId: 'sloppy-joes',
+          categorie: 'Doordeweeks & Snel',
+          updatedAt: '2026-12-20T12:00:00.000Z',
+        },
+      },
+    });
+    expect(legacyParsed.byRecipeId.hutspot?.categorie).toBe('Soepen');
+    expect(legacyParsed.byRecipeId['sloppy-joes']).toBeUndefined();
 
     const preview = previewRecipeProposal(
       base,
@@ -117,20 +139,28 @@ describe('kitchens (Remco & Melany) + category overrides', () => {
       {
         targetRecipeId: 'hutspot',
         targetVariantId: null,
-        summary: 'Verplaats naar Doordeweeks & Snel',
-        operations: [{ type: 'update_meta', categorie: 'Doordeweeks & Snel' }],
+        summary: 'Verplaats naar Eenpansgerechten en maak fusion',
+        operations: [
+          {
+            type: 'update_meta',
+            categorie: 'Eenpansgerechten',
+            keukens: ['Hollands', 'Frans'],
+          },
+        ],
       },
       4
     );
     expect(preview.ok).toBe(true);
     expect(preview.hasBodyChanges).toBe(true);
-    expect(preview.categorieOverride).toBe('Doordeweeks & Snel');
+    expect(preview.categorieOverride).toBe('Eenpansgerechten');
+    expect(preview.keukensOverride).toEqual(['Hollands', 'Frans']);
 
     const restored = setRecipeCategoryOverrideState(
       changed,
       base,
-      'Stoof, Oven & Comfort',
-      '2026-12-22T18:05:00.000Z'
+      'Stamppot',
+      '2026-12-22T18:05:00.000Z',
+      ['Hollands']
     );
     expect(restored.byRecipeId.hutspot).toBeUndefined();
     expect(restored.deletedRecipeIds?.hutspot).toBe('2026-12-22T18:05:00.000Z');
@@ -158,7 +188,7 @@ describe('kitchens (Remco & Melany) + category overrides', () => {
     const tempCatChanged = setRecipeCategoryOverrideState(
       publishedState,
       base,
-      'Doordeweeks & Snel',
+      'Eenpansgerechten',
       '2026-12-22T18:02:00.000Z'
     );
     expect(tempCatChanged.byRecipeId.hutspot.publishedSignature).toBeUndefined();
@@ -173,7 +203,7 @@ describe('kitchens (Remco & Melany) + category overrides', () => {
     const revertedCat = setRecipeCategoryOverrideState(
       withPubAgain,
       base,
-      'Stoof, Oven & Comfort',
+      'Stamppot',
       '2026-12-22T18:04:00.000Z'
     );
     expect(revertedCat.byRecipeId.hutspot.publishedSignature).toBe(publishedSig);

@@ -1,13 +1,19 @@
 {
   "id": "gfc-crispy-fried-chicken",
   "titel": "GFC (Homemade Crispy Fried Chicken)",
-  "categorie": "Vlees, Burgers & Streetfood",
+  "categorie": "Burgers, Pizza & Streetfood",
+  "keukens": [
+    "Amerikaans"
+  ],
   "effort": "Hoog",
   "rol": "hoofdgerecht",
   "aanbevolenErbij": {
     "label": "Lekker bij de fried chicken",
     "selectie": "meerdere",
-    "receptIds": ["krokante-roast-potatoes", "zoetzure-komkommersla"]
+    "receptIds": [
+      "krokante-roast-potatoes",
+      "zoetzure-komkommersla"
+    ]
   },
   "basisPersonen": 3,
   "bereidingstijd": "ca. 45 min (+ 2 uur marineren)",

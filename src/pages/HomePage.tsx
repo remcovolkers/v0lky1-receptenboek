@@ -1,10 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowLeftRight,
   ArrowRight,
-  BookOpen,
   Check,
   ChevronDown,
   Pin,
@@ -14,6 +12,13 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
+import {
+  KeyboardEvent as ReactKeyboardEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   HomeRoleFilter,
   HomeSortMode,
@@ -28,11 +33,14 @@ import {
 import {
   EFFORT_LEVELS,
   EffortLevel,
+  LEGACY_CATEGORY_MAP,
   RECIPE_CATEGORIES,
+  RECIPE_CUISINES,
   Recipe,
   RecipeCategory,
+  RecipeCuisine,
 } from '../types/recipe';
-import { getCategoryIcon } from '../utils/categoryIcons';
+import { getCategoryIcon, getCuisineIcon } from '../utils/categoryIcons';
 import { getShortRecipeTitle } from '../utils/compose';
 import {
   formatOverviewCostDisplay,
@@ -42,6 +50,8 @@ import {
   ResolvedRecipeVariant,
 } from '../utils/variants';
 
+type HomeBrowseTab = 'gerechten' | 'keukens';
+
 function getRecipeLinkedNames(recipe: Recipe): string[] {
   return [
     ...getRecommendedAddons(recipe).map((r) => r.titel),
@@ -50,10 +60,25 @@ function getRecipeLinkedNames(recipe: Recipe): string[] {
 }
 
 function parseCategory(raw: string | null): RecipeCategory | 'Alle' {
-  if (raw && (RECIPE_CATEGORIES as readonly string[]).includes(raw)) {
+  if (!raw) return 'Alle';
+  if ((RECIPE_CATEGORIES as readonly string[]).includes(raw)) {
     return raw as RecipeCategory;
   }
+  if (raw in LEGACY_CATEGORY_MAP) {
+    return LEGACY_CATEGORY_MAP[raw] ?? 'Alle';
+  }
   return 'Alle';
+}
+
+function parseCuisine(raw: string | null): RecipeCuisine | 'Alle' {
+  if (raw && (RECIPE_CUISINES as readonly string[]).includes(raw)) {
+    return raw as RecipeCuisine;
+  }
+  return 'Alle';
+}
+
+function parseBrowseTab(raw: string | null): HomeBrowseTab {
+  return raw === 'keukens' ? 'keukens' : 'gerechten';
 }
 
 function parseEffort(raw: string | null): EffortLevel | 'Alle' {
@@ -72,23 +97,6 @@ function parseRoleFilter(raw: string | null): HomeRoleFilter {
 
 function parseSortMode(raw: string | null): HomeSortMode {
   return raw === 'minste' ? 'minste' : 'standaard';
-}
-
-function compactCategoryLabel(category: RecipeCategory): string {
-  switch (category) {
-    case 'Stoof, Oven & Comfort':
-      return 'Stoof & Comfort';
-    case 'Vlees, Burgers & Streetfood':
-      return 'Vlees & Streetfood';
-    case 'Bijgerechten, Sauzen & Basis':
-      return 'Erbij & Basis';
-    case 'Soepen & Maaltijdsalades':
-      return 'Soep & Salade';
-    case 'Ontbijt, Lunch & Bakken':
-      return 'Ontbijt & Bakken';
-    default:
-      return category;
-  }
 }
 
 function compactTimeLabel(timeDisplay: string): string {
@@ -125,9 +133,13 @@ export function HomePage() {
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const filterTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const gerechtenTabRef = useRef<HTMLButtonElement | null>(null);
+  const keukensTabRef = useRef<HTMLButtonElement | null>(null);
 
   const searchQuery = searchParams.get('q') ?? '';
   const selectedCategory = parseCategory(searchParams.get('cat'));
+  const selectedCuisine = parseCuisine(searchParams.get('keuken'));
+  const browseTab = parseBrowseTab(searchParams.get('tab'));
   const selectedEffort = parseEffort(searchParams.get('effort'));
   const selectedRole = parseRoleFilter(searchParams.get('rol'));
   const sortMode = parseSortMode(searchParams.get('sort'));
@@ -164,19 +176,25 @@ export function HomePage() {
   }, []);
 
   const updateParam = (
-    key: 'q' | 'cat' | 'effort' | 'rol' | 'sort' | 'weergave',
+    key: 'q' | 'cat' | 'keuken' | 'tab' | 'effort' | 'rol' | 'sort' | 'weergave',
     value: string,
     options?: { push?: boolean }
   ) => {
     const next = new URLSearchParams(latestParamsRef.current);
-    if (!value || value === 'Alle' || (key === 'sort' && value === 'standaard')) {
+    if (
+      !value ||
+      value === 'Alle' ||
+      (key === 'sort' && value === 'standaard') ||
+      (key === 'tab' && value === 'gerechten')
+    ) {
       next.delete(key);
     } else {
       next.set(key, value);
       if (key === 'weergave') {
         next.delete('cat');
-      } else {
-        // Zodra een zoekterm, categorie, filter of sortering actief wordt, verlaat de pure ?weergave=alle-stand
+        next.delete('keuken');
+      } else if (key !== 'tab') {
+        // Zodra een zoekterm, categorie, wereldkeuken, filter of sortering actief wordt, verlaat de pure ?weergave=alle-stand
         next.delete('weergave');
       }
     }
@@ -184,10 +202,13 @@ export function HomePage() {
     setSearchParams(next, { replace: !options?.push });
   };
 
-  const returnToCategoryTiles = () => {
-    const empty = new URLSearchParams();
-    latestParamsRef.current = empty;
-    setSearchParams(empty, { replace: false });
+  const returnToBrowseTiles = (targetTab: HomeBrowseTab = 'gerechten') => {
+    const next = new URLSearchParams();
+    if (targetTab === 'keukens') {
+      next.set('tab', 'keukens');
+    }
+    latestParamsRef.current = next;
+    setSearchParams(next, { replace: false });
   };
 
   const recipeMetricsMap = useMemo(() => {
@@ -230,6 +251,19 @@ export function HomePage() {
     return counts;
   }, [allRecipes]);
 
+  const cuisineCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const cuisine of RECIPE_CUISINES) {
+      counts.set(cuisine, 0);
+    }
+    for (const recipe of allRecipes) {
+      for (const cuisine of recipe.keukens ?? []) {
+        counts.set(cuisine, (counts.get(cuisine) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [allRecipes]);
+
   const roleCounts = useMemo(() => {
     let hoofd = 0;
     let erbij = 0;
@@ -258,6 +292,12 @@ export function HomePage() {
         return false;
       }
       if (selectedCategory !== 'Alle' && recipe.categorie !== selectedCategory) {
+        return false;
+      }
+      if (
+        selectedCuisine !== 'Alle' &&
+        !(recipe.keukens ?? []).includes(selectedCuisine)
+      ) {
         return false;
       }
       const metrics = recipeMetricsMap.get(recipe.id);
@@ -295,6 +335,7 @@ export function HomePage() {
   }, [
     allRecipes,
     selectedCategory,
+    selectedCuisine,
     selectedEffort,
     selectedRole,
     sortMode,
@@ -306,6 +347,7 @@ export function HomePage() {
 
   const activeFilterCount =
     (selectedCategory !== 'Alle' ? 1 : 0) +
+    (selectedCuisine !== 'Alle' ? 1 : 0) +
     (selectedEffort !== 'Alle' ? 1 : 0) +
     (selectedRole !== 'Alle' ? 1 : 0);
 
@@ -318,7 +360,8 @@ export function HomePage() {
     searchQuery.trim().length > 0 ||
     selectedEffort !== 'Alle' ||
     selectedRole !== 'Alle' ||
-    sortMode !== 'standaard';
+    sortMode !== 'standaard' ||
+    (selectedCategory !== 'Alle' && selectedCuisine !== 'Alle');
 
   const resetFilters = () => {
     const empty = new URLSearchParams();
@@ -351,23 +394,80 @@ export function HomePage() {
       ? filteredRecipes
       : filteredRecipes.filter((r) => !pinnedIdSet.has(r.id));
 
-  const showCategoryTiles =
+  const showBrowseTiles =
     !hasActiveFilters &&
     !showAllList &&
     selectedRole !== 'vastgezet' &&
     allRecipes.length > 0;
 
-  const isCategoryOrAllBrowse =
-    !showCategoryTiles &&
-    (selectedCategory !== 'Alle' || (showAllList && !hasActiveFilters));
+  const isTaxonomyOrAllBrowse =
+    !showBrowseTiles &&
+    (selectedCategory !== 'Alle' ||
+      selectedCuisine !== 'Alle' ||
+      (showAllList && !hasActiveFilters));
 
-  const tileCategories = useMemo(() => {
-    if (!showCategoryTiles) return [];
-    return RECIPE_CATEGORIES.map((category) => ({
-      category,
-      count: categoryCounts.get(category) ?? 0,
-    })).filter((g) => g.count > 0);
-  }, [showCategoryTiles, categoryCounts]);
+  const isCuisinePrimaryBrowse =
+    selectedCuisine !== 'Alle' && selectedCategory === 'Alle';
+
+  const activeBrowseTitle =
+    selectedCategory !== 'Alle' && selectedCuisine !== 'Alle'
+      ? `${selectedCategory} · ${selectedCuisine}`
+      : selectedCategory !== 'Alle'
+      ? selectedCategory
+      : selectedCuisine !== 'Alle'
+      ? selectedCuisine
+      : 'Alle recepten';
+
+  const isPureEmptyCategoryOrCuisine =
+    filteredRecipes.length === 0 &&
+    searchQuery.trim().length === 0 &&
+    selectedEffort === 'Alle' &&
+    selectedRole === 'Alle' &&
+    ((selectedCategory !== 'Alle' &&
+      selectedCuisine === 'Alle' &&
+      (categoryCounts.get(selectedCategory) ?? 0) === 0) ||
+      (selectedCuisine !== 'Alle' &&
+        selectedCategory === 'Alle' &&
+        (cuisineCounts.get(selectedCuisine) ?? 0) === 0));
+
+  const handleBrowseTabKeyDown = (
+    event: ReactKeyboardEvent<HTMLButtonElement>
+  ) => {
+    let nextTab: HomeBrowseTab | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      nextTab = browseTab === 'gerechten' ? 'keukens' : 'gerechten';
+    } else if (event.key === 'Home') {
+      nextTab = 'gerechten';
+    } else if (event.key === 'End') {
+      nextTab = 'keukens';
+    }
+    if (!nextTab) return;
+    event.preventDefault();
+    updateParam('tab', nextTab);
+    if (nextTab === 'gerechten') {
+      gerechtenTabRef.current?.focus();
+    } else {
+      keukensTabRef.current?.focus();
+    }
+  };
+
+  const tileCategories = useMemo(
+    () =>
+      RECIPE_CATEGORIES.map((category) => ({
+        category,
+        count: categoryCounts.get(category) ?? 0,
+      })),
+    [categoryCounts]
+  );
+
+  const tileCuisines = useMemo(
+    () =>
+      RECIPE_CUISINES.map((cuisine) => ({
+        cuisine,
+        count: cuisineCounts.get(cuisine) ?? 0,
+      })),
+    [cuisineCounts]
+  );
 
   const renderRecipeRow = (recipe: Recipe) => {
     const metrics = recipeMetricsMap.get(recipe.id)!;
@@ -446,11 +546,23 @@ export function HomePage() {
             className="editorial-recipe-link"
           >
             <span className="editorial-recipe-meta">
-              {selectedCategory === 'Alle' && (
-                <>{compactCategoryLabel(recipe.categorie)} · </>
+              {selectedCategory === 'Alle' && <>{recipe.categorie} · </>}
+              {selectedCuisine === 'Alle' &&
+                recipe.keukens &&
+                recipe.keukens.length > 0 && (
+                  <>{recipe.keukens.join(' / ')} · </>
+                )}
+              <span className="meta-nowrap">
+                {compactTimeLabel(metrics.timeDisplay)}
+              </span>
+              {!stockIsFree && (
+                <>
+                  {' · '}
+                  <span className="meta-nowrap">{costLabel}</span>
+                </>
               )}
-              {compactTimeLabel(metrics.timeDisplay)}
-              {!stockIsFree ? ` · ${costLabel}` : ''} · {effortLabel}
+              {' · '}
+              <span className="meta-nowrap">{effortLabel}</span>
               {hasDraftChanges && (
                 <span className="editorial-recipe-modified"> · Aangepast</span>
               )}
@@ -546,7 +658,7 @@ export function HomePage() {
           <div className="editorial-search-wrap home-search-input-wrap">
             <Search size={17} className="search-icon" aria-hidden="true" />
             <label htmlFor="recipe-search" className="sr-only">
-              Zoek op gerecht, ingrediënt of categorie
+              Zoek op gerecht, ingrediënt, categorie of wereldkeuken
             </label>
             <input
               ref={searchInputRef}
@@ -626,27 +738,29 @@ export function HomePage() {
             )}
           </div>
 
-          <button
-            type="button"
-            className="home-sort-link"
-            aria-label={`Sorteer: ${
-              sortMode === 'minste' ? 'Minste te halen' : 'Standaard'
-            } — wissel sorteervolgorde`}
-            onClick={() =>
-              updateParam(
-                'sort',
-                sortMode === 'minste' ? 'standaard' : 'minste'
-              )
-            }
-          >
-            <span>
-              Sorteer:{' '}
-              <strong>
-                {sortMode === 'minste' ? 'Minste te halen' : 'Standaard'}
-              </strong>
-            </span>
-            <ChevronDown size={14} aria-hidden="true" />
-          </button>
+          {filteredRecipes.length > 0 && (
+            <button
+              type="button"
+              className="home-sort-link"
+              aria-label={`Sorteer: ${
+                sortMode === 'minste' ? 'Minste te halen' : 'Standaard'
+              } — wissel sorteervolgorde`}
+              onClick={() =>
+                updateParam(
+                  'sort',
+                  sortMode === 'minste' ? 'standaard' : 'minste'
+                )
+              }
+            >
+              <span>
+                Sorteer:{' '}
+                <strong>
+                  {sortMode === 'minste' ? 'Minste te halen' : 'Standaard'}
+                </strong>
+              </span>
+              <ChevronDown size={14} aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         {shoppingListBadgeCount > 0 && (
@@ -676,134 +790,251 @@ export function HomePage() {
         )}
       </section>
 
-      {filteredRecipes.length === 0 ? (
-        <section className="empty-state editorial-empty" aria-live="polite">
-          <h2>Geen recepten gevonden</h2>
-          <p>
-            Pas je zoekterm aan of wis de actieve filters om alle recepten weer
-            te zien.
-          </p>
-          {hasActiveFilters && (
+      <div className="home-sections-stack">
+        {isTaxonomyOrAllBrowse && (
+          <div className="home-category-active-head">
             <button
               type="button"
-              className="btn btn-primary"
-              onClick={resetFilters}
+              className="back-link home-category-back-btn"
+              onClick={() =>
+                returnToBrowseTiles(
+                  isCuisinePrimaryBrowse ? 'keukens' : 'gerechten'
+                )
+              }
             >
-              <RotateCcw size={16} aria-hidden="true" />
-              <span>Alle filters wissen</span>
+              <ArrowLeft size={16} strokeWidth={1.8} aria-hidden="true" />
+              <span>
+                {isCuisinePrimaryBrowse
+                  ? 'Alle wereldkeukens'
+                  : 'Alle categorieën'}
+              </span>
             </button>
-          )}
-        </section>
-      ) : (
-        <div className="home-sections-stack">
-          {isCategoryOrAllBrowse && (
-            <div className="home-category-active-head">
-              <button
-                type="button"
-                className="back-link home-category-back-btn"
-                onClick={returnToCategoryTiles}
-              >
-                <ArrowLeft size={16} strokeWidth={1.8} aria-hidden="true" />
-                <span>Alle categorieën</span>
-              </button>
-              <h2 className="home-category-active-title">
-                {selectedCategory !== 'Alle' ? selectedCategory : 'Alle recepten'}
-              </h2>
-            </div>
-          )}
+            <h2 className="home-category-active-title">{activeBrowseTitle}</h2>
+          </div>
+        )}
 
-          {pinnedList.length > 0 && (
+        {filteredRecipes.length === 0 ? (
+          isPureEmptyCategoryOrCuisine ? (
             <section
-              className="home-recipe-section"
-              aria-label="Vastgezette recepten"
+              className="empty-state editorial-empty category-empty-state"
+              aria-live="polite"
             >
-              <h2 className="aisle-heading">Vastgezet</h2>
-              <div className="editorial-recipe-grid">
-                {pinnedList.map(renderRecipeRow)}
-              </div>
-            </section>
-          )}
-
-          {showCategoryTiles ? (
-            <section
-              className="home-recipe-section home-categories-tiles-section"
-              aria-label="Categorieën"
-            >
-              <h2 className="aisle-heading">Categorieën</h2>
-              <div className="category-tile-grid">
-                {tileCategories.map(({ category, count }) => {
-                  const Icon = getCategoryIcon(category);
-                  return (
-                    <button
-                      key={category}
-                      type="button"
-                      className="category-tile"
-                      onClick={() =>
-                        updateParam('cat', category, { push: true })
-                      }
-                    >
-                      <span className="category-tile-top">
-                        <span className="category-tile-icon" aria-hidden="true">
-                          <Icon size={20} strokeWidth={1.7} />
-                        </span>
-                        <span className="category-tile-count">{count}</span>
-                      </span>
-                      <span className="category-tile-title">
-                        {compactCategoryLabel(category)}
-                      </span>
-                    </button>
-                  );
-                })}
+              {(() => {
+                const EmptyIcon = isCuisinePrimaryBrowse
+                  ? getCuisineIcon(selectedCuisine as RecipeCuisine)
+                  : getCategoryIcon(selectedCategory as RecipeCategory);
+                return (
+                  <span className="category-empty-icon" aria-hidden="true">
+                    <EmptyIcon size={28} strokeWidth={1.6} />
+                  </span>
+                );
+              })()}
+              <h3>Nog geen recepten onder {activeBrowseTitle}</h3>
+              <p>
+                Deze plank is nog leeg — een mooi startpunt om samen met je
+                kook-coach nieuwe gerechten aan je receptenboek toe te voegen.
+              </p>
+              <div className="category-empty-actions">
                 <button
                   type="button"
-                  className="category-tile category-tile--all"
-                  onClick={() =>
-                    updateParam('weergave', 'alle', { push: true })
-                  }
+                  className="btn btn-primary"
+                  onClick={() => updateParam('weergave', 'alle', { push: true })}
                 >
-                  <span className="category-tile-top">
-                    <span className="category-tile-icon" aria-hidden="true">
-                      <BookOpen size={20} strokeWidth={1.7} />
-                    </span>
-                    <span className="category-tile-count">
-                      {allRecipes.length}
-                    </span>
-                  </span>
-                  <span className="category-tile-title">Alle recepten</span>
+                  <span>Bekijk alle {allRecipes.length} recepten</span>
+                  <ArrowRight size={16} aria-hidden="true" />
                 </button>
               </div>
             </section>
-          ) : regularList.length > 0 ? (
-            <section
-              className="home-recipe-section"
-              aria-label={
-                selectedCategory !== 'Alle'
-                  ? selectedCategory
-                  : showAllList
-                  ? 'Alle recepten'
-                  : 'Gevonden recepten'
-              }
-            >
-              {isCategoryOrAllBrowse ? (
-                pinnedList.length > 0 && (
-                  <h2 className="aisle-heading">Overige recepten</h2>
-                )
-              ) : (
-                <h2 className="aisle-heading">
-                  {selectedRole === 'vastgezet'
-                    ? 'Vastgezet'
-                    : hasActiveFilters
-                    ? 'Gevonden recepten'
-                    : 'Alle recepten'}
-                </h2>
+          ) : (
+            <section className="empty-state editorial-empty" aria-live="polite">
+              <h2>Geen recepten gevonden</h2>
+              <p>
+                Pas je zoekterm aan of wis de actieve filters om alle recepten
+                weer te zien.
+              </p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={resetFilters}
+                >
+                  <RotateCcw size={16} aria-hidden="true" />
+                  <span>Alle filters wissen</span>
+                </button>
               )}
-              <div className="editorial-recipe-grid">
-                {regularList.map(renderRecipeRow)}
-              </div>
             </section>
-          ) : null}
-        </div>
-      )}
+          )
+        ) : (
+          <>
+            {pinnedList.length > 0 && (
+              <section
+                className="home-recipe-section"
+                aria-label="Vastgezette recepten"
+              >
+                <h2 className="aisle-heading">Vastgezet</h2>
+                <div className="editorial-recipe-grid">
+                  {pinnedList.map(renderRecipeRow)}
+                </div>
+              </section>
+            )}
+
+            {showBrowseTiles ? (
+              <section
+                className="home-recipe-section home-categories-tiles-section"
+                aria-label={
+                  browseTab === 'keukens' ? 'Wereldkeukens' : 'Categorieën'
+                }
+              >
+                <div className="home-browse-bar">
+                  <div
+                    className="underline-tabs home-browse-tabs"
+                    role="tablist"
+                    aria-label="Blader op gerechten of wereldkeukens"
+                  >
+                    <button
+                      ref={gerechtenTabRef}
+                      id="home-tab-gerechten"
+                      type="button"
+                      role="tab"
+                      aria-selected={browseTab === 'gerechten'}
+                      aria-controls="home-panel-gerechten"
+                      tabIndex={browseTab === 'gerechten' ? 0 : -1}
+                      className={`underline-tab${
+                        browseTab === 'gerechten' ? ' underline-tab--active' : ''
+                      }`}
+                      onClick={() => updateParam('tab', 'gerechten')}
+                      onKeyDown={handleBrowseTabKeyDown}
+                    >
+                      Gerechten
+                    </button>
+                    <button
+                      ref={keukensTabRef}
+                      id="home-tab-keukens"
+                      type="button"
+                      role="tab"
+                      aria-selected={browseTab === 'keukens'}
+                      aria-controls="home-panel-keukens"
+                      tabIndex={browseTab === 'keukens' ? 0 : -1}
+                      className={`underline-tab${
+                        browseTab === 'keukens' ? ' underline-tab--active' : ''
+                      }`}
+                      onClick={() => updateParam('tab', 'keukens')}
+                      onKeyDown={handleBrowseTabKeyDown}
+                    >
+                      Wereldkeukens
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="text-link-btn home-browse-all-link"
+                    onClick={() =>
+                      updateParam('weergave', 'alle', { push: true })
+                    }
+                  >
+                    <span>Alle recepten</span>
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </button>
+                </div>
+
+                {browseTab === 'gerechten' ? (
+                  <div
+                    id="home-panel-gerechten"
+                    className="category-tile-grid"
+                    role="tabpanel"
+                    aria-labelledby="home-tab-gerechten"
+                  >
+                    {tileCategories.map(({ category, count }) => {
+                      const Icon = getCategoryIcon(category);
+                      return (
+                        <button
+                          key={category}
+                          type="button"
+                          className={`category-tile${
+                            count === 0 ? ' category-tile--empty' : ''
+                          }`}
+                          onClick={() =>
+                            updateParam('cat', category, { push: true })
+                          }
+                        >
+                          <span className="category-tile-top">
+                            <span
+                              className="category-tile-icon"
+                              aria-hidden="true"
+                            >
+                              <Icon size={19} strokeWidth={1.7} />
+                            </span>
+                            <span className="category-tile-count">{count}</span>
+                          </span>
+                          <span className="category-tile-title">{category}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div
+                    id="home-panel-keukens"
+                    className="category-tile-grid"
+                    role="tabpanel"
+                    aria-labelledby="home-tab-keukens"
+                  >
+                    {tileCuisines.map(({ cuisine, count }) => {
+                      const Icon = getCuisineIcon(cuisine);
+                      return (
+                        <button
+                          key={cuisine}
+                          type="button"
+                          className={`category-tile${
+                            count === 0 ? ' category-tile--empty' : ''
+                          }`}
+                          onClick={() =>
+                            updateParam('keuken', cuisine, { push: true })
+                          }
+                        >
+                          <span className="category-tile-top">
+                            <span
+                              className="category-tile-icon"
+                              aria-hidden="true"
+                            >
+                              <Icon size={19} strokeWidth={1.7} />
+                            </span>
+                            <span className="category-tile-count">{count}</span>
+                          </span>
+                          <span className="category-tile-title">{cuisine}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            ) : regularList.length > 0 ? (
+              <section
+                className="home-recipe-section"
+                aria-label={
+                  isTaxonomyOrAllBrowse ? activeBrowseTitle : 'Gevonden recepten'
+                }
+              >
+                {isTaxonomyOrAllBrowse ? (
+                  pinnedList.length > 0 && (
+                    <h2 className="aisle-heading">Overige recepten</h2>
+                  )
+                ) : (
+                  <h2 className="aisle-heading">
+                    {selectedRole === 'vastgezet'
+                      ? 'Vastgezet'
+                      : hasActiveFilters
+                      ? 'Gevonden recepten'
+                      : 'Alle recepten'}
+                  </h2>
+                )}
+                <div className="editorial-recipe-grid">
+                  {regularList.map(renderRecipeRow)}
+                </div>
+              </section>
+            ) : null}
+          </>
+        )}
+      </div>
 
       <RecipeFilterDrawer
         isOpen={isFilterOpen}
@@ -813,13 +1044,16 @@ export function HomePage() {
         selectedRole={selectedRole}
         selectedEffort={selectedEffort}
         selectedCategory={selectedCategory}
+        selectedCuisine={selectedCuisine}
         sortMode={sortMode}
         roleCounts={roleCounts}
         categoryCounts={categoryCounts}
+        cuisineCounts={cuisineCounts}
         hasActiveFilters={hasActiveFilters}
         onSelectRole={(role) => updateParam('rol', role)}
         onSelectEffort={(effort) => updateParam('effort', effort)}
         onSelectCategory={(cat) => updateParam('cat', cat)}
+        onSelectCuisine={(keuken) => updateParam('keuken', keuken)}
         onSelectSort={(sort) => updateParam('sort', sort)}
         onResetFilters={resetFilters}
         returnFocusRef={filterTriggerRef}

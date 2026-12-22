@@ -1,7 +1,10 @@
 {
   "id": "rookworst-met-stamppotjus",
   "titel": "Gelderse Rookworst met snelle stamppotjus",
-  "categorie": "Bijgerechten, Sauzen & Basis",
+  "categorie": "Vlees & Kip",
+  "keukens": [
+    "Hollands"
+  ],
   "effort": "Laag",
   "rol": "bijgerecht",
   "basisPersonen": 4,

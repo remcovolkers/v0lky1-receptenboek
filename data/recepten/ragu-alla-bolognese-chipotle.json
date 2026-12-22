@@ -1,7 +1,10 @@
 {
   "id": "ragu-alla-bolognese-chipotle",
   "titel": "Ragù alla Bolognese met Chipotle (Dubbele Batch)",
-  "categorie": "Pasta, Rijst & Noedels",
+  "categorie": "Pasta & Risotto",
+  "keukens": [
+    "Italiaans"
+  ],
   "effort": "Hoog",
   "rol": "hoofdgerecht",
   "aanbevolenErbij": {

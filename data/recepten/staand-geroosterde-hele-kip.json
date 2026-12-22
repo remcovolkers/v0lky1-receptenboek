@@ -1,7 +1,10 @@
 {
   "id": "staand-geroosterde-hele-kip",
   "titel": "Staand Geroosterde Hele Kip met Aardappels",
-  "categorie": "Stoof, Oven & Comfort",
+  "categorie": "Vlees & Kip",
+  "keukens": [
+    "Frans"
+  ],
   "effort": "Gemiddeld",
   "rol": "hoofdgerecht",
   "aanbevolenErbij": {

@@ -1,7 +1,10 @@
 {
   "id": "chili-con-carne",
   "titel": "Klassieke Chili con Carne",
-  "categorie": "Stoof, Oven & Comfort",
+  "categorie": "Stoof",
+  "keukens": [
+    "Mexicaans"
+  ],
   "effort": "Gemiddeld",
   "rol": "hoofdgerecht",
   "basisPersonen": 4,

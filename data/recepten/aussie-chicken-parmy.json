@@ -1,7 +1,10 @@
 {
   "id": "aussie-chicken-parmy",
   "titel": "Aussie Pub Style Chicken Parmy",
-  "categorie": "Vlees, Burgers & Streetfood",
+  "categorie": "Vlees & Kip",
+  "keukens": [
+    "Brits & Pub"
+  ],
   "effort": "Gemiddeld",
   "rol": "hoofdgerecht",
   "aanbevolenErbij": {

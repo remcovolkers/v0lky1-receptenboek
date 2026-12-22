@@ -1,14 +1,55 @@
 export const RECIPE_CATEGORIES = [
-  'Doordeweeks & Snel',
-  'Stoof, Oven & Comfort',
-  'Pasta, Rijst & Noedels',
-  'Vlees, Burgers & Streetfood',
-  'Soepen & Maaltijdsalades',
-  'Bijgerechten, Sauzen & Basis',
-  'Ontbijt, Lunch & Bakken',
+  'Vlees & Kip',
+  'Vis & Zeevruchten',
+  'Vegetarisch',
+  'Stoof',
+  'Ovenschotels',
+  'Stamppot',
+  'Eenpansgerechten',
+  'Pasta & Risotto',
+  'Rijst & Noedels',
+  'Burgers, Pizza & Streetfood',
+  'Soepen',
+  'Salades & Bowls',
+  'Ontbijt & Lunch',
+  'Taart, Gebak & Zoet',
+  'Bijgerechten & Borrel',
+  'Sauzen & Basis',
 ] as const;
 
 export type RecipeCategory = (typeof RECIPE_CATEGORIES)[number];
+
+/**
+ * Achterwaartse mapping voor oudere categorie-overrides in bestaande localStorage / Gist-data.
+ * 'Doordeweeks & Snel' was een effort-as en vervalt veilig (null).
+ */
+export const LEGACY_CATEGORY_MAP: Readonly<Record<string, RecipeCategory | null>> = {
+  'Doordeweeks & Snel': null,
+  'Stoof, Oven & Comfort': 'Stoof',
+  'Pasta, Rijst & Noedels': 'Rijst & Noedels',
+  'Vlees, Burgers & Streetfood': 'Vlees & Kip',
+  'Soepen & Maaltijdsalades': 'Soepen',
+  'Bijgerechten, Sauzen & Basis': 'Bijgerechten & Borrel',
+  'Ontbijt, Lunch & Bakken': 'Ontbijt & Lunch',
+};
+
+export const RECIPE_CUISINES = [
+  'Hollands',
+  'Italiaans',
+  'Mexicaans',
+  'Aziatisch',
+  'Amerikaans',
+  'Brits & Pub',
+  'Frans',
+  'Spaans',
+  'Grieks',
+  'Midden-Oosters',
+  'Indiaas',
+] as const;
+
+export type RecipeCuisine = (typeof RECIPE_CUISINES)[number];
+
+export const MAX_CUISINES_PER_RECIPE = 2;
 
 export const EFFORT_LEVELS = ['Laag', 'Gemiddeld', 'Hoog'] as const;
 export type EffortLevel = (typeof EFFORT_LEVELS)[number];
@@ -97,6 +138,8 @@ export interface Recipe {
   id: string;
   titel: string;
   categorie: RecipeCategory;
+  /** Optionele wereldkeuken(s), maximaal 2 voor fusion-gerechten (bijv. ['Mexicaans', 'Aziatisch']). */
+  keukens?: RecipeCuisine[];
   effort: EffortLevel;
   rol?: RecipeRole;
   aanbevolenErbij?: RecipePairingConfig;
@@ -115,6 +158,7 @@ export interface RecipeIndexEntry {
   bestand: string;
   titel: string;
   categorie: RecipeCategory;
+  keukens?: RecipeCuisine[];
   effort: EffortLevel;
   rol?: RecipeRole;
   basisPersonen: number;

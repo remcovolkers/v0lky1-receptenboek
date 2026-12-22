@@ -1,7 +1,11 @@
 {
   "id": "gochujang-kip-fajitas",
   "titel": "Mexicaans-Koreaanse Fajita's met Gochujang-Kip",
-  "categorie": "Doordeweeks & Snel",
+  "categorie": "Burgers, Pizza & Streetfood",
+  "keukens": [
+    "Mexicaans",
+    "Aziatisch"
+  ],
   "effort": "Laag",
   "rol": "hoofdgerecht",
   "basisPersonen": 4,

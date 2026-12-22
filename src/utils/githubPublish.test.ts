@@ -44,6 +44,7 @@ describe('githubPublish — definitief opslaan op remcovolkers/v0lky1-receptenbo
           bestand: `${base.id}.json`,
           titel: base.titel,
           categorie: base.categorie,
+          keukens: base.keukens,
           effort: base.effort,
           rol: base.rol,
           basisPersonen: base.basisPersonen,
@@ -107,6 +108,7 @@ describe('githubPublish — definitief opslaan op remcovolkers/v0lky1-receptenbo
           bestand: `${base.id}.json`,
           titel: base.titel,
           categorie: base.categorie,
+          keukens: base.keukens,
           effort: base.effort,
           rol: base.rol,
           basisPersonen: base.basisPersonen,
@@ -151,5 +153,77 @@ describe('githubPublish — definitief opslaan op remcovolkers/v0lky1-receptenbo
     expect(res.updatedIndex).toBe(true);
     expect(res.commitSha).toBe('new-commit-sha');
     expect(fetchMock).toHaveBeenCalledTimes(7);
+  });
+
+  it('werkt index.json atomair bij wanneer wereldkeukens wijzigen', async () => {
+    const base = getRecipeById('hutspot')!;
+    const modified = {
+      ...base,
+      keukens: ['Hollands', 'Frans'] as typeof base.keukens,
+    };
+
+    const mockIndex = {
+      version: 1,
+      recepten: [
+        {
+          id: base.id,
+          bestand: `${base.id}.json`,
+          titel: base.titel,
+          categorie: base.categorie,
+          keukens: base.keukens,
+          effort: base.effort,
+          rol: base.rol,
+          basisPersonen: base.basisPersonen,
+          bereidingstijd: base.bereidingstijd,
+          extraKostenSchatting: base.extraKostenSchatting,
+        },
+      ],
+    };
+
+    let postedTreeBody: { tree: Array<{ path: string; content: string }> } | null = null;
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ sha: 'r-sha' }), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            sha: 'i-sha',
+            content: Buffer.from(JSON.stringify(mockIndex), 'utf8').toString('base64'),
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ object: { sha: 'head-sha' } }), { status: 200 })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ tree: { sha: 'tree-sha' } }), { status: 200 })
+      )
+      .mockImplementationOnce(async (_url, init) => {
+        postedTreeBody = JSON.parse(String(init?.body ?? '{}'));
+        return new Response(JSON.stringify({ sha: 'new-tree-sha' }), { status: 201 });
+      })
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            sha: 'keuken-commit-sha',
+            html_url: 'https://github.com/remcovolkers/v0lky1-receptenboek/commit/keuken-commit-sha',
+          }),
+          { status: 201 }
+        )
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 200 }));
+
+    const res = await publishRecipeToGitHub({
+      token: 'github_pat_test',
+      recipe: modified,
+      fetchImpl: fetchMock,
+    });
+
+    expect(res.updatedIndex).toBe(true);
+    const updatedIndexEntry = JSON.parse(
+      postedTreeBody!.tree.find((t) => t.path === 'data/recepten/index.json')!.content
+    ).recepten[0];
+    expect(updatedIndexEntry.keukens).toEqual(['Hollands', 'Frans']);
   });
 });

@@ -1,7 +1,10 @@
 {
   "id": "pigs-in-a-blanket",
   "titel": "Krokante Pigs in a Blanket",
-  "categorie": "Bijgerechten, Sauzen & Basis",
+  "categorie": "Bijgerechten & Borrel",
+  "keukens": [
+    "Amerikaans"
+  ],
   "effort": "Laag",
   "rol": "bijgerecht",
   "basisPersonen": 4,

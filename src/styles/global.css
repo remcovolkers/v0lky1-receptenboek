@@ -1199,6 +1199,10 @@ html[data-theme='dark'] .check-input:checked::before {
   line-height: 1.35;
 }
 
+.meta-nowrap {
+  white-space: nowrap;
+}
+
 .editorial-recipe-title {
   font-family: var(--font-serif);
   font-size: 1.24rem;
@@ -3936,14 +3940,53 @@ html[data-theme='dark'] .check-input:checked::before {
   border-bottom: 0;
 }
 
-/* ---------- Categorie-tegels met iconen op Home (Warm Editorial Paper) ---------- */
+/* ---------- Categorie- & Wereldkeuken-tegels op Home (Warm Editorial Paper) ---------- */
+.home-browse-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 0.85rem;
+}
+
+.home-browse-tabs {
+  border-bottom: 0;
+  gap: 0.15rem 1.1rem;
+  flex-wrap: nowrap;
+}
+
+.home-browse-all-link {
+  flex-shrink: 0;
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 400px) {
+  .home-browse-tabs {
+    gap: 0.15rem 0.75rem;
+  }
+
+  .home-browse-tabs .underline-tab,
+  .home-browse-all-link {
+    font-size: 0.84rem;
+  }
+}
+
 .category-tile-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.7rem;
+  gap: 0.6rem;
 }
 
-@media (min-width: 760px) {
+@media (min-width: 640px) {
+  .category-tile-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.8rem;
+  }
+}
+
+@media (min-width: 960px) {
   .category-tile-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.9rem;
@@ -3960,9 +4003,9 @@ html[data-theme='dark'] .check-input:checked::before {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 0.95rem;
-  min-height: 108px;
-  padding: 0.95rem 1rem 0.9rem;
+  gap: 0.62rem;
+  min-height: 90px;
+  padding: 0.76rem 0.72rem 0.74rem;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: var(--bg-surface);
@@ -3972,11 +4015,24 @@ html[data-theme='dark'] .check-input:checked::before {
   transition: border-color 140ms ease, background-color 140ms ease;
 }
 
-.category-tile--all {
-  background: var(--bg-subtle);
+@media (min-width: 960px) {
+  .category-tile {
+    gap: 0.85rem;
+    min-height: 104px;
+    padding: 0.9rem 1rem 0.88rem;
+  }
 }
 
-.category-tile--all .category-tile-icon {
+.category-tile--empty {
+  background: var(--bg-canvas);
+  border-style: dashed;
+}
+
+.category-tile--empty .category-tile-icon {
+  color: var(--ink-muted);
+}
+
+.category-tile--empty .category-tile-title {
   color: var(--ink-secondary);
 }
 
@@ -3986,9 +4042,150 @@ html[data-theme='dark'] .check-input:checked::before {
     background: var(--bg-subtle);
   }
 
-  .category-tile--all:hover {
-    background: var(--bg-hover);
+  .category-tile--empty:hover {
+    border-style: solid;
+    background: var(--bg-subtle);
   }
+
+  .category-tile--empty:hover .category-tile-title {
+    color: var(--ink-primary);
+  }
+}
+
+.category-empty-state {
+  padding: 2.25rem 1rem 2.75rem;
+}
+
+.category-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--accent-ink);
+}
+
+.category-empty-state h3 {
+  font-family: var(--font-serif);
+  font-size: 1.32rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.category-empty-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+/* Wereldkeuken & hoofdcategorie compacte 2-koloms toggle-grid in Categorie & wereldkeuken drawer */
+.category-drawer-current {
+  margin: -0.25rem 0 0.9rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+.category-drawer-current strong {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.category-drawer-current-label {
+  color: var(--ink-muted);
+}
+
+.cuisine-drawer-hint {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  margin: 0.25rem 0 0.5rem;
+}
+
+.cuisine-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.42rem;
+}
+
+.cuisine-toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  min-height: var(--touch-min);
+  padding: 0.42rem 0.55rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-size: 0.83rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.cuisine-toggle-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  min-width: 0;
+}
+
+.cuisine-toggle-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cuisine-toggle-label {
+  overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  line-height: 1.2;
+}
+
+.cuisine-toggle-orig {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  line-height: 1.2;
+}
+
+.cuisine-toggle-btn--active {
+  border-color: var(--accent);
+  background: var(--bg-subtle);
+  font-weight: 600;
+}
+
+.cuisine-toggle-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .cuisine-toggle-btn:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    background: var(--bg-subtle);
+  }
+}
+
+.category-drawer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.category-drawer-footer .btn {
+  flex: 1;
 }
 
 .recipe-meta-changed {
@@ -4057,11 +4254,19 @@ html[data-theme='dark'] .check-input:checked::before {
 
 .category-tile-title {
   font-family: var(--font-serif);
-  font-size: 1.06rem;
+  font-size: clamp(0.88rem, 3.7vw, 0.96rem);
   font-weight: 600;
   line-height: 1.24;
   color: var(--ink-primary);
   overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
+@media (min-width: 960px) {
+  .category-tile-title {
+    font-size: 1.04rem;
+  }
 }
 
 .home-category-active-head {

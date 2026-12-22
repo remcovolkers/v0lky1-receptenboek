@@ -5,7 +5,10 @@
       "id": "hutspot",
       "bestand": "hutspot.json",
       "titel": "Klassieke smeuïge Hutspot",
-      "categorie": "Stoof, Oven & Comfort",
+      "categorie": "Stamppot",
+      "keukens": [
+        "Hollands"
+      ],
       "effort": "Laag",
       "rol": "hoofdgerecht",
       "basisPersonen": 4,
@@ -16,7 +19,10 @@
       "id": "omas-gehaktballen",
       "bestand": "omas-gehaktballen.json",
       "titel": "Oma's sappige Gehaktballen met uienjus",
-      "categorie": "Vlees, Burgers & Streetfood",
+      "categorie": "Vlees & Kip",
+      "keukens": [
+        "Hollands"
+      ],
       "effort": "Gemiddeld",
       "rol": "bijgerecht",
       "basisPersonen": 4,
@@ -27,7 +33,10 @@
       "id": "rookworst-met-stamppotjus",
       "bestand": "rookworst-met-stamppotjus.json",
       "titel": "Gelderse Rookworst met snelle stamppotjus",
-      "categorie": "Bijgerechten, Sauzen & Basis",
+      "categorie": "Vlees & Kip",
+      "keukens": [
+        "Hollands"
+      ],
       "effort": "Laag",
       "rol": "bijgerecht",
       "basisPersonen": 4,
@@ -38,7 +47,10 @@
       "id": "sticky-korean-beef-noodles",
       "bestand": "sticky-korean-beef-noodles.json",
       "titel": "Sticky Korean Beef Noodles",
-      "categorie": "Pasta, Rijst & Noedels",
+      "categorie": "Rijst & Noedels",
+      "keukens": [
+        "Aziatisch"
+      ],
       "effort": "Laag",
       "basisPersonen": 4,
       "bereidingstijd": "ca. 20 minuten",
@@ -48,7 +60,10 @@
       "id": "boeren-aardappelschotel-met-spek",
       "bestand": "boeren-aardappelschotel-met-spek.json",
       "titel": "Eenpans Boeren-Aardappelschotel met Spek en Groente",
-      "categorie": "Doordeweeks & Snel",
+      "categorie": "Eenpansgerechten",
+      "keukens": [
+        "Hollands"
+      ],
       "effort": "Laag",
       "rol": "hoofdgerecht",
       "basisPersonen": 2,
@@ -56,21 +71,27 @@
       "extraKostenSchatting": 7.5
     },
     {
-      "id": "honing-mosterd-glaze",
-      "bestand": "honing-mosterd-glaze.json",
-      "titel": "Simpele Honing-Mosterd Glaze (voor Beenham)",
-      "categorie": "Bijgerechten, Sauzen & Basis",
-      "effort": "Laag",
-      "rol": "bijgerecht",
+      "id": "beenham-honing-mosterd-glaze",
+      "bestand": "beenham-honing-mosterd-glaze.json",
+      "titel": "Geglazuurde Beenham met Honing-Mosterd Glaze",
+      "categorie": "Vlees & Kip",
+      "keukens": [
+        "Hollands"
+      ],
+      "effort": "Gemiddeld",
+      "rol": "hoofdgerecht",
       "basisPersonen": 4,
-      "bereidingstijd": "ca. 5 minuten",
-      "extraKostenSchatting": 1.5
+      "bereidingstijd": "ca. 55 minuten",
+      "extraKostenSchatting": 10.25
     },
     {
       "id": "gebraden-varkenshaas",
       "bestand": "gebraden-varkenshaas.json",
       "titel": "Gebraden Varkenshaas in Roomboter",
-      "categorie": "Vlees, Burgers & Streetfood",
+      "categorie": "Vlees & Kip",
+      "keukens": [
+        "Hollands"
+      ],
       "effort": "Laag",
       "rol": "hoofdgerecht",
       "basisPersonen": 2,
@@ -81,7 +102,7 @@
       "id": "snelle-aardappel-roast",
       "bestand": "snelle-aardappel-roast.json",
       "titel": "Snelle Aardappel Roast uit de Oven",
-      "categorie": "Bijgerechten, Sauzen & Basis",
+      "categorie": "Bijgerechten & Borrel",
       "effort": "Laag",
       "rol": "bijgerecht",
       "basisPersonen": 2,
@@ -92,18 +113,24 @@
       "id": "zoetzure-komkommersla",
       "bestand": "zoetzure-komkommersla.json",
       "titel": "Frisse Zoetzure Komkommersla met Dille",
-      "categorie": "Bijgerechten, Sauzen & Basis",
+      "categorie": "Bijgerechten & Borrel",
+      "keukens": [
+        "Hollands"
+      ],
       "effort": "Laag",
       "rol": "bijgerecht",
       "basisPersonen": 2,
       "bereidingstijd": "ca. 10 minuten",
-      "extraKostenSchatting": 3.0
+      "extraKostenSchatting": 3
     },
     {
       "id": "eenpansgerecht-rookworst-rijst",
       "bestand": "eenpansgerecht-rookworst-rijst.json",
       "titel": "Eenpansgerecht met Rookworst, Rijst en Groenten",
-      "categorie": "Pasta, Rijst & Noedels",
+      "categorie": "Rijst & Noedels",
+      "keukens": [
+        "Hollands"
+      ],
       "effort": "Gemiddeld",
       "rol": "hoofdgerecht",
       "basisPersonen": 4,
@@ -114,7 +141,10 @@
       "id": "eenpans-jambalaya-kip-rookworst",
       "bestand": "eenpans-jambalaya-kip-rookworst.json",
       "titel": "Kruidige Eenpans-Jambalaya (Kip & Rookworst)",
-      "categorie": "Pasta, Rijst & Noedels",
+      "categorie": "Rijst & Noedels",
+      "keukens": [
+        "Amerikaans"
+      ],
       "effort": "Gemiddeld",
       "rol": "hoofdgerecht",
       "basisPersonen": 4,
@@ -125,18 +155,24 @@
       "id": "kip-sucuk-stoof",
       "bestand": "kip-sucuk-stoof.json",
       "titel": "Één-Pan Wonder (Kip & Sucuk Stoof)",
-      "categorie": "Stoof, Oven & Comfort",
+      "categorie": "Stoof",
+      "keukens": [
+        "Midden-Oosters"
+      ],
       "effort": "Gemiddeld",
       "rol": "hoofdgerecht",
       "basisPersonen": 4,
       "bereidingstijd": "ca. 45 minuten",
-      "extraKostenSchatting": 16.0
+      "extraKostenSchatting": 16
     },
     {
       "id": "chicken-pot-pie-gietijzeren-pan",
       "bestand": "chicken-pot-pie-gietijzeren-pan.json",
       "titel": "Chicken Pot Pie uit de Gietijzeren Pan",
-      "categorie": "Stoof, Oven & Comfort",
+      "categorie": "Ovenschotels",
+      "keukens": [
+        "Amerikaans"
+      ],
       "effort": "Hoog",
       "rol": "hoofdgerecht",
       "basisPersonen": 4,
@@ -147,7 +183,11 @@
       "id": "kimchi-crunch-smashburgers",
       "bestand": "kimchi-crunch-smashburgers.json",
       "titel": "Kimchi Crunch Smashburgers",
-      "categorie": "Vlees, Burgers & Streetfood",
+      "categorie": "Burgers, Pizza & Streetfood",
+      "keukens": [
+        "Amerikaans",
+        "Aziatisch"
+      ],
       "effort": "Laag",
       "rol": "hoofdgerecht",
       "basisPersonen": 4,
@@ -158,7 +198,10 @@
       "id": "aussie-chicken-parmy",
       "bestand": "aussie-chicken-parmy.json",
       "titel": "Aussie Pub Style Chicken Parmy",
-      "categorie": "Vlees, Burgers & Streetfood",
+      "categorie": "Vlees & Kip",
+      "keukens": [
+        "Brits & Pub"
+      ],
       "effort": "Gemiddeld",
       "rol": "hoofdgerecht",
       "basisPersonen": 3,
@@ -169,7 +212,10 @@
       "id": "krokante-roast-potatoes",
       "bestand": "krokante-roast-potatoes.json",
       "titel": "Krokante Roast Potatoes (Voorgekookt & Opgeruwd)",
-      "categorie": "Bijgerechten, Sauzen & Basis",
+      "categorie": "Bijgerechten & Borrel",
+      "keukens": [
+        "Brits & Pub"
+      ],
       "effort": "Gemiddeld",
       "rol": "bijgerecht",
       "basisPersonen": 3,
@@ -180,7 +226,10 @@
       "id": "frisse-tuinsalade",
       "bestand": "frisse-tuinsalade.json",
       "titel": "Frisse Tuinsalade met Mosterd-Vinaigrette",
-      "categorie": "Bijgerechten, Sauzen & Basis",
+      "categorie": "Bijgerechten & Borrel",
+      "keukens": [
+        "Frans"
+      ],
       "effort": "Laag",
       "rol": "bijgerecht",
       "basisPersonen": 3,
@@ -191,7 +240,10 @@
       "id": "gfc-crispy-fried-chicken",
       "bestand": "gfc-crispy-fried-chicken.json",
       "titel": "GFC (Homemade Crispy Fried Chicken)",
-      "categorie": "Vlees, Burgers & Streetfood",
+      "categorie": "Burgers, Pizza & Streetfood",
+      "keukens": [
+        "Amerikaans"
+      ],
       "effort": "Hoog",
       "rol": "hoofdgerecht",
       "basisPersonen": 3,
@@ -202,7 +254,10 @@
       "id": "gevulde-groentesoep-gehaktballetjes",
       "bestand": "gevulde-groentesoep-gehaktballetjes.json",
       "titel": "Gevulde Groentesoep met Gehaktballetjes en Vermicelli",
-      "categorie": "Soepen & Maaltijdsalades",
+      "categorie": "Soepen",
+      "keukens": [
+        "Hollands"
+      ],
       "effort": "Gemiddeld",
       "rol": "hoofdgerecht",
       "basisPersonen": 4,
@@ -213,7 +268,10 @@
       "id": "klassieke-hollandse-kippensoep",
       "bestand": "klassieke-hollandse-kippensoep.json",
       "titel": "Klassieke Hollandse Kippensoep",
-      "categorie": "Soepen & Maaltijdsalades",
+      "categorie": "Soepen",
+      "keukens": [
+        "Hollands"
+      ],
       "effort": "Gemiddeld",
       "rol": "hoofdgerecht",
       "basisPersonen": 8,
@@ -224,7 +282,10 @@
       "id": "hollandse-pannenkoeken-spek-rumrozijnen",
       "bestand": "hollandse-pannenkoeken-spek-rumrozijnen.json",
       "titel": "Klassieke Hollandse Pannenkoeken (Spek & Rumrozijnen)",
-      "categorie": "Ontbijt, Lunch & Bakken",
+      "categorie": "Ontbijt & Lunch",
+      "keukens": [
+        "Hollands"
+      ],
       "effort": "Gemiddeld",
       "rol": "hoofdgerecht",
       "basisPersonen": 4,
@@ -235,7 +296,10 @@
       "id": "oreo-cheesecake-hybride-taart",
       "bestand": "oreo-cheesecake-hybride-taart.json",
       "titel": "Oreo Cheesecake Hybride Taart (26 cm)",
-      "categorie": "Ontbijt, Lunch & Bakken",
+      "categorie": "Taart, Gebak & Zoet",
+      "keukens": [
+        "Amerikaans"
+      ],
       "effort": "Hoog",
       "rol": "hoofdgerecht",
       "basisPersonen": 12,
@@ -246,7 +310,10 @@
       "id": "cottage-pie-gietijzeren-pan",
       "bestand": "cottage-pie-gietijzeren-pan.json",
       "titel": "Cottage Pie uit de Gietijzeren Pan",
-      "categorie": "Stoof, Oven & Comfort",
+      "categorie": "Ovenschotels",
+      "keukens": [
+        "Brits & Pub"
+      ],
       "effort": "Gemiddeld",
       "rol": "hoofdgerecht",
       "basisPersonen": 4,
@@ -257,7 +324,10 @@
       "id": "stoofvlees-met-bokbier",
       "bestand": "stoofvlees-met-bokbier.json",
       "titel": "Stoofvlees met Bokbier en Ontbijtkoek",
-      "categorie": "Stoof, Oven & Comfort",
+      "categorie": "Stoof",
+      "keukens": [
+        "Hollands"
+      ],
       "effort": "Hoog",
       "rol": "hoofdgerecht",
       "basisPersonen": 4,
@@ -268,7 +338,10 @@
       "id": "ragu-alla-bolognese-chipotle",
       "bestand": "ragu-alla-bolognese-chipotle.json",
       "titel": "Ragù alla Bolognese met Chipotle (Dubbele Batch)",
-      "categorie": "Pasta, Rijst & Noedels",
+      "categorie": "Pasta & Risotto",
+      "keukens": [
+        "Italiaans"
+      ],
       "effort": "Hoog",
       "rol": "hoofdgerecht",
       "basisPersonen": 8,
@@ -279,7 +352,10 @@
       "id": "aardappel-bolognese-gratin",
       "bestand": "aardappel-bolognese-gratin.json",
       "titel": "Aardappel-Bolognese Gratin uit de Oven",
-      "categorie": "Stoof, Oven & Comfort",
+      "categorie": "Ovenschotels",
+      "keukens": [
+        "Italiaans"
+      ],
       "effort": "Gemiddeld",
       "rol": "hoofdgerecht",
       "basisPersonen": 4,
@@ -290,7 +366,11 @@
       "id": "detroit-style-pan-pizza",
       "bestand": "detroit-style-pan-pizza.json",
       "titel": "Pan-Pizza / Detroit Style Pizza (Gietijzeren Pan)",
-      "categorie": "Vlees, Burgers & Streetfood",
+      "categorie": "Burgers, Pizza & Streetfood",
+      "keukens": [
+        "Amerikaans",
+        "Italiaans"
+      ],
       "effort": "Hoog",
       "rol": "hoofdgerecht",
       "basisPersonen": 2,
@@ -301,18 +381,24 @@
       "id": "shakshuka-met-rundergehakt",
       "bestand": "shakshuka-met-rundergehakt.json",
       "titel": "Kruidige Shakshuka met Rundergehakt",
-      "categorie": "Doordeweeks & Snel",
+      "categorie": "Eenpansgerechten",
+      "keukens": [
+        "Midden-Oosters"
+      ],
       "effort": "Laag",
       "rol": "hoofdgerecht",
       "basisPersonen": 4,
       "bereidingstijd": "ca. 25 minuten",
-      "extraKostenSchatting": 17.0
+      "extraKostenSchatting": 17
     },
     {
       "id": "staand-geroosterde-hele-kip",
       "bestand": "staand-geroosterde-hele-kip.json",
       "titel": "Staand Geroosterde Hele Kip met Aardappels",
-      "categorie": "Stoof, Oven & Comfort",
+      "categorie": "Vlees & Kip",
+      "keukens": [
+        "Frans"
+      ],
       "effort": "Gemiddeld",
       "rol": "hoofdgerecht",
       "basisPersonen": 4,
@@ -323,7 +409,10 @@
       "id": "mexicaanse-aardappelschotel",
       "bestand": "mexicaanse-aardappelschotel.json",
       "titel": "Mexicaanse Aardappelschotel met Gehakt",
-      "categorie": "Doordeweeks & Snel",
+      "categorie": "Eenpansgerechten",
+      "keukens": [
+        "Mexicaans"
+      ],
       "effort": "Laag",
       "rol": "hoofdgerecht",
       "basisPersonen": 4,
@@ -334,7 +423,10 @@
       "id": "chili-con-carne",
       "bestand": "chili-con-carne.json",
       "titel": "Klassieke Chili con Carne",
-      "categorie": "Stoof, Oven & Comfort",
+      "categorie": "Stoof",
+      "keukens": [
+        "Mexicaans"
+      ],
       "effort": "Gemiddeld",
       "rol": "hoofdgerecht",
       "basisPersonen": 4,
@@ -345,7 +437,11 @@
       "id": "gochujang-kip-fajitas",
       "bestand": "gochujang-kip-fajitas.json",
       "titel": "Mexicaans-Koreaanse Fajita's met Gochujang-Kip",
-      "categorie": "Doordeweeks & Snel",
+      "categorie": "Burgers, Pizza & Streetfood",
+      "keukens": [
+        "Mexicaans",
+        "Aziatisch"
+      ],
       "effort": "Laag",
       "rol": "hoofdgerecht",
       "basisPersonen": 4,
@@ -356,7 +452,7 @@
       "id": "cacao-bananenbrood-extra-ei",
       "bestand": "cacao-bananenbrood-extra-ei.json",
       "titel": "Eiwitrijk Cacao-Bananenbrood (Extra Eieren)",
-      "categorie": "Ontbijt, Lunch & Bakken",
+      "categorie": "Taart, Gebak & Zoet",
       "effort": "Gemiddeld",
       "rol": "hoofdgerecht",
       "basisPersonen": 10,
@@ -367,7 +463,10 @@
       "id": "oven-lunch-frittata",
       "bestand": "oven-lunch-frittata.json",
       "titel": "Lunch-Frittata uit de Oven met Spinazie & Paprika",
-      "categorie": "Ontbijt, Lunch & Bakken",
+      "categorie": "Ontbijt & Lunch",
+      "keukens": [
+        "Italiaans"
+      ],
       "effort": "Laag",
       "rol": "hoofdgerecht",
       "basisPersonen": 4,
@@ -378,7 +477,7 @@
       "id": "eier-wraps-kipfilet-zuivelspread",
       "bestand": "eier-wraps-kipfilet-zuivelspread.json",
       "titel": "Snelle Eier-Wraps met Kipfilet en Zuivelspread",
-      "categorie": "Ontbijt, Lunch & Bakken",
+      "categorie": "Ontbijt & Lunch",
       "effort": "Laag",
       "rol": "hoofdgerecht",
       "basisPersonen": 2,
@@ -389,7 +488,10 @@
       "id": "chewy-chocolate-chip-cookies",
       "bestand": "chewy-chocolate-chip-cookies.json",
       "titel": "Chewy Chocolate Chip Cookies",
-      "categorie": "Ontbijt, Lunch & Bakken",
+      "categorie": "Taart, Gebak & Zoet",
+      "keukens": [
+        "Amerikaans"
+      ],
       "effort": "Gemiddeld",
       "rol": "hoofdgerecht",
       "basisPersonen": 12,
@@ -400,7 +502,10 @@
       "id": "pigs-in-a-blanket",
       "bestand": "pigs-in-a-blanket.json",
       "titel": "Krokante Pigs in a Blanket",
-      "categorie": "Bijgerechten, Sauzen & Basis",
+      "categorie": "Bijgerechten & Borrel",
+      "keukens": [
+        "Amerikaans"
+      ],
       "effort": "Laag",
       "rol": "bijgerecht",
       "basisPersonen": 4,
@@ -411,7 +516,10 @@
       "id": "maaltijdsalade-kip-avocado-mozzarella",
       "bestand": "maaltijdsalade-kip-avocado-mozzarella.json",
       "titel": "Maaltijdsalade met Gegrilde Kip, Avocado & Mozzarella",
-      "categorie": "Soepen & Maaltijdsalades",
+      "categorie": "Salades & Bowls",
+      "keukens": [
+        "Italiaans"
+      ],
       "effort": "Laag",
       "rol": "hoofdgerecht",
       "basisPersonen": 2,
@@ -422,18 +530,21 @@
       "id": "tropische-fruitsmoothie-kokosyoghurt",
       "bestand": "tropische-fruitsmoothie-kokosyoghurt.json",
       "titel": "Tropische Fruitsmoothie (Banaan, Mango & Aardbei)",
-      "categorie": "Ontbijt, Lunch & Bakken",
+      "categorie": "Ontbijt & Lunch",
       "effort": "Laag",
       "rol": "hoofdgerecht",
       "basisPersonen": 2,
       "bereidingstijd": "ca. 5 minuten",
-      "extraKostenSchatting": 9.0
+      "extraKostenSchatting": 9
     },
     {
       "id": "sloppy-joes",
       "bestand": "sloppy-joes.json",
       "titel": "Sloppy Joes",
-      "categorie": "Vlees, Burgers & Streetfood",
+      "categorie": "Burgers, Pizza & Streetfood",
+      "keukens": [
+        "Amerikaans"
+      ],
       "effort": "Laag",
       "rol": "hoofdgerecht",
       "basisPersonen": 4,
@@ -444,7 +555,10 @@
       "id": "tarta-de-santiago",
       "bestand": "tarta-de-santiago.json",
       "titel": "Tarta de Santiago (Glutenvrije Amandelcake)",
-      "categorie": "Ontbijt, Lunch & Bakken",
+      "categorie": "Taart, Gebak & Zoet",
+      "keukens": [
+        "Spaans"
+      ],
       "effort": "Gemiddeld",
       "rol": "hoofdgerecht",
       "basisPersonen": 8,

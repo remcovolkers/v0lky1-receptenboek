@@ -1,7 +1,10 @@
 {
   "id": "shakshuka-met-rundergehakt",
   "titel": "Kruidige Shakshuka met Rundergehakt",
-  "categorie": "Doordeweeks & Snel",
+  "categorie": "Eenpansgerechten",
+  "keukens": [
+    "Midden-Oosters"
+  ],
   "effort": "Laag",
   "rol": "hoofdgerecht",
   "basisPersonen": 4,

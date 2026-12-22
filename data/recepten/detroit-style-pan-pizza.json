@@ -1,13 +1,19 @@
 {
   "id": "detroit-style-pan-pizza",
   "titel": "Pan-Pizza / Detroit Style Pizza (Gietijzeren Pan)",
-  "categorie": "Vlees, Burgers & Streetfood",
+  "categorie": "Burgers, Pizza & Streetfood",
+  "keukens": [
+    "Amerikaans",
+    "Italiaans"
+  ],
   "effort": "Hoog",
   "rol": "hoofdgerecht",
   "aanbevolenErbij": {
     "label": "Frisse salade erbij?",
     "selectie": "een",
-    "receptIds": ["frisse-tuinsalade"]
+    "receptIds": [
+      "frisse-tuinsalade"
+    ]
   },
   "basisPersonen": 2,
   "bereidingstijd": "ca. 35 min (+ rijzen)",

@@ -28,12 +28,16 @@ function attachErrorCollectors(page: Page): CollectedErrors {
 
 const CORE_ROUTES: Array<{ url: string; readySelector: string }> = [
   { url: '/', readySelector: '.category-tile' },
-  { url: '/?cat=Doordeweeks+%26+Snel', readySelector: '.editorial-recipe-row' },
+  { url: '/?tab=keukens', readySelector: '.category-tile' },
+  { url: '/?cat=Eenpansgerechten', readySelector: '.editorial-recipe-row' },
+  { url: '/?keuken=Mexicaans', readySelector: '.editorial-recipe-row' },
+  { url: '/?cat=Vis+%26+Zeevruchten', readySelector: '.category-empty-state' },
   { url: '/?weergave=alle', readySelector: '.editorial-recipe-row' },
   { url: '/boodschappen', readySelector: 'h1' },
   { url: '/voorraad', readySelector: 'h1' },
   { url: '/recept/hutspot', readySelector: 'h1' },
   { url: '/recept/hutspot?erbij=omas-gehaktballen', readySelector: 'h1' },
+  { url: '/recept/beenham-honing-mosterd-glaze', readySelector: 'h1' },
   { url: '/recept/omas-gehaktballen', readySelector: 'h1' },
   { url: '/recept/sticky-korean-beef-noodles', readySelector: 'h1' },
   { url: '/recept/sloppy-joes', readySelector: 'h1' },
@@ -206,10 +210,10 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await assertNoBlockingAxeViolations(page, 'Live A4-voorbeeld modal (samengesteld)');
   await page.keyboard.press('Escape');
 
-  // Categorie wijzigen drawer (Light Mode)
+  // Categorie & wereldkeuken drawer (Light Mode)
   await page.getByRole('button', { name: /meer acties voor dit recept/i }).click();
-  await page.getByRole('menuitem', { name: /categorie wijzigen/i }).click();
-  await page.getByRole('dialog', { name: /categorie wijzigen/i }).waitFor({ state: 'visible' });
+  await page.getByRole('menuitem', { name: /categorie & wereldkeuken/i }).click();
+  await page.getByRole('dialog', { name: /categorie & wereldkeuken/i }).waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'Light Mode — RecipeCategoryDrawer');
   await page.keyboard.press('Escape');
 
@@ -336,7 +340,7 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await page.keyboard.press('Escape');
 
   // Dark Mode Home (met pins), Voorraad-pagina, Instellingen, Receptdetail & Boodschappen
-  await page.getByRole('button', { name: /stoof & comfort/i }).click();
+  await page.getByRole('button', { name: /stamppot/i }).click();
   await page.getByRole('button', { name: /zet klassieke smeuïge hutspot vast/i }).click();
   await assertNoBlockingAxeViolations(page, 'Dark Mode — HomePage met gepind recept');
 
@@ -354,8 +358,8 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await assertNoBlockingAxeViolations(page, 'Dark Mode — Recept-varianten (Sloppy Joes Smoky BBQ)');
 
   await page.getByRole('button', { name: /meer acties voor dit recept/i }).click();
-  await page.getByRole('menuitem', { name: /categorie wijzigen/i }).click();
-  await page.getByRole('dialog', { name: /categorie wijzigen/i }).waitFor({ state: 'visible' });
+  await page.getByRole('menuitem', { name: /categorie & wereldkeuken/i }).click();
+  await page.getByRole('dialog', { name: /categorie & wereldkeuken/i }).waitFor({ state: 'visible' });
   await assertNoBlockingAxeViolations(page, 'Dark Mode — RecipeCategoryDrawer');
   await page.keyboard.press('Escape');
 
@@ -511,7 +515,8 @@ test('A4-printkaart past op 1 enkele A4-pagina onder @media print (alle recepten
     ...variantUrls,
     '/recept/hutspot?erbij=omas-gehaktballen',
     '/recept/hutspot?erbij=rookworst-met-stamppotjus',
-    '/recept/boeren-aardappelschotel-met-spek?erbij=honing-mosterd-glaze',
+    '/recept/boeren-aardappelschotel-met-spek?erbij=beenham-honing-mosterd-glaze',
+    '/recept/beenham-honing-mosterd-glaze?erbij=snelle-aardappel-roast,zoetzure-komkommersla',
     '/recept/gebraden-varkenshaas?erbij=snelle-aardappel-roast,zoetzure-komkommersla',
     '/recept/aussie-chicken-parmy?erbij=krokante-roast-potatoes,frisse-tuinsalade',
   ];
@@ -721,8 +726,16 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) zonde
     await page.locator('.header-sync-dot').waitFor({ state: 'visible' });
     await assertZeroMobileOverflow(`${width}px Home met actieve sync & boodschappen`);
 
-    // Geopende categorie-tegel op smalle mobiel
-    await page.getByRole('button', { name: /doordeweeks & snel/i }).click();
+    // Wereldkeukens tab + lege categorie + geopende categorie op smalle mobiel
+    await page.getByRole('tab', { name: /wereldkeukens/i }).click();
+    await assertZeroMobileOverflow(`${width}px Home Wereldkeukens tab`);
+    await page.getByRole('tab', { name: /gerechten/i }).click();
+    await page.getByRole('button', { name: /vis & zeevruchten/i }).click();
+    await page.locator('.category-empty-state').waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`${width}px Home lege categorie empty state`);
+    await page.getByRole('button', { name: /alle categorieën/i }).click();
+
+    await page.getByRole('button', { name: /eenpansgerechten/i }).click();
     await page.locator('.editorial-recipe-row').first().waitFor({ state: 'visible' });
     await assertZeroMobileOverflow(`${width}px Home met geopende categorie`);
     await page.getByRole('button', { name: /alle categorieën/i }).click();
@@ -804,8 +817,8 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) zonde
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: /meer acties voor dit recept/i }).click();
-    await page.getByRole('menuitem', { name: /categorie wijzigen/i }).click();
-    await page.getByRole('dialog', { name: /categorie wijzigen/i }).waitFor({ state: 'visible' });
+    await page.getByRole('menuitem', { name: /categorie & wereldkeuken/i }).click();
+    await page.getByRole('dialog', { name: /categorie & wereldkeuken/i }).waitFor({ state: 'visible' });
     await assertZeroMobileOverflow(`${width}px RecipeCategoryDrawer`);
     await page.keyboard.press('Escape');
 
@@ -866,8 +879,8 @@ test('Desktop: nul horizontaal of verticaal verspringen bij tabs (Recepten, Bood
   const baseline = await measureGeometry();
   expect(baseline.headerLeft).toBeGreaterThan(0);
 
-  // Scroll op Home (open eerst categorie Stoof & Comfort voor scrollhoogte) en open Instellingen-drawer -> 0px shift
-  await page.getByRole('button', { name: /stoof & comfort/i }).click();
+  // Scroll op Home (open Alle recepten voor scrollhoogte) en open Instellingen-drawer -> 0px shift
+  await page.getByRole('button', { name: /^alle recepten$/i }).click();
   await page.locator('.editorial-recipe-row').first().waitFor({ state: 'visible' });
   await page.evaluate(() => window.scrollTo(0, 80));
   await page.waitForTimeout(50);

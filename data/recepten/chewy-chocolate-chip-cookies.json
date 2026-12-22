@@ -1,7 +1,10 @@
 {
   "id": "chewy-chocolate-chip-cookies",
   "titel": "Chewy Chocolate Chip Cookies",
-  "categorie": "Ontbijt, Lunch & Bakken",
+  "categorie": "Taart, Gebak & Zoet",
+  "keukens": [
+    "Amerikaans"
+  ],
   "effort": "Gemiddeld",
   "rol": "hoofdgerecht",
   "basisPersonen": 12,

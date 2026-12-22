@@ -1,7 +1,10 @@
 {
   "id": "aardappel-bolognese-gratin",
   "titel": "Aardappel-Bolognese Gratin uit de Oven",
-  "categorie": "Stoof, Oven & Comfort",
+  "categorie": "Ovenschotels",
+  "keukens": [
+    "Italiaans"
+  ],
   "effort": "Gemiddeld",
   "rol": "hoofdgerecht",
   "aanbevolenErbij": {

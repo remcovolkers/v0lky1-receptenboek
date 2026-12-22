@@ -1,7 +1,10 @@
 {
   "id": "sloppy-joes",
   "titel": "Sloppy Joes",
-  "categorie": "Vlees, Burgers & Streetfood",
+  "categorie": "Burgers, Pizza & Streetfood",
+  "keukens": [
+    "Amerikaans"
+  ],
   "effort": "Laag",
   "rol": "hoofdgerecht",
   "basisPersonen": 4,

@@ -66,6 +66,7 @@ export function AddOnPickerDrawer({
         return (
           r.titel.toLowerCase().includes(normalized) ||
           r.categorie.toLowerCase().includes(normalized) ||
+          (r.keukens ?? []).some((k) => k.toLowerCase().includes(normalized)) ||
           r.boodschappen.some((g) =>
             g.items.some((i) => i.name.toLowerCase().includes(normalized))
           )

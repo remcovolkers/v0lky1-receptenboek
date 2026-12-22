@@ -1,7 +1,10 @@
 {
   "id": "kip-sucuk-stoof",
   "titel": "Één-Pan Wonder (Kip & Sucuk Stoof)",
-  "categorie": "Stoof, Oven & Comfort",
+  "categorie": "Stoof",
+  "keukens": [
+    "Midden-Oosters"
+  ],
   "effort": "Gemiddeld",
   "rol": "hoofdgerecht",
   "basisPersonen": 4,

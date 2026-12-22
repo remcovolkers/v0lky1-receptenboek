@@ -1,7 +1,10 @@
 {
   "id": "hutspot",
   "titel": "Klassieke smeuïge Hutspot",
-  "categorie": "Stoof, Oven & Comfort",
+  "categorie": "Stamppot",
+  "keukens": [
+    "Hollands"
+  ],
   "effort": "Laag",
   "rol": "hoofdgerecht",
   "basisPersonen": 4,

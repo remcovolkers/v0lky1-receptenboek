@@ -1,5 +1,9 @@
-import { Recipe, RecipeIndex } from '../types/recipe';
-import { serializeCanonicalRecipeJson } from './recipeOverrides';
+import { Recipe, RecipeIndex, RecipeIndexEntry } from '../types/recipe';
+import {
+  keukensEqual,
+  normalizeKeukens,
+  serializeCanonicalRecipeJson,
+} from './recipeOverrides';
 import { validateFullRecipe } from './recipeValidation';
 
 // Strikt vastgezet op persoonlijk GitHub-account remcovolkers (nooit /topicusonderwijs).
@@ -130,9 +134,12 @@ function indexEntryNeedsUpdate(
     return { needsUpdate: false, updatedIndexJson: null };
   }
   const current = index.recepten[idx];
+  const recipeKeukens = normalizeKeukens(recipe.keukens);
+  const currentKeukens = normalizeKeukens(current.keukens);
   const same =
     current.titel === recipe.titel &&
     current.categorie === recipe.categorie &&
+    keukensEqual(currentKeukens, recipeKeukens) &&
     current.effort === recipe.effort &&
     current.basisPersonen === recipe.basisPersonen &&
     current.bereidingstijd === recipe.bereidingstijd &&
@@ -143,10 +150,12 @@ function indexEntryNeedsUpdate(
     return { needsUpdate: false, updatedIndexJson: null };
   }
 
-  const nextEntry = {
-    ...current,
+  const nextEntry: RecipeIndexEntry = {
+    id: current.id,
+    bestand: current.bestand,
     titel: recipe.titel,
     categorie: recipe.categorie,
+    ...(recipeKeukens.length > 0 ? { keukens: recipeKeukens } : {}),
     effort: recipe.effort,
     ...(current.rol !== undefined || recipe.rol !== undefined
       ? { rol: recipe.rol }

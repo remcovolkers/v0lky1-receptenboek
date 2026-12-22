@@ -1,7 +1,10 @@
 {
   "id": "oreo-cheesecake-hybride-taart",
   "titel": "Oreo Cheesecake Hybride Taart (26 cm)",
-  "categorie": "Ontbijt, Lunch & Bakken",
+  "categorie": "Taart, Gebak & Zoet",
+  "keukens": [
+    "Amerikaans"
+  ],
   "effort": "Hoog",
   "rol": "hoofdgerecht",
   "basisPersonen": 12,

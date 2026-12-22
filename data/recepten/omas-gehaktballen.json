@@ -1,7 +1,10 @@
 {
   "id": "omas-gehaktballen",
   "titel": "Oma's sappige Gehaktballen met uienjus",
-  "categorie": "Vlees, Burgers & Streetfood",
+  "categorie": "Vlees & Kip",
+  "keukens": [
+    "Hollands"
+  ],
   "effort": "Gemiddeld",
   "rol": "bijgerecht",
   "basisPersonen": 4,

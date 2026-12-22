@@ -1,14 +1,17 @@
 import {
   EFFORT_LEVELS,
   GroceryGroup,
+  MAX_CUISINES_PER_RECIPE,
   PreparationStep,
   RECIPE_CATEGORIES,
+  RECIPE_CUISINES,
   RECIPE_ROLES,
   Recipe,
   SUPERMARKET_SECTIONS,
 } from '../types/recipe';
 
 export const VALID_CATEGORIES = new Set<string>(RECIPE_CATEGORIES);
+export const VALID_CUISINES = new Set<string>(RECIPE_CUISINES);
 export const VALID_EFFORTS = new Set<string>(EFFORT_LEVELS);
 export const VALID_ROLES = new Set<string>(RECIPE_ROLES);
 export const VALID_SECTIONS = new Set<string>(SUPERMARKET_SECTIONS);
@@ -272,6 +275,27 @@ export function validateFullRecipe(recipe: Recipe): RecipeValidationResult {
   }
   if (!VALID_CATEGORIES.has(recipe.categorie)) {
     errors.push(`Ongeldige categorie "${String(recipe.categorie)}".`);
+  }
+  if (recipe.keukens !== undefined) {
+    if (!Array.isArray(recipe.keukens)) {
+      errors.push('Veld "keukens" moet een array zijn.');
+    } else {
+      if (recipe.keukens.length > MAX_CUISINES_PER_RECIPE) {
+        errors.push(
+          `Maximaal ${MAX_CUISINES_PER_RECIPE} wereldkeukens per recept toegestaan.`
+        );
+      }
+      const seenCuisines = new Set<string>();
+      for (const cuisine of recipe.keukens) {
+        if (!VALID_CUISINES.has(cuisine)) {
+          errors.push(`Ongeldige wereldkeuken "${String(cuisine)}".`);
+        } else if (seenCuisines.has(cuisine)) {
+          errors.push(`Dubbele wereldkeuken "${cuisine}".`);
+        } else {
+          seenCuisines.add(cuisine);
+        }
+      }
+    }
   }
   if (!VALID_EFFORTS.has(recipe.effort)) {
     errors.push(`Ongeldig effort level "${String(recipe.effort)}".`);

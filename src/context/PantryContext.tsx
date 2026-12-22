@@ -9,7 +9,12 @@ import {
   useState,
 } from 'react';
 import { getAllRecipes } from '../data/recipes';
-import { Recipe, RecipeCategory, SupermarketSection } from '../types/recipe';
+import {
+  Recipe,
+  RecipeCategory,
+  RecipeCuisine,
+  SupermarketSection,
+} from '../types/recipe';
 import {
   AiAssistantConfig,
   clearAiConfig,
@@ -78,9 +83,11 @@ import {
   computeRecipeSignature,
   hasEffectiveBodyOverride,
   isEntryPublishedPendingBuild,
+  keukensEqual,
   loadRecipeOverridesState,
   markRecipeOverridePublishedState,
   mergeRecipeOverridesStates,
+  normalizeKeukens,
   PreviewProposalResult,
   prunePublishedOverridesState,
   RecipeOverrideEntry,
@@ -201,7 +208,8 @@ export interface PantryContextValue {
   removeRecipeCookingNote: (recipeId: string, noteId: string) => void;
   setRecipeCategoryOverride: (
     recipeId: string,
-    nextCategory: RecipeCategory
+    nextCategory: RecipeCategory,
+    nextKeukens?: RecipeCuisine[]
   ) => { undoId: number; summary: string } | null;
   resetRecipeBodyOverride: (
     recipeId: string,
@@ -672,11 +680,21 @@ export function PantryProvider({ children }: { children: ReactNode }) {
   const setRecipeCategoryOverride = useCallback(
     (
       recipeId: string,
-      nextCategory: RecipeCategory
+      nextCategory: RecipeCategory,
+      nextKeukens?: RecipeCuisine[]
     ): { undoId: number; summary: string } | null => {
       const base = baseRecipeMap.get(recipeId);
       const effective = effectiveRecipeMap.get(recipeId);
-      if (!base || !effective || effective.categorie === nextCategory) return null;
+      if (!base || !effective) return null;
+
+      const catChanged = effective.categorie !== nextCategory;
+      const cleanNextKeukens =
+        nextKeukens !== undefined ? normalizeKeukens(nextKeukens) : undefined;
+      const keukensChanged =
+        cleanNextKeukens !== undefined &&
+        !keukensEqual(effective.keukens, cleanNextKeukens);
+
+      if (!catChanged && !keukensChanged) return null;
 
       const prevSnapshot = recipeOverridesStateRef.current;
       const now = new Date().toISOString();
@@ -684,14 +702,36 @@ export function PantryProvider({ children }: { children: ReactNode }) {
         prevSnapshot,
         base,
         nextCategory,
-        now
+        now,
+        cleanNextKeukens
       );
       undoSeqRef.current += 1;
       const undoId = undoSeqRef.current;
-      const summary =
-        nextCategory === base.categorie
-          ? `Categorie hersteld naar ${nextCategory}.`
-          : `Categorie gewijzigd naar ${nextCategory}.`;
+
+      let summary: string;
+      if (catChanged && keukensChanged) {
+        const keukenLabel =
+          cleanNextKeukens && cleanNextKeukens.length > 0
+            ? cleanNextKeukens.join(' · ')
+            : 'geen wereldkeuken';
+        summary = `Bijgewerkt: ${nextCategory} (${keukenLabel}).`;
+      } else if (keukensChanged) {
+        const isBack = keukensEqual(base.keukens, cleanNextKeukens);
+        if (cleanNextKeukens && cleanNextKeukens.length > 0) {
+          summary = isBack
+            ? `Wereldkeuken hersteld naar ${cleanNextKeukens.join(' · ')}.`
+            : `Wereldkeuken gewijzigd naar ${cleanNextKeukens.join(' · ')}.`;
+        } else {
+          summary = isBack
+            ? 'Wereldkeuken hersteld naar origineel.'
+            : 'Wereldkeuken verwijderd.';
+        }
+      } else {
+        summary =
+          nextCategory === base.categorie
+            ? `Categorie hersteld naar ${nextCategory}.`
+            : `Categorie gewijzigd naar ${nextCategory}.`;
+      }
 
       recipeOverridesStateRef.current = nextState;
       setRecipeOverridesState(nextState);

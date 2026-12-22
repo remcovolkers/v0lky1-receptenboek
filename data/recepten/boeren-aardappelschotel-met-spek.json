@@ -1,7 +1,10 @@
 {
   "id": "boeren-aardappelschotel-met-spek",
   "titel": "Eenpans Boeren-Aardappelschotel met Spek en Groente",
-  "categorie": "Doordeweeks & Snel",
+  "categorie": "Eenpansgerechten",
+  "keukens": [
+    "Hollands"
+  ],
   "effort": "Laag",
   "rol": "hoofdgerecht",
   "basisPersonen": 2,
@@ -11,7 +14,7 @@
     "label": "Iets erbij serveren?",
     "selectie": "meerdere",
     "receptIds": [
-      "honing-mosterd-glaze",
+      "beenham-honing-mosterd-glaze",
       "zoetzure-komkommersla"
     ]
   },
