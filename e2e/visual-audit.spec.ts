@@ -68,16 +68,16 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   test.setTimeout(120_000);
   const outDir = path.join('e2e', 'screenshots', testInfo.project.name);
 
-  // 1. Overzichtspagina (Warm Editorial Paper — inklapbare categorieën)
+  // 1. Overzichtspagina (Warm Editorial Paper — categorie-tegels met iconen)
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.locator('.category-accordion-trigger').first().waitFor({ state: 'visible' });
+  await page.locator('.category-tile').first().waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '01-home.png'));
 
-  // 1c. Opengeklapte categorie op Home
+  // 1c. Geopende categorie op Home
   await page.getByRole('button', { name: /doordeweeks & snel/i }).click();
   await page.locator('.editorial-recipe-row').first().waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '01c-home-category-open.png'));
-  await page.getByRole('button', { name: /doordeweeks & snel/i }).click();
+  await page.getByRole('button', { name: /alle categorieën/i }).click();
 
   // 1b. Filter & sorteer sheet op Home
   await page.getByRole('button', { name: /^filter/i }).click();
@@ -235,16 +235,16 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   await page.evaluate(() => window.localStorage.clear());
   await page.reload({ waitUntil: 'domcontentloaded' });
   await switchTheme(page, 'dark');
-  await page.getByRole('button', { name: /stoof, oven & comfort/i }).click();
+  await page.getByRole('button', { name: /stoof & comfort/i }).click();
   await page
     .getByRole('button', { name: /zet stoofvlees met bokbier en ontbijtkoek vast/i })
     .click();
-  await page.getByRole('button', { name: /vlees, burgers & streetfood/i }).click();
+  await page.getByRole('button', { name: /alle categorieën/i }).click();
+  await page.getByRole('button', { name: /vlees & streetfood/i }).click();
   await page
     .getByRole('button', { name: /zet gebraden varkenshaas in roomboter vast/i })
     .click();
-  await page.getByRole('button', { name: /stoof, oven & comfort/i }).click();
-  await page.getByRole('button', { name: /vlees, burgers & streetfood/i }).click();
+  await page.getByRole('button', { name: /alle categorieën/i }).click();
   await page.evaluate(() => window.scrollTo(0, 0));
   await settleAndCapture(page, path.join(outDir, '09-dark-home-pinned.png'));
 

@@ -1,14 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
+  ArrowLeft,
   ArrowRight,
+  Beef,
   Check,
+  ChefHat,
   ChevronDown,
+  Clock,
+  Croissant,
+  Flame,
   Pin,
   Plus,
   RotateCcw,
   Search,
   SlidersHorizontal,
+  Soup,
+  UtensilsCrossed,
   X,
 } from 'lucide-react';
 import {
@@ -94,34 +102,22 @@ function compactTimeLabel(timeDisplay: string): string {
     .trim();
 }
 
-const HOME_OPEN_CATEGORIES_KEY = 'receptenboek:v1:home-open-cats';
-
-function loadOpenCategories(): Set<RecipeCategory> {
-  try {
-    const raw = window.sessionStorage.getItem(HOME_OPEN_CATEGORIES_KEY);
-    if (!raw) return new Set();
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return new Set();
-    return new Set(
-      parsed.filter(
-        (v): v is RecipeCategory =>
-          typeof v === 'string' &&
-          (RECIPE_CATEGORIES as readonly string[]).includes(v)
-      )
-    );
-  } catch {
-    return new Set();
-  }
-}
-
-function saveOpenCategories(open: Set<RecipeCategory>): void {
-  try {
-    window.sessionStorage.setItem(
-      HOME_OPEN_CATEGORIES_KEY,
-      JSON.stringify(Array.from(open))
-    );
-  } catch {
-    // Negeer opslagfouten in privémodus/quota
+function getCategoryIcon(category: RecipeCategory) {
+  switch (category) {
+    case 'Doordeweeks & Snel':
+      return Clock;
+    case 'Stoof, Oven & Comfort':
+      return Flame;
+    case 'Pasta, Rijst & Noedels':
+      return UtensilsCrossed;
+    case 'Vlees, Burgers & Streetfood':
+      return Beef;
+    case 'Soepen & Maaltijdsalades':
+      return Soup;
+    case 'Bijgerechten, Sauzen & Basis':
+      return ChefHat;
+    case 'Ontbijt, Lunch & Bakken':
+      return Croissant;
   }
 }
 
@@ -144,22 +140,6 @@ export function HomePage() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [openCategories, setOpenCategories] = useState<Set<RecipeCategory>>(() =>
-    loadOpenCategories()
-  );
-
-  const toggleCategoryAccordion = (category: RecipeCategory) => {
-    setOpenCategories((prev) => {
-      const next = new Set(prev);
-      if (next.has(category)) {
-        next.delete(category);
-      } else {
-        next.add(category);
-      }
-      saveOpenCategories(next);
-      return next;
-    });
-  };
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const filterTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -372,24 +352,23 @@ export function HomePage() {
       ? filteredRecipes
       : filteredRecipes.filter((r) => !pinnedIdSet.has(r.id));
 
-  const useCategoryAccordions =
+  const showCategoryTiles =
     !hasActiveFilters && selectedRole !== 'vastgezet' && regularList.length > 0;
 
   const groupedRegularCategories = useMemo(() => {
-    if (!useCategoryAccordions) return [];
-    const byCat = new Map<RecipeCategory, Recipe[]>();
+    if (!showCategoryTiles) return [];
+    const byCat = new Map<RecipeCategory, number>();
     for (const cat of RECIPE_CATEGORIES) {
-      byCat.set(cat, []);
+      byCat.set(cat, 0);
     }
     for (const recipe of regularList) {
-      const list = byCat.get(recipe.categorie);
-      if (list) list.push(recipe);
+      byCat.set(recipe.categorie, (byCat.get(recipe.categorie) ?? 0) + 1);
     }
     return RECIPE_CATEGORIES.map((category) => ({
       category,
-      recipes: byCat.get(category) ?? [],
-    })).filter((g) => g.recipes.length > 0);
-  }, [useCategoryAccordions, regularList]);
+      count: byCat.get(category) ?? 0,
+    })).filter((g) => g.count > 0);
+  }, [showCategoryTiles, regularList]);
 
   const renderRecipeRow = (recipe: Recipe) => {
     const metrics = recipeMetricsMap.get(recipe.id)!;
@@ -711,56 +690,32 @@ export function HomePage() {
             </section>
           )}
 
-          {regularList.length > 0 && useCategoryAccordions ? (
+          {regularList.length > 0 && showCategoryTiles ? (
             <section
-              className="home-recipe-section home-categories-accordion-section"
+              className="home-recipe-section home-categories-tiles-section"
               aria-label="Categorieën"
             >
               <h2 className="aisle-heading">Categorieën</h2>
-              <div className="category-accordion-list">
-                {groupedRegularCategories.map(({ category, recipes }) => {
-                  const isOpen = openCategories.has(category);
-                  const panelId = `cat-panel-${category
-                    .toLowerCase()
-                    .replace(/[^a-z0-9]+/g, '-')}`;
+              <div className="category-tile-grid">
+                {groupedRegularCategories.map(({ category, count }) => {
+                  const Icon = getCategoryIcon(category);
                   return (
-                    <div
+                    <button
                       key={category}
-                      className={`category-accordion-group${
-                        isOpen ? ' category-accordion-group--open' : ''
-                      }`}
+                      type="button"
+                      className="category-tile"
+                      onClick={() => updateParam('cat', category)}
                     >
-                      <button
-                        type="button"
-                        className="category-accordion-trigger"
-                        aria-expanded={isOpen}
-                        aria-controls={panelId}
-                        onClick={() => toggleCategoryAccordion(category)}
-                      >
-                        <span className="category-accordion-title">
-                          {category}
+                      <span className="category-tile-top">
+                        <span className="category-tile-icon" aria-hidden="true">
+                          <Icon size={20} strokeWidth={1.7} />
                         </span>
-                        <span className="category-accordion-meta">
-                          <span className="category-accordion-count">
-                            {recipes.length}
-                          </span>
-                          <ChevronDown
-                            size={16}
-                            className="details-chevron"
-                            aria-hidden="true"
-                          />
-                        </span>
-                      </button>
-
-                      {isOpen && (
-                        <div
-                          id={panelId}
-                          className="editorial-recipe-grid category-accordion-panel"
-                        >
-                          {recipes.map(renderRecipeRow)}
-                        </div>
-                      )}
-                    </div>
+                        <span className="category-tile-count">{count}</span>
+                      </span>
+                      <span className="category-tile-title">
+                        {compactCategoryLabel(category)}
+                      </span>
+                    </button>
                   );
                 })}
               </div>
@@ -768,15 +723,31 @@ export function HomePage() {
           ) : regularList.length > 0 ? (
             <section
               className="home-recipe-section"
-              aria-label="Alle recepten"
+              aria-label={selectedCategory !== 'Alle' ? selectedCategory : 'Alle recepten'}
             >
-              <h2 className="aisle-heading">
-                {selectedRole === 'vastgezet'
-                  ? 'Vastgezet'
-                  : hasActiveFilters
-                  ? 'Gevonden recepten'
-                  : 'Alle recepten'}
-              </h2>
+              {selectedCategory !== 'Alle' ? (
+                <div className="home-category-active-head">
+                  <button
+                    type="button"
+                    className="back-link home-category-back-btn"
+                    onClick={() => updateParam('cat', 'Alle')}
+                  >
+                    <ArrowLeft size={16} strokeWidth={1.8} aria-hidden="true" />
+                    <span>Alle categorieën</span>
+                  </button>
+                  <h2 className="home-category-active-title">
+                    {selectedCategory}
+                  </h2>
+                </div>
+              ) : (
+                <h2 className="aisle-heading">
+                  {selectedRole === 'vastgezet'
+                    ? 'Vastgezet'
+                    : hasActiveFilters
+                    ? 'Gevonden recepten'
+                    : 'Alle recepten'}
+                </h2>
+              )}
               <div className="editorial-recipe-grid">
                 {regularList.map(renderRecipeRow)}
               </div>
