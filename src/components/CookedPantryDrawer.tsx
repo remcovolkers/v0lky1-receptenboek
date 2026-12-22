@@ -9,6 +9,7 @@ import {
   Utensils,
   X,
 } from 'lucide-react';
+import { usePantry } from '../context/PantryContext';
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 import { PostCookPantryChecklist, PostCookPantryItem } from '../utils/pantry';
 
@@ -42,6 +43,7 @@ export function CookedPantryDrawer({
   onConfirm,
   returnFocusRef,
 }: CookedPantryDrawerProps) {
+  const { activeKitchen } = usePantry();
   const [markedOutIds, setMarkedOutIds] = useState<Set<string>>(() => new Set());
   const [markedLeftoverIds, setMarkedLeftoverIds] = useState<Set<string>>(
     () => new Set()
@@ -181,7 +183,7 @@ export function CookedPantryDrawer({
           <div className="drawer-title-group">
             <h2 id="cooked-pantry-title">Gekookt! Wat is nu op?</h2>
             <span className="drawer-subtitle">
-              {title} · {personen} pers.
+              Voorraad {activeKitchen.name} · {title} · {personen} pers.
             </span>
           </div>
           <button

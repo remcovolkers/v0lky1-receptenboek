@@ -22,6 +22,7 @@ import {
   Sparkles,
   StickyNote,
   Sun,
+  Tag,
   Trash2,
   Undo2,
   X,
@@ -39,6 +40,7 @@ import {
 import { OverflowMenu, OverflowMenuItem } from '../components/OverflowMenu';
 import { PrintCard } from '../components/PrintCard';
 import { PrintPreviewModal } from '../components/PrintPreviewModal';
+import { RecipeCategoryDrawer } from '../components/RecipeCategoryDrawer';
 import { usePantry } from '../context/PantryContext';
 import {
   getRecommendedAddons,
@@ -96,11 +98,13 @@ export function RecipeDetailPage() {
     getRecipeOverrideEntry,
     addRecipeCookingNote,
     removeRecipeCookingNote,
+    setRecipeCategoryOverride,
     resetRecipeBodyOverride,
     publishRecipeOverrideToGitHub,
     lastRecipeOverrideUndo,
     undoLastRecipeOverrideAction,
     canPublishToGitHub,
+    activeKitchen,
     catalog,
     activePantryIds,
     isRecipePinned,
@@ -133,6 +137,7 @@ export function RecipeDetailPage() {
   const [copiedJustNow, setCopiedJustNow] = useState(false);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
   const [showAddonPicker, setShowAddonPicker] = useState(false);
+  const [showCategoryDrawer, setShowCategoryDrawer] = useState(false);
   const [showCookedDrawer, setShowCookedDrawer] = useState(false);
   const [showRecipeToPantryDrawer, setShowRecipeToPantryDrawer] = useState(false);
   const [showAssistantDrawer, setShowAssistantDrawer] = useState(false);
@@ -954,6 +959,12 @@ export function RecipeDetailPage() {
           initialFilter: 'recipe',
           returnFocusRef: menuTriggerRef,
         }),
+    },
+    {
+      id: 'category',
+      label: 'Categorie wijzigen',
+      icon: <Tag size={16} />,
+      onSelect: () => setShowCategoryDrawer(true),
     },
     {
       id: 'note',
@@ -2192,8 +2203,8 @@ export function RecipeDetailPage() {
                 >
                   <span>
                     {allStepsDone
-                      ? 'Alle stappen klaar — werk voorraad bij'
-                      : 'Gekookt? Werk voorraad bij'}
+                      ? `Alle stappen klaar — werk voorraad (${activeKitchen.name}) bij`
+                      : `Gekookt? Werk voorraad (${activeKitchen.name}) bij`}
                   </span>
                   <ArrowRight size={17} strokeWidth={1.8} aria-hidden="true" />
                 </button>
@@ -2308,6 +2319,23 @@ export function RecipeDetailPage() {
             hidePantryOnPrint: !prev.hidePantryOnPrint,
           }))
         }
+        returnFocusRef={menuTriggerRef}
+      />
+
+      <RecipeCategoryDrawer
+        isOpen={showCategoryDrawer}
+        onClose={() => setShowCategoryDrawer(false)}
+        recipeTitle={recipe.titel}
+        currentCategory={recipe.categorie}
+        originalCategory={originalRecipe?.categorie ?? recipe.categorie}
+        onSelectCategory={(nextCategory) => {
+          const result = setRecipeCategoryOverride(recipe.id, nextCategory);
+          if (result) {
+            setOverrideStatusMessage(result.summary);
+            setConfirmPublish(false);
+            setConfirmResetOverride(false);
+          }
+        }}
         returnFocusRef={menuTriggerRef}
       />
 

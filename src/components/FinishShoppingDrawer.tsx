@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Info, PackagePlus, Plus, X } from 'lucide-react';
+import { usePantry } from '../context/PantryContext';
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 import { SupermarketSection } from '../types/recipe';
 import { FinishShoppingPlan } from '../utils/shoppingList';
@@ -30,6 +31,7 @@ export function FinishShoppingDrawer({
   onConfirm,
   returnFocusRef,
 }: FinishShoppingDrawerProps) {
+  const { activeKitchen } = usePantry();
   const [selectedPantryIds, setSelectedPantryIds] = useState<Set<string>>(
     () => new Set()
   );
@@ -139,7 +141,7 @@ export function FinishShoppingDrawer({
                 : 'Toevoegen aan voorraad'}
             </h2>
             <span className="drawer-subtitle">
-              {plan.totalCheckedCount}{' '}
+              Voorraad {activeKitchen.name} · {plan.totalCheckedCount}{' '}
               {plan.totalCheckedCount === 1
                 ? 'afgevinkt product'
                 : 'afgevinkte producten'}

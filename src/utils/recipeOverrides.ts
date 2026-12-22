@@ -3,7 +3,9 @@ import {
   GroceryGroup,
   GroceryItem,
   PreparationStep,
+  RECIPE_CATEGORIES,
   Recipe,
+  RecipeCategory,
   SUPERMARKET_SECTIONS,
   SupermarketSection,
 } from '../types/recipe';
@@ -34,6 +36,7 @@ export interface RecipeCookingNote {
 
 export interface RecipeOverrideEntry {
   recipeId: string;
+  categorie?: RecipeCategory;
   base?: RecipeBodyOverride;
   variants?: Record<string, RecipeBodyOverride>;
   notes?: RecipeCookingNote[];
@@ -120,6 +123,7 @@ export type RecipePatchOperation =
       bereidingstijd?: string;
       effort?: EffortLevel;
       extraKostenSchatting?: number;
+      categorie?: RecipeCategory;
     }
   | {
       type: 'add_note';
@@ -152,6 +156,7 @@ export interface PreviewProposalResult {
   warnings: string[];
   hasBodyChanges: boolean;
   bodyOverride: RecipeBodyOverride;
+  categorieOverride?: RecipeCategory;
 }
 
 export interface ActiveRecipeInlineDiff {
@@ -177,6 +182,7 @@ export interface ActiveRecipeInlineDiff {
   changedMeta: {
     bereidingstijd?: { before: string; after: string };
     effort?: { before: EffortLevel; after: EffortLevel };
+    categorie?: { before: RecipeCategory; after: RecipeCategory };
   };
   summaryItems: RecipeDiffItem[];
 }
@@ -332,20 +338,24 @@ function computeBodyOverrideDiff(
   return out;
 }
 
+const VALID_CATEGORY_SET = new Set<string>(RECIPE_CATEGORIES);
+
 export function applyRecipeOverride(
   baseRecipe: Recipe,
   entry?: RecipeOverrideEntry
 ): Recipe {
   if (!entry) return baseRecipe;
+  const hasCategorie = Boolean(entry.categorie && VALID_CATEGORY_SET.has(entry.categorie));
   const hasBase = entry.base && Object.keys(entry.base).length > 0;
   const hasVariants =
     entry.variants && Object.keys(entry.variants).length > 0 && Boolean(baseRecipe.varianten);
-  if (!hasBase && !hasVariants) return baseRecipe;
+  if (!hasCategorie && !hasBase && !hasVariants) return baseRecipe;
 
   const mergedBase = mergeBodyOverride(baseRecipe, entry.base);
   const nextRecipe: Recipe = {
     ...baseRecipe,
     ...mergedBase,
+    ...(hasCategorie ? { categorie: entry.categorie! } : {}),
   };
 
   if (baseRecipe.varianten && entry.variants) {
@@ -449,6 +459,7 @@ export function previewRecipeProposal(
   const errors: string[] = [];
   const diffItems: RecipeDiffItem[] = [];
   const newNotes: string[] = [];
+  let workingCategorie: RecipeCategory = currentEffectiveRecipe.categorie;
 
   const normalizedVariantId =
     proposal.targetVariantId && proposal.targetVariantId !== BASIS_VARIANT_ID
@@ -820,6 +831,22 @@ export function previewRecipeProposal(
             after,
           });
         }
+        if (
+          op.categorie &&
+          VALID_CATEGORY_SET.has(op.categorie) &&
+          op.categorie !== workingCategorie
+        ) {
+          const before = workingCategorie;
+          const after = op.categorie;
+          workingCategorie = after;
+          diffItems.push({
+            kind: 'meta',
+            action: 'changed',
+            label: 'Categorie',
+            before,
+            after,
+          });
+        }
         break;
       }
 
@@ -840,7 +867,9 @@ export function previewRecipeProposal(
     }
   }
 
-  const hasBodyChanges = !bodiesEqual(currentBodySource, working);
+  const hasCategorieChange = workingCategorie !== currentEffectiveRecipe.categorie;
+  const hasBodyChanges =
+    hasCategorieChange || !bodiesEqual(currentBodySource, working);
   const bodyValidation = validateRecipeBody(working, {
     originalBody: originalBodySource,
   });
@@ -848,6 +877,7 @@ export function previewRecipeProposal(
   const updatedRecipe: Recipe = normalizedVariantId
     ? {
         ...currentEffectiveRecipe,
+        categorie: workingCategorie,
         varianten: currentEffectiveRecipe.varianten
           ? {
               ...currentEffectiveRecipe.varianten,
@@ -860,6 +890,7 @@ export function previewRecipeProposal(
     : {
         ...currentEffectiveRecipe,
         ...working,
+        categorie: workingCategorie,
       };
 
   const fullValidation = validateFullRecipe(updatedRecipe);
@@ -872,6 +903,8 @@ export function previewRecipeProposal(
   }
 
   const bodyOverride = computeBodyOverrideDiff(originalBodySource, working);
+  const categorieOverride =
+    workingCategorie !== baseOriginalRecipe.categorie ? workingCategorie : undefined;
 
   return {
     ok: allErrors.length === 0,
@@ -883,6 +916,7 @@ export function previewRecipeProposal(
     warnings: bodyValidation.warnings,
     hasBodyChanges,
     bodyOverride,
+    ...(categorieOverride ? { categorieOverride } : {}),
   };
 }
 
@@ -930,8 +964,9 @@ export function computeActiveBodyInlineDiff(
     ? effectiveRecipe.varianten?.opties.find((o) => o.id === normVar)
     : effectiveRecipe;
 
+  const categoryChanged = originalRecipe.categorie !== effectiveRecipe.categorie;
   if (!origBody || !effBody) return empty;
-  if (bodiesEqual(extractBodyFields(origBody), extractBodyFields(effBody))) {
+  if (!categoryChanged && bodiesEqual(extractBodyFields(origBody), extractBodyFields(effBody))) {
     // Mogelijk is een ANDERE variant aangepast:
     return {
       ...empty,
@@ -1147,6 +1182,19 @@ export function computeActiveBodyInlineDiff(
   }
 
   const changedMeta: ActiveRecipeInlineDiff['changedMeta'] = {};
+  if (originalRecipe.categorie !== effectiveRecipe.categorie) {
+    changedMeta.categorie = {
+      before: originalRecipe.categorie,
+      after: effectiveRecipe.categorie,
+    };
+    summaryItems.push({
+      kind: 'meta',
+      action: 'changed',
+      label: 'Categorie',
+      before: originalRecipe.categorie,
+      after: effectiveRecipe.categorie,
+    });
+  }
   if (origBody.bereidingstijd !== effBody.bereidingstijd) {
     changedMeta.bereidingstijd = {
       before: origBody.bereidingstijd,
@@ -1232,6 +1280,7 @@ export function applyValidatedProposalToOverridesState(
   const existing = prev.byRecipeId[recipeId];
   const nextEntry: RecipeOverrideEntry = {
     recipeId,
+    ...(existing?.categorie ? { categorie: existing.categorie } : {}),
     ...(existing?.base ? { base: existing.base } : {}),
     ...(existing?.variants ? { variants: { ...existing.variants } } : {}),
     ...(existing?.notes ? { notes: [...existing.notes] } : {}),
@@ -1239,6 +1288,11 @@ export function applyValidatedProposalToOverridesState(
   };
 
   if (preview.hasBodyChanges) {
+    if (preview.categorieOverride) {
+      nextEntry.categorie = preview.categorieOverride;
+    } else if (preview.diffItems.some((d) => d.kind === 'meta' && d.label === 'Categorie')) {
+      delete nextEntry.categorie;
+    }
     // Nieuwe body-wijziging wist een eventuele oude publishedSignature zodat "Niet het origineel" weer netjes getoond wordt
     if (preview.targetVariantId) {
       const nextVariants = { ...(nextEntry.variants ?? {}) };
@@ -1286,6 +1340,60 @@ export function applyValidatedProposalToOverridesState(
     byRecipeId: {
       ...prev.byRecipeId,
       [recipeId]: nextEntry,
+    },
+    ...(nextDeleted && Object.keys(nextDeleted).length > 0
+      ? { deletedRecipeIds: nextDeleted }
+      : {}),
+    updatedAt: nowIso,
+  };
+}
+
+export function setRecipeCategoryOverrideState(
+  prev: RecipeOverridesState,
+  baseRecipe: Recipe,
+  nextCategory: RecipeCategory,
+  nowIso: string
+): RecipeOverridesState {
+  const existing = prev.byRecipeId[baseRecipe.id];
+  const isBackToOriginal = nextCategory === baseRecipe.categorie;
+
+  const hasOtherBody =
+    Boolean(existing?.base && Object.keys(existing.base).length > 0) ||
+    Boolean(existing?.variants && Object.keys(existing.variants).length > 0);
+  const hasNotes = Boolean(existing?.notes && existing.notes.length > 0);
+
+  const nextDeleted = prev.deletedRecipeIds ? { ...prev.deletedRecipeIds } : undefined;
+
+  if (isBackToOriginal && !hasOtherBody && !hasNotes) {
+    if (!existing) return prev;
+    const nextById = { ...prev.byRecipeId };
+    delete nextById[baseRecipe.id];
+    return {
+      version: 1,
+      byRecipeId: nextById,
+      deletedRecipeIds: { ...(nextDeleted ?? {}), [baseRecipe.id]: nowIso },
+      updatedAt: nowIso,
+    };
+  }
+
+  const nextEntry: RecipeOverrideEntry = {
+    recipeId: baseRecipe.id,
+    ...(!isBackToOriginal ? { categorie: nextCategory } : {}),
+    ...(existing?.base ? { base: existing.base } : {}),
+    ...(existing?.variants ? { variants: { ...existing.variants } } : {}),
+    ...(existing?.notes ? { notes: [...existing.notes] } : {}),
+    updatedAt: nowIso,
+  };
+
+  if (nextDeleted && baseRecipe.id in nextDeleted) {
+    delete nextDeleted[baseRecipe.id];
+  }
+
+  return {
+    version: 1,
+    byRecipeId: {
+      ...prev.byRecipeId,
+      [baseRecipe.id]: nextEntry,
     },
     ...(nextDeleted && Object.keys(nextDeleted).length > 0
       ? { deletedRecipeIds: nextDeleted }
@@ -1345,6 +1453,7 @@ export function removeCookingNoteState(
   if (remainingNotes.length === existing.notes.length) return prev;
 
   const hasOtherOverrides =
+    Boolean(existing.categorie) ||
     Boolean(existing.base && Object.keys(existing.base).length > 0) ||
     Boolean(existing.variants && Object.keys(existing.variants).length > 0);
 
@@ -1550,6 +1659,10 @@ export function parseRecipeOverridesState(raw: unknown): RecipeOverridesState {
     for (const [recipeId, entryRaw] of Object.entries(raw.byRecipeId)) {
       if (!isPlainObject(entryRaw) || !recipeId.trim()) continue;
       const notes = parseCookingNotes(entryRaw.notes);
+      const categorie =
+        typeof entryRaw.categorie === 'string' && VALID_CATEGORY_SET.has(entryRaw.categorie)
+          ? (entryRaw.categorie as RecipeCategory)
+          : undefined;
       const base = isPlainObject(entryRaw.base)
         ? (entryRaw.base as RecipeBodyOverride)
         : undefined;
@@ -1566,9 +1679,10 @@ export function parseRecipeOverridesState(raw: unknown): RecipeOverridesState {
           ? entryRaw.publishedAt
           : undefined;
 
-      if (!base && !variants && !notes) continue;
+      if (!categorie && !base && !variants && !notes) continue;
       byRecipeId[recipeId] = {
         recipeId,
+        ...(categorie ? { categorie } : {}),
         ...(base ? { base } : {}),
         ...(variants ? { variants } : {}),
         ...(notes ? { notes } : {}),

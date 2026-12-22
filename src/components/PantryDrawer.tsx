@@ -14,6 +14,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 import { DEFAULT_PANTRY_IDS } from '../utils/pantry';
 import { AiSettingsPanel } from './AiSettingsPanel';
+import { KitchenSwitcher } from './KitchenSwitcher';
 import { PantryListContent } from './PantryListContent';
 import { PantrySyncPanel } from './PantrySyncPanel';
 
@@ -29,6 +30,7 @@ export function PantryDrawer({
   returnFocusRef,
 }: PantryDrawerProps) {
   const {
+    activeKitchen,
     activeCount,
     isDefault,
     resetPantryToDefaults,
@@ -126,7 +128,7 @@ export function PantryDrawer({
             <span className="drawer-subtitle">
               {isSettingsView
                 ? 'Weergave, privé GitHub-sync & Kookassistent'
-                : `${activeCount} in huis · telt overal als €\u00A00,00`}
+                : `${activeKitchen.name} · ${activeCount} in huis · telt als €\u00A00,00`}
             </span>
           </div>
           <div className="drawer-header-actions">
@@ -269,6 +271,9 @@ export function PantryDrawer({
           </>
         ) : (
           <>
+            <div className="drawer-kitchen-switcher-wrap">
+              <KitchenSwitcher ariaLabel="Kies voorraadkeuken" />
+            </div>
             <div
               className="drawer-body pantry-drawer-body"
               tabIndex={0}

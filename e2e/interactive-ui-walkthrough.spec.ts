@@ -118,7 +118,7 @@ async function scrollToBottomAndTop(page: Page, routeLabel: string): Promise<voi
 }
 
 const SCROLLABLE_ROUTES: Array<{ url: string; readySelector: string }> = [
-  { url: '/', readySelector: '.editorial-recipe-row' },
+  { url: '/', readySelector: '.category-accordion-trigger' },
   { url: '/boodschappen', readySelector: 'h1' },
   { url: '/voorraad', readySelector: 'h1' },
   { url: '/recept/hutspot', readySelector: 'h1' },
@@ -311,7 +311,7 @@ test('desktop toetsenbordnavigatie: Tab, "/" zoeksneltoets en focus-trap in dial
   test.skip(testInfo.project.name !== 'desktop', 'Alleen van toepassing op desktop project');
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.locator('.editorial-recipe-row').first().waitFor({ state: 'visible' });
+  await page.locator('.category-accordion-trigger').first().waitFor({ state: 'visible' });
 
   await page.keyboard.press('Tab');
   const activeTag = await page.evaluate(() => document.activeElement?.tagName ?? '');
@@ -451,6 +451,8 @@ test('zoeken op combinatie, Filter-sheet (rol/effort/categorie), lege staat en U
   const errors = attachErrorCollectors(page);
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('button', { name: /stoof, oven & comfort/i })).toBeVisible();
+  await page.getByRole('button', { name: /stoof, oven & comfort/i }).click();
   await expect(page.getByRole('heading', { name: /klassieke smeuïge hutspot/i })).toBeVisible();
 
   const searchBox = page.getByRole('searchbox');
@@ -962,7 +964,8 @@ test('dark mode toggle + pinned recipes bovenaan (overzicht, detailpagina & Gist
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
-  // Pin een recept -> verschijnt bovenaan in eigen VASTGEZET sectie
+  // Pin een recept (klap eerst categorie Stoof, Oven & Comfort open) -> verschijnt bovenaan in eigen VASTGEZET sectie
+  await page.getByRole('button', { name: /stoof, oven & comfort/i }).click();
   await page
     .getByRole('button', { name: /zet stoofvlees met bokbier en ontbijtkoek vast/i })
     .click();
@@ -991,6 +994,56 @@ test('dark mode toggle + pinned recipes bovenaan (overzicht, detailpagina & Gist
     'zoetzure-komkommersla',
     'stoofvlees-met-bokbier',
   ]);
+
+  expect(errors.pageErrors).toEqual([]);
+  expect(errors.consoleErrors).toEqual([]);
+});
+
+test('keukens (Remco / Melany): gescheiden voorraad + boodschappenlijst en categorie blijvend wijzigen', async ({
+  page,
+}) => {
+  const errors = attachErrorCollectors(page);
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => window.localStorage.clear());
+  await page.goto('/voorraad', { waitUntil: 'domcontentloaded' });
+
+  // Remco zet Aardappelen (kruimig) AAN -> 23 in huis
+  await expect(page.locator('.editorial-page-sub')).toContainText('Remco · 22 in huis');
+  await page.getByRole('switch', { name: /aardappelen \(kruimig\)/i }).click();
+  await expect(page.locator('.editorial-page-sub')).toContainText('Remco · 23 in huis');
+
+  // Wissel naar Melany -> eigen voorraad start op 22 basisproducten
+  await page.getByRole('tab', { name: /^melany$/i }).click();
+  await expect(page.locator('.editorial-page-sub')).toContainText('Melany · 22 in huis');
+
+  // Melany voegt een eigen boodschap toe; Remco's lijst blijft leeg
+  await page.goto('/boodschappen', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('tab', { name: /^melany$/i })).toHaveAttribute('aria-selected', 'true');
+  await page.locator('#shopping-custom-input').fill('Havermelk');
+  await page.getByRole('button', { name: /toevoegen/i }).click();
+  await expect(page.locator('.shopping-checklist-col')).toContainText('Havermelk');
+
+  await page.getByRole('tab', { name: /^remco$/i }).click();
+  await expect(page.locator('.shopping-checklist-col')).toHaveCount(0);
+  await expect(page.getByText(/je boodschappenlijst is nog leeg/i)).toBeVisible();
+
+  // Categorie van Hutspot blijvend wijzigen via ⋯ -> Categorie wijzigen
+  await page.goto('/recept/hutspot', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /meer acties voor dit recept/i }).click();
+  await page.getByRole('menuitem', { name: /categorie wijzigen/i }).click();
+  const catDialog = page.getByRole('dialog', { name: /categorie wijzigen/i });
+  await expect(catDialog).toBeVisible();
+  await catDialog.getByRole('radio', { name: /doordeweeks & snel/i }).click();
+  await expect(page.locator('.recipe-editorial-meta')).toContainText('Doordeweeks & Snel');
+  await expect(page.locator('.recipe-draft-strip')).toBeVisible();
+
+  // Op Home staat Hutspot nu direct onder de categorie Doordeweeks & Snel
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /doordeweeks & snel/i }).click();
+  await expect(page.locator('.category-accordion-panel')).toContainText(
+    'Klassieke smeuïge Hutspot'
+  );
 
   expect(errors.pageErrors).toEqual([]);
   expect(errors.consoleErrors).toEqual([]);
@@ -1072,6 +1125,7 @@ test('meer-gerechten boodschappenlijst: toevoegen, samenvoegen, Toch halen, los 
   await page.evaluate(() => window.localStorage.clear());
   await page.reload({ waitUntil: 'domcontentloaded' });
 
+  await page.getByRole('button', { name: /ontbijt, lunch & bakken/i }).click();
   await page.getByRole('button', { name: /zet tarta de santiago.*vast/i }).click();
   await page.goto('/boodschappen', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Boodschappen');
@@ -1164,6 +1218,7 @@ test('voorraad-kringloop: Klaar met winkelen (incl. Overig & Undo), Gekookt op /
   await page.evaluate(() => window.localStorage.clear());
   await page.reload({ waitUntil: 'domcontentloaded' });
 
+  await page.getByRole('button', { name: /stoof, oven & comfort/i }).click();
   await page
     .getByRole('button', {
       name: 'Lijst — zet Klassieke smeuïge Hutspot op boodschappenlijst',
@@ -1499,6 +1554,7 @@ test('AI-Kookassistent: live kookcontext, validatieblokkade, 2-traps aanpassing 
 
   // Doorwerking op Home (Aangepast) -> Definitief opslaan in receptenboek
   await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /stoof, oven & comfort/i }).click();
   const hutspotRow = page
     .locator('.editorial-recipe-row')
     .filter({ has: page.getByRole('heading', { name: 'Klassieke smeuïge Hutspot' }) });

@@ -1,6 +1,8 @@
 import {
   EFFORT_LEVELS,
   EffortLevel,
+  RECIPE_CATEGORIES,
+  RecipeCategory,
   SUPERMARKET_SECTIONS,
   SupermarketSection,
 } from '../types/recipe';
@@ -34,6 +36,7 @@ export const AI_FALLBACK_TIMEOUT_MS = 14_000;
 const MODEL_RE = /^[a-z0-9][a-z0-9._-]{1,63}$/i;
 const VALID_SECTIONS = new Set<string>(SUPERMARKET_SECTIONS);
 const VALID_EFFORTS = new Set<string>(EFFORT_LEVELS);
+const VALID_CATEGORIES = new Set<string>(RECIPE_CATEGORIES);
 
 export interface AiAssistantConfig {
   version: 1;
@@ -192,6 +195,7 @@ export const COOKING_ASSISTANT_RESPONSE_SCHEMA = Object.freeze({
               bereidingstijd: { type: ['string', 'null'] },
               effort: { type: ['string', 'null'] },
               extraKostenSchatting: { type: ['number', 'null'] },
+              categorie: { type: ['string', 'null'] },
             },
             required: ['type'],
           },
@@ -223,6 +227,7 @@ export function buildCookingSystemInstruction(
     '8. HARDE TEKSTREGEL: Noem NOOIT vaste ingrediënt-hoeveelheden (zoals "500 gram", "2 el", "1 ui", "3 teentjes") in `miseEnPlace` of `bereidingswijze` (temperaturen zoals "180 °C" en tijden zoals "10 minuten" mogen wel). Zo blijft dynamisch schalen 100% kloppen.',
     '9. HARDE PRODUCTREGEL: Combineer NOOIT peper en zout op één regel (gebruik los "Zout" en bijv. "Zwarte peper") en schrijf nooit vaag "peper" zonder soort.',
     `10. Gebruik bij 'afdeling' uitsluitend een van deze 7 namen: ${SUPERMARKET_SECTIONS.join(', ')}.`,
+    `10b. Gebruik bij 'update_meta.categorie' uitsluitend een van deze 7 vaste categorieën: ${RECIPE_CATEGORIES.join(', ')}.`,
     '11. Niet-schaalbare ingrediënten (bijv. naar smaak / om te bakken) hebben `scalable: false`, `amount: null`, `unit: null`. Schaalbare ingrediënten hebben `scalable: true` en een positief getal voor `amount`.',
     '12. Houd zinnen compact zodat het recept op 1 A4-printkaart blijft passen.',
     '',
@@ -434,7 +439,16 @@ function sanitizePatchOperation(raw: unknown): RecipePatchOperation | null {
           ? (op.effort as EffortLevel)
           : undefined;
       const extraKostenSchatting = optNum(op.extraKostenSchatting);
-      if (!bereidingstijd && !effort && extraKostenSchatting === undefined) {
+      const categorie =
+        typeof op.categorie === 'string' && VALID_CATEGORIES.has(op.categorie)
+          ? (op.categorie as RecipeCategory)
+          : undefined;
+      if (
+        !bereidingstijd &&
+        !effort &&
+        extraKostenSchatting === undefined &&
+        !categorie
+      ) {
         return null;
       }
       return {
@@ -442,6 +456,7 @@ function sanitizePatchOperation(raw: unknown): RecipePatchOperation | null {
         ...(bereidingstijd ? { bereidingstijd } : {}),
         ...(effort ? { effort } : {}),
         ...(extraKostenSchatting !== undefined ? { extraKostenSchatting } : {}),
+        ...(categorie ? { categorie } : {}),
       };
     }
     case 'add_note': {

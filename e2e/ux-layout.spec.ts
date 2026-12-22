@@ -27,7 +27,7 @@ function attachErrorCollectors(page: Page): CollectedErrors {
 }
 
 const CORE_ROUTES: Array<{ url: string; readySelector: string }> = [
-  { url: '/', readySelector: '.editorial-recipe-row' },
+  { url: '/', readySelector: '.category-accordion-trigger' },
   { url: '/boodschappen', readySelector: 'h1' },
   { url: '/voorraad', readySelector: 'h1' },
   { url: '/recept/hutspot', readySelector: 'h1' },
@@ -327,6 +327,7 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await page.keyboard.press('Escape');
 
   // Dark Mode Home (met pins), Voorraad-pagina, Instellingen, Receptdetail & Boodschappen
+  await page.getByRole('button', { name: /stoof, oven & comfort/i }).click();
   await page.getByRole('button', { name: /zet klassieke smeuïge hutspot vast/i }).click();
   await assertNoBlockingAxeViolations(page, 'Dark Mode — HomePage met gepind recept');
 
@@ -701,7 +702,7 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) zonde
       );
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.locator('.editorial-recipe-row').first().waitFor({ state: 'visible' });
+    await page.locator('.category-accordion-trigger').first().waitFor({ state: 'visible' });
     await page.locator('.header-sync-dot').waitFor({ state: 'visible' });
     await assertZeroMobileOverflow(`${width}px Home met actieve sync & boodschappen`);
 
@@ -819,7 +820,7 @@ test('Desktop: nul horizontaal of verticaal verspringen bij tabs (Recepten, Bood
   test.skip(testInfo.project.name !== 'desktop', 'Desktop scrollbar-stabiliteit test');
 
   await page.goto('/', { waitUntil: 'networkidle' });
-  await page.locator('.editorial-recipe-row').first().waitFor({ state: 'visible' });
+  await page.locator('.category-accordion-trigger').first().waitFor({ state: 'visible' });
 
   const measureGeometry = () =>
     page.evaluate(() => {
@@ -838,7 +839,9 @@ test('Desktop: nul horizontaal of verticaal verspringen bij tabs (Recepten, Bood
   const baseline = await measureGeometry();
   expect(baseline.headerLeft).toBeGreaterThan(0);
 
-  // Scroll op Home en open Instellingen-drawer -> 0px shift en behoud scrollpositie
+  // Scroll op Home (klap eerst een categorie open voor genoeg scrollhoogte) en open Instellingen-drawer -> 0px shift
+  await page.locator('.category-accordion-trigger').nth(1).click();
+  await page.locator('.editorial-recipe-row').first().waitFor({ state: 'visible' });
   await page.evaluate(() => window.scrollTo(0, 360));
   await page.waitForTimeout(50);
   const scrolledBeforeDrawer = await measureGeometry();
@@ -875,7 +878,7 @@ test('Desktop: nul horizontaal of verticaal verspringen bij tabs (Recepten, Bood
 
   // Terug naar Home + 0 resultaten zoekopdracht -> 0px shift
   await page.getByRole('link', { name: /^recepten$/i }).click();
-  await page.locator('.editorial-recipe-row').first().waitFor({ state: 'visible' });
+  await page.locator('.category-accordion-trigger').first().waitFor({ state: 'visible' });
   await page.getByRole('searchbox').fill('zzzzzzonbestaand');
   await page.getByRole('heading', { name: /geen recepten gevonden/i }).waitFor({ state: 'visible' });
   const onEmptySearch = await measureGeometry();

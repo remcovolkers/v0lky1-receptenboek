@@ -26,6 +26,7 @@ import {
   FinishShoppingConfirmSelection,
   FinishShoppingDrawer,
 } from '../components/FinishShoppingDrawer';
+import { KitchenSwitcher } from '../components/KitchenSwitcher';
 import { OverflowMenu, OverflowMenuItem } from '../components/OverflowMenu';
 import { ShoppingRecipePickerDrawer } from '../components/ShoppingRecipePickerDrawer';
 import { usePantry } from '../context/PantryContext';
@@ -44,6 +45,7 @@ import { getRecipeVariants } from '../utils/variants';
 
 export function ShoppingListPage() {
   const {
+    activeKitchen,
     catalog,
     activePantryIds,
     shoppingList,
@@ -400,6 +402,11 @@ export function ShoppingListPage() {
           )}
         </div>
       </header>
+
+      <KitchenSwitcher
+        className="page-kitchen-switcher"
+        ariaLabel={`Kies boodschappenlijst (actief: ${activeKitchen.name})`}
+      />
 
       {!isEmptyList && (
         <div className="shopping-summary-strip">

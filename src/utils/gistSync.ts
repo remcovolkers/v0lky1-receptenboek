@@ -70,6 +70,13 @@ export interface GistSyncConfig {
   pendingPush: boolean;
 }
 
+export interface ExtraKitchenSyncData {
+  pantry?: PantryStorageState;
+  shoppingList?: ShoppingListStorageState;
+}
+
+export type ExtraKitchensSyncPayload = Record<string, ExtraKitchenSyncData>;
+
 export interface GistFilePayload {
   app: 'v0lky1-receptenboek';
   schemaVersion: 1;
@@ -77,6 +84,8 @@ export interface GistFilePayload {
   pins?: PinnedRecipesState;
   shoppingList?: ShoppingListStorageState;
   recipeOverrides?: RecipeOverridesState;
+  /** Aanvullende keukens (bijv. 'melany') — 'remco' blijft in de top-level pantry/shoppingList voor achterwaartse compatibiliteit. */
+  kitchens?: ExtraKitchensSyncPayload;
 }
 
 export interface ParsedGistSyncData {
@@ -84,6 +93,7 @@ export interface ParsedGistSyncData {
   pins: PinnedRecipesState | null;
   shoppingList: ShoppingListStorageState | null;
   recipeOverrides: RecipeOverridesState | null;
+  kitchens: ExtraKitchensSyncPayload | null;
 }
 
 export interface SyncPairingPayload {
@@ -108,6 +118,7 @@ export type FetchGistResult =
       pins: PinnedRecipesState | null;
       shoppingList: ShoppingListStorageState | null;
       recipeOverrides: RecipeOverridesState | null;
+      kitchens: ExtraKitchensSyncPayload | null;
       etag: string | null;
       remoteUpdatedAt: string | null;
     };
@@ -428,7 +439,8 @@ function serializeGistContent(
   state: PantryStorageState,
   pins?: PinnedRecipesState,
   shoppingList?: ShoppingListStorageState,
-  recipeOverrides?: RecipeOverridesState
+  recipeOverrides?: RecipeOverridesState,
+  kitchens?: ExtraKitchensSyncPayload
 ): string {
   const payload: GistFilePayload = {
     app: 'v0lky1-receptenboek',
@@ -443,6 +455,9 @@ function serializeGistContent(
   }
   if (recipeOverrides) {
     payload.recipeOverrides = recipeOverrides;
+  }
+  if (kitchens && Object.keys(kitchens).length > 0) {
+    payload.kitchens = kitchens;
   }
   return JSON.stringify(payload, null, 2);
 }
@@ -482,11 +497,42 @@ export function parseGistSyncData(rawContent: string): ParsedGistSyncData {
       ? parseRecipeOverridesState(record.recipeOverrides)
       : null;
 
+  let kitchens: ExtraKitchensSyncPayload | null = null;
+  if (
+    record.kitchens &&
+    typeof record.kitchens === 'object' &&
+    !Array.isArray(record.kitchens)
+  ) {
+    const parsedKitchens: ExtraKitchensSyncPayload = {};
+    for (const [kId, kVal] of Object.entries(
+      record.kitchens as Record<string, unknown>
+    )) {
+      if (!kId || !kVal || typeof kVal !== 'object' || Array.isArray(kVal)) {
+        continue;
+      }
+      const kRec = kVal as Record<string, unknown>;
+      const entry: ExtraKitchenSyncData = {};
+      if (kRec.pantry && typeof kRec.pantry === 'object') {
+        entry.pantry = parsePantryStorageState(kRec.pantry);
+      }
+      if (kRec.shoppingList && typeof kRec.shoppingList === 'object') {
+        entry.shoppingList = parseShoppingListState(kRec.shoppingList);
+      }
+      if (entry.pantry || entry.shoppingList) {
+        parsedKitchens[kId] = entry;
+      }
+    }
+    if (Object.keys(parsedKitchens).length > 0) {
+      kitchens = parsedKitchens;
+    }
+  }
+
   return {
     pantry: parsePantryStorageState(candidate),
     pins,
     shoppingList,
     recipeOverrides,
+    kitchens,
   };
 }
 
@@ -500,7 +546,8 @@ export async function createPantryGist(
   fetchImpl: typeof fetch = fetch,
   pins?: PinnedRecipesState,
   shoppingList?: ShoppingListStorageState,
-  recipeOverrides?: RecipeOverridesState
+  recipeOverrides?: RecipeOverridesState,
+  kitchens?: ExtraKitchensSyncPayload
 ): Promise<{ gistId: string; etag: string | null; remoteUpdatedAt: string | null }> {
   const cleanToken = token.trim();
   if (!cleanToken) {
@@ -524,7 +571,8 @@ export async function createPantryGist(
               state,
               pins,
               shoppingList,
-              recipeOverrides
+              recipeOverrides,
+              kitchens
             ),
           },
         },
@@ -618,6 +666,7 @@ export async function fetchPantryGist(
     pins: parsed.pins,
     shoppingList: parsed.shoppingList,
     recipeOverrides: parsed.recipeOverrides,
+    kitchens: parsed.kitchens,
     etag: response.headers.get('ETag'),
     remoteUpdatedAt: data.updated_at ?? null,
   };
@@ -629,7 +678,8 @@ export async function updatePantryGist(
   fetchImpl: typeof fetch = fetch,
   pins?: PinnedRecipesState,
   shoppingList?: ShoppingListStorageState,
-  recipeOverrides?: RecipeOverridesState
+  recipeOverrides?: RecipeOverridesState,
+  kitchens?: ExtraKitchensSyncPayload
 ): Promise<{ etag: string | null; remoteUpdatedAt: string | null }> {
   let response: Response;
   try {
@@ -645,7 +695,8 @@ export async function updatePantryGist(
                 state,
                 pins,
                 shoppingList,
-                recipeOverrides
+                recipeOverrides,
+                kitchens
               ),
             },
           },

@@ -94,10 +94,42 @@ function compactTimeLabel(timeDisplay: string): string {
     .trim();
 }
 
+const HOME_OPEN_CATEGORIES_KEY = 'receptenboek:v1:home-open-cats';
+
+function loadOpenCategories(): Set<RecipeCategory> {
+  try {
+    const raw = window.sessionStorage.getItem(HOME_OPEN_CATEGORIES_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(
+      parsed.filter(
+        (v): v is RecipeCategory =>
+          typeof v === 'string' &&
+          (RECIPE_CATEGORIES as readonly string[]).includes(v)
+      )
+    );
+  } catch {
+    return new Set();
+  }
+}
+
+function saveOpenCategories(open: Set<RecipeCategory>): void {
+  try {
+    window.sessionStorage.setItem(
+      HOME_OPEN_CATEGORIES_KEY,
+      JSON.stringify(Array.from(open))
+    );
+  } catch {
+    // Negeer opslagfouten in privémodus/quota
+  }
+}
+
 export function HomePage() {
   const {
     effectiveRecipes: allRecipes,
     hasRecipeDraftChanges,
+    activeKitchen,
     catalog,
     activePantryIds,
     pinnedIds,
@@ -112,6 +144,22 @@ export function HomePage() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [openCategories, setOpenCategories] = useState<Set<RecipeCategory>>(() =>
+    loadOpenCategories()
+  );
+
+  const toggleCategoryAccordion = (category: RecipeCategory) => {
+    setOpenCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(category)) {
+        next.delete(category);
+      } else {
+        next.add(category);
+      }
+      saveOpenCategories(next);
+      return next;
+    });
+  };
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const filterTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -304,11 +352,10 @@ export function HomePage() {
     filteredRecipes.length === 1
       ? '1 recept'
       : `${filteredRecipes.length} recepten`,
+    `Voorraad: ${activeKitchen.name}`,
   ];
   if (selectedCategory !== 'Alle') {
     statusParts.push(compactCategoryLabel(selectedCategory));
-  } else if (activeFilterCount === 0) {
-    statusParts.push('Alle categorieën');
   }
   if (selectedRole === 'hoofdgerecht') statusParts.push('Maaltijden');
   if (selectedRole === 'erbij') statusParts.push('Erbij');
@@ -324,6 +371,25 @@ export function HomePage() {
     selectedRole === 'vastgezet'
       ? filteredRecipes
       : filteredRecipes.filter((r) => !pinnedIdSet.has(r.id));
+
+  const useCategoryAccordions =
+    !hasActiveFilters && selectedRole !== 'vastgezet' && regularList.length > 0;
+
+  const groupedRegularCategories = useMemo(() => {
+    if (!useCategoryAccordions) return [];
+    const byCat = new Map<RecipeCategory, Recipe[]>();
+    for (const cat of RECIPE_CATEGORIES) {
+      byCat.set(cat, []);
+    }
+    for (const recipe of regularList) {
+      const list = byCat.get(recipe.categorie);
+      if (list) list.push(recipe);
+    }
+    return RECIPE_CATEGORIES.map((category) => ({
+      category,
+      recipes: byCat.get(category) ?? [],
+    })).filter((g) => g.recipes.length > 0);
+  }, [useCategoryAccordions, regularList]);
 
   const renderRecipeRow = (recipe: Recipe) => {
     const metrics = recipeMetricsMap.get(recipe.id)!;
@@ -645,7 +711,61 @@ export function HomePage() {
             </section>
           )}
 
-          {regularList.length > 0 && (
+          {regularList.length > 0 && useCategoryAccordions ? (
+            <section
+              className="home-recipe-section home-categories-accordion-section"
+              aria-label="Categorieën"
+            >
+              <h2 className="aisle-heading">Categorieën</h2>
+              <div className="category-accordion-list">
+                {groupedRegularCategories.map(({ category, recipes }) => {
+                  const isOpen = openCategories.has(category);
+                  const panelId = `cat-panel-${category
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '-')}`;
+                  return (
+                    <div
+                      key={category}
+                      className={`category-accordion-group${
+                        isOpen ? ' category-accordion-group--open' : ''
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        className="category-accordion-trigger"
+                        aria-expanded={isOpen}
+                        aria-controls={panelId}
+                        onClick={() => toggleCategoryAccordion(category)}
+                      >
+                        <span className="category-accordion-title">
+                          {category}
+                        </span>
+                        <span className="category-accordion-meta">
+                          <span className="category-accordion-count">
+                            {recipes.length}
+                          </span>
+                          <ChevronDown
+                            size={16}
+                            className="details-chevron"
+                            aria-hidden="true"
+                          />
+                        </span>
+                      </button>
+
+                      {isOpen && (
+                        <div
+                          id={panelId}
+                          className="editorial-recipe-grid category-accordion-panel"
+                        >
+                          {recipes.map(renderRecipeRow)}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ) : regularList.length > 0 ? (
             <section
               className="home-recipe-section"
               aria-label="Alle recepten"
@@ -661,7 +781,7 @@ export function HomePage() {
                 {regularList.map(renderRecipeRow)}
               </div>
             </section>
-          )}
+          ) : null}
         </div>
       )}
 
