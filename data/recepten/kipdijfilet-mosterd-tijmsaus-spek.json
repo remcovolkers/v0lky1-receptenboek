@@ -1,0 +1,174 @@
+{
+  "id": "kipdijfilet-mosterd-tijmsaus-spek",
+  "titel": "Kipdijfilet in Romige Mosterd-Tijmsaus met Spek",
+  "categorie": "Vlees & Kip",
+  "keukens": [
+    "Frans",
+    "Hollands"
+  ],
+  "effort": "Gemiddeld",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "40 minuten",
+  "extraKostenSchatting": 0,
+  "boodschappen": [
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "Uien",
+          "note": "in halve ringen",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "Verse tijm / rozemarijn",
+          "note": "blaadjes gerist",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 600,
+          "unit": "g",
+          "name": "Kipdijfilet",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 100,
+          "unit": "g",
+          "name": "Ontbijtspek / bacon",
+          "note": "in reepjes",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 250,
+          "unit": "ml",
+          "name": "Slagroom / kookroom",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 25,
+          "unit": "g",
+          "name": "Roomboter",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "Mosterd",
+          "note": "grof of dijon",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "Honing",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 100,
+          "unit": "ml",
+          "name": "Bouillonblokjes / bouillon",
+          "note": "kippenbouillon",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zout",
+          "note": "naar smaak",
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zwarte peper",
+          "note": "naar smaak",
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Koekenpan",
+    "Ovenschaal",
+    "Keukenpapier",
+    "Garde of spatel"
+  ],
+  "miseEnPlace": [
+    "Verwarm de oven voor op 200 °C.",
+    "Dep de kipdijfilets droog met keukenpapier en breng op smaak met zout en zwarte peper.",
+    "Snijd de uien in halve ringen en het ontbijtspek in smalle reepjes.",
+    "Ris de blaadjes van de verse tijm."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Spek uitbakken",
+      "tekst": "Bak de reepjes ontbijtspek krokant in een droge koekenpan op middelhoog vuur. Schep uit de pan en zet apart op keukenpapier.",
+      "minutenVoorServeren": 40
+    },
+    {
+      "stap": 2,
+      "titel": "Kip aanbraden",
+      "tekst": "Smelt de roomboter in het achtergebleven spekvet en bak de kipdijfilets rondom goudbruin in enkele minuten. Leg de kip in de ovenschaal.",
+      "minutenVoorServeren": 35
+    },
+    {
+      "stap": 3,
+      "titel": "Saus basis maken",
+      "tekst": "Fruit de uienringen in dezelfde pan tot ze zacht en licht gekaramelliseerd zijn. Roer de mosterd, honing en verse tijm erdoor en bak kort mee.",
+      "minutenVoorServeren": 30
+    },
+    {
+      "stap": 4,
+      "titel": "Room toevoegen",
+      "tekst": "Blus af met de bouillon en schenk de slagroom erbij. Laat kort indikken en breng op smaak met zout en zwarte peper.",
+      "minutenVoorServeren": 25
+    },
+    {
+      "stap": 5,
+      "titel": "Garen in de oven",
+      "tekst": "Schenk de romige mosterdsaus over (of rondom) de kip in de ovenschaal en schuif op het middelste rooster. Bak in 20 tot 25 minuten gaar tot een kerntemperatuur van 75 °C.",
+      "minutenVoorServeren": 22
+    },
+    {
+      "stap": 6,
+      "titel": "Serveren",
+      "tekst": "Bestrooi de kipdijfilets vlak voor het serveren met het krokant gebakken ontbijtspek en eventueel nog wat extra tijm.",
+      "minutenVoorServeren": 0
+    }
+  ]
+}

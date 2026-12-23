@@ -564,6 +564,21 @@
       "basisPersonen": 8,
       "bereidingstijd": "ca. 50 minuten",
       "extraKostenSchatting": 8.5
+    },
+    {
+      "id": "kipdijfilet-mosterd-tijmsaus-spek",
+      "bestand": "kipdijfilet-mosterd-tijmsaus-spek.json",
+      "titel": "Kipdijfilet in Romige Mosterd-Tijmsaus met Spek",
+      "categorie": "Vlees & Kip",
+      "keukens": [
+        "Frans",
+        "Hollands"
+      ],
+      "effort": "Gemiddeld",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "40 minuten",
+      "extraKostenSchatting": 0
     }
   ]
 }
