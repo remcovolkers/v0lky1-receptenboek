@@ -1866,9 +1866,91 @@ html[data-theme='dark'] .check-input:checked::before {
   gap: 0.75rem;
 }
 
-.recipe-draft-strip--published {
-  background: var(--effort-low-bg);
-  border-left-color: var(--effort-low-ink);
+/* Eenmalige zwevende bevestigings-popover na definitief opslaan in receptenboek */
+@keyframes publish-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes publish-toast-in-up {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.publish-toast-popover {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 4rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100vw - 1.5rem), 460px);
+  z-index: 70;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.7rem 0.5rem 0.7rem 0.85rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--effort-low-border);
+  border-left: 3px solid var(--effort-low-ink);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-dialog);
+  color: var(--ink-primary);
+  animation: publish-toast-in 180ms ease-out;
+}
+
+@media (min-width: 1024px) {
+  .publish-toast-popover {
+    top: auto;
+    bottom: 1.5rem;
+    animation: publish-toast-in-up 180ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .publish-toast-popover {
+    animation: none;
+  }
+}
+
+.publish-toast-icon {
+  flex-shrink: 0;
+  color: var(--effort-low-ink);
+  margin-top: 0.15rem;
+}
+
+.publish-toast-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.publish-toast-title {
+  display: block;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  color: var(--ink-primary);
+}
+
+.publish-toast-text {
+  margin-top: 0.18rem;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+}
+
+.publish-toast-close {
+  flex-shrink: 0;
+  margin-top: -0.2rem;
 }
 
 .recipe-draft-main {

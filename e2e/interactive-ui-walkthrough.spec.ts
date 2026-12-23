@@ -1409,7 +1409,12 @@ test('keukens (Remco / Melany): 1-tik Home wissel, tegel-historie, gescheiden bo
 
   await page.getByRole('button', { name: /definitief opslaan in receptenboek/i }).click();
   await page.getByRole('button', { name: /ja, definitief opslaan/i }).click();
-  await expect(page.locator('.recipe-draft-strip--published')).toBeVisible();
+  const catToast = page.locator('.publish-toast-popover');
+  await expect(catToast).toBeVisible();
+  await expect(catToast).toContainText('Definitief opgeslagen in je receptenboek');
+  await expect(page.locator('.recipe-draft-strip')).toHaveCount(0);
+  await catToast.getByRole('button', { name: /sluit melding/i }).click();
+  await expect(catToast).toHaveCount(0);
   expect(gitCommitMessage).toBe('recept(hutspot): categorie en wereldkeuken bijgewerkt');
   expect(updatedTreePaths).toEqual(['data/recepten/hutspot.json', 'data/recepten/index.json']);
 
@@ -1948,10 +1953,15 @@ test('AI-Kookassistent: live kookcontext, validatieblokkade, 2-traps aanpassing 
   await page.getByRole('button', { name: /definitief opslaan in receptenboek/i }).click();
   await page.getByRole('button', { name: /ja, definitief opslaan/i }).click();
 
-  await expect(page.locator('.recipe-draft-strip--published')).toContainText(
+  await expect(page.locator('.publish-toast-popover')).toContainText(
     'Definitief opgeslagen in je receptenboek'
   );
+  await expect(page.locator('.recipe-draft-strip')).toHaveCount(0);
   await expect(page.locator('.editorial-step--modified')).toHaveCount(0);
+  // Eenmalige popover keert na herladen niet terug als permanente balk
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.publish-toast-popover')).toHaveCount(0);
+  await expect(page.locator('.recipe-draft-strip')).toHaveCount(0);
   expect(publishedPutCount).toBe(1);
   expect(geminiCallCount).toBeGreaterThanOrEqual(3);
 
@@ -2292,9 +2302,10 @@ test('Kookcoach: nieuw recept bedenken op lege plank, opslaan, filteren, openen,
   await page.waitForURL(/\/recept\/gebakken-zalm-citroen-dille$/);
   await page.getByRole('button', { name: /definitief opslaan in receptenboek/i }).click();
   await page.getByRole('button', { name: /ja, definitief opslaan/i }).click();
-  await expect(page.locator('.recipe-draft-strip')).toContainText(
+  await expect(page.locator('.publish-toast-popover')).toContainText(
     'Definitief opgeslagen in je receptenboek'
   );
+  await expect(page.locator('.recipe-draft-strip')).toHaveCount(0);
   expect(atomicTreeCommitted).toBe(true);
 
   // 8. Verwijder eigen recept via ⋯ menu -> keert netjes terug naar Home

@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Link,
   useLocation,
@@ -208,6 +209,10 @@ export function RecipeDetailPage() {
   const [overrideStatusMessage, setOverrideStatusMessage] = useState<
     string | null
   >(null);
+  const [publishToast, setPublishToast] = useState<{
+    title: string;
+    detail: string;
+  } | null>(null);
   const [localCycleBanner, setLocalCycleBanner] = useState<{
     area: 'post-cook' | 'recipe-to-pantry';
     message: string;
@@ -385,10 +390,17 @@ export function RecipeDetailPage() {
     setShowAllReversePairings(false);
     setPublishError(null);
     setOverrideStatusMessage(null);
+    setPublishToast(null);
     setShowNoteForm(false);
     setNoteDraft('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  useEffect(() => {
+    if (!publishToast) return;
+    const timer = window.setTimeout(() => setPublishToast(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [publishToast]);
 
   useEffect(() => {
     if (invalidAddonIds.length > 0) {
@@ -895,11 +907,13 @@ export function RecipeDetailPage() {
         : undefined;
       const res = await publishRecipeOverrideToGitHub(recipe.id, commitMessage);
       setConfirmPublish(false);
-      setOverrideStatusMessage(
-        `Definitief opgeslagen in je receptenboek${
+      setOverrideStatusMessage(null);
+      setPublishToast({
+        title: 'Definitief opgeslagen in je receptenboek',
+        detail: `Staat op GitHub${
           res.updatedIndex ? ' (incl. overzicht)' : ''
-        }! Binnen ~1 minuut staat de nieuwe versie automatisch live.`
-      );
+        } — binnen ~1 minuut automatisch live.`,
+      });
     } catch (err) {
       setPublishError(
         err instanceof GitHubPublishError
@@ -1366,7 +1380,7 @@ export function RecipeDetailPage() {
             >
               {metaCostText}
             </span>
-            {isCustom && (
+            {isCustom && !isCustomPendingBuild && (
               <span className="editorial-recipe-custom"> · Eigen recept</span>
             )}
           </p>
@@ -1650,17 +1664,11 @@ export function RecipeDetailPage() {
         </header>
 
         {/* 2-traps aanpassings- & eigen-recept statusstrip */}
-        {(isCustom ||
-          confirmDeleteCustom ||
+        {((isCustom && (confirmDeleteCustom || !isCustomPendingBuild)) ||
           primaryInlineDiff?.hasUnpublishedBodyChanges ||
-          primaryInlineDiff?.isPublishedPendingBuild ||
           overrideStatusMessage) && (
           <section
-            className={`recipe-draft-strip${
-              isCustomPendingBuild || primaryInlineDiff?.isPublishedPendingBuild
-                ? ' recipe-draft-strip--published'
-                : ''
-            }`}
+            className="recipe-draft-strip"
             aria-label={
               isCustom ? 'Status eigen recept' : 'Status receptaanpassingen'
             }
@@ -1726,154 +1734,124 @@ export function RecipeDetailPage() {
                   </button>
                 </div>
               </div>
-            ) : isCustom ? (
-              isCustomPendingBuild ? (
+            ) : isCustom && !isCustomPendingBuild ? (
+              <>
                 <div className="recipe-draft-main">
                   <div className="recipe-draft-copy">
                     <strong className="recipe-draft-title">
-                      <Check size={16} aria-hidden="true" />
-                      <span>Definitief opgeslagen in je receptenboek</span>
+                      <Sparkles size={16} aria-hidden="true" />
+                      <span>
+                        Eigen recept — opgeslagen in je receptenboek
+                        {syncConfig ? ' (Gist)' : ' (lokaal)'}
+                      </span>
                     </strong>
                     <p className="recipe-draft-text">
-                      Dit recept staat al op GitHub. Zodra GitHub Pages (~1
-                      minuut) is bijgewerkt, wordt het automatisch een vast
-                      standaardrecept.
+                      Pas aan via <em>Kookhulp</em> of{' '}
+                      <em>⋯ → Categorie &amp; wereldkeuken</em>. Bevalt hij?
+                      Sla hem definitief op in de GitHub-repo of kopieer de
+                      JSON.
                     </p>
                   </div>
-                </div>
-              ) : (
-                <>
-                  <div className="recipe-draft-main">
-                    <div className="recipe-draft-copy">
-                      <strong className="recipe-draft-title">
-                        <Sparkles size={16} aria-hidden="true" />
-                        <span>
-                          Eigen recept — opgeslagen in je receptenboek
-                          {syncConfig ? ' (Gist)' : ' (lokaal)'}
-                        </span>
-                      </strong>
-                      <p className="recipe-draft-text">
-                        Pas aan via <em>Kookhulp</em> of{' '}
-                        <em>⋯ → Categorie &amp; wereldkeuken</em>. Bevalt hij?
-                        Sla hem definitief op in de GitHub-repo of kopieer de
-                        JSON.
-                      </p>
-                    </div>
 
-                    {!confirmPublish && (
-                      <div className="recipe-draft-actions">
-                        {canPublishToGitHub ? (
-                          <button
-                            type="button"
-                            className="btn btn-outline btn-outline--active"
-                            onClick={() => {
-                              setConfirmPublish(true);
-                              setPublishError(null);
-                            }}
-                          >
-                            <GitCommitHorizontal size={16} aria-hidden="true" />
-                            <span>Definitief opslaan in receptenboek</span>
-                          </button>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              className="btn btn-outline btn-compact"
-                              onClick={() =>
-                                openPantryDrawer({ initialView: 'ai' })
-                              }
-                            >
-                              <GitCommitHorizontal size={15} aria-hidden="true" />
-                              <span>Definitief opslaan instellen</span>
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-outline btn-compact"
-                              onClick={() => void handleCopyRecipeJson()}
-                            >
-                              {copiedJsonJustNow ? (
-                                <Check size={15} aria-hidden="true" />
-                              ) : (
-                                <Copy size={15} aria-hidden="true" />
-                              )}
-                              <span>
-                                {copiedJsonJustNow
-                                  ? 'JSON gekopieerd!'
-                                  : 'Kopieer recept-JSON'}
-                              </span>
-                            </button>
-                          </>
-                        )}
+                  {!confirmPublish && (
+                    <div className="recipe-draft-actions">
+                      {canPublishToGitHub ? (
                         <button
                           type="button"
-                          className="btn btn-outline btn-outline--danger btn-compact"
-                          onClick={() => setConfirmDeleteCustom(true)}
-                        >
-                          <Trash2 size={15} aria-hidden="true" />
-                          <span>Verwijder</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {confirmPublish && (
-                    <div className="recipe-draft-confirm">
-                      <p>
-                        Weet je het zeker? Dit voegt{' '}
-                        <code>data/recepten/{recipe.id}.json</code> en de
-                        overzichtsregel in <code>data/recepten/index.json</code>{' '}
-                        atomair toe aan GitHub.
-                      </p>
-                      <div className="recipe-draft-actions">
-                        <button
-                          type="button"
-                          className="btn btn-primary"
-                          disabled={isPublishing}
-                          onClick={() => void handlePublishToGitHub()}
+                          className="btn btn-outline btn-outline--active"
+                          onClick={() => {
+                            setConfirmPublish(true);
+                            setPublishError(null);
+                          }}
                         >
                           <GitCommitHorizontal size={16} aria-hidden="true" />
-                          <span>
-                            {isPublishing
-                              ? 'Definitief opslaan…'
-                              : 'Ja, definitief opslaan'}
-                          </span>
+                          <span>Definitief opslaan in receptenboek</span>
                         </button>
-                        <button
-                          type="button"
-                          className="btn btn-outline"
-                          disabled={isPublishing}
-                          onClick={() => setConfirmPublish(false)}
-                        >
-                          Annuleren
-                        </button>
-                      </div>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-compact"
+                            onClick={() =>
+                              openPantryDrawer({ initialView: 'ai' })
+                            }
+                          >
+                            <GitCommitHorizontal size={15} aria-hidden="true" />
+                            <span>Definitief opslaan instellen</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-compact"
+                            onClick={() => void handleCopyRecipeJson()}
+                          >
+                            {copiedJsonJustNow ? (
+                              <Check size={15} aria-hidden="true" />
+                            ) : (
+                              <Copy size={15} aria-hidden="true" />
+                            )}
+                            <span>
+                              {copiedJsonJustNow
+                                ? 'JSON gekopieerd!'
+                                : 'Kopieer recept-JSON'}
+                            </span>
+                          </button>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-outline--danger btn-compact"
+                        onClick={() => setConfirmDeleteCustom(true)}
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                        <span>Verwijder</span>
+                      </button>
                     </div>
                   )}
-
-                  {publishError && (
-                    <div
-                      className="status-banner status-banner--error"
-                      role="alert"
-                    >
-                      {publishError}
-                    </div>
-                  )}
-                </>
-              )
-            ) : primaryInlineDiff?.isPublishedPendingBuild ? (
-              <div className="recipe-draft-main">
-                <div className="recipe-draft-copy">
-                  <strong className="recipe-draft-title">
-                    <Check size={16} aria-hidden="true" />
-                    <span>Definitief opgeslagen in je receptenboek</span>
-                  </strong>
-                  <p className="recipe-draft-text">
-                    Je ziet nu direct de nieuwe versie. Zodra GitHub Pages (~1
-                    minuut) is bijgewerkt, wordt dit automatisch het vaste
-                    origineel.
-                  </p>
                 </div>
-              </div>
+
+                {confirmPublish && (
+                  <div className="recipe-draft-confirm">
+                    <p>
+                      Weet je het zeker? Dit voegt{' '}
+                      <code>data/recepten/{recipe.id}.json</code> en de
+                      overzichtsregel in <code>data/recepten/index.json</code>{' '}
+                      atomair toe aan GitHub.
+                    </p>
+                    <div className="recipe-draft-actions">
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        disabled={isPublishing}
+                        onClick={() => void handlePublishToGitHub()}
+                      >
+                        <GitCommitHorizontal size={16} aria-hidden="true" />
+                        <span>
+                          {isPublishing
+                            ? 'Definitief opslaan…'
+                            : 'Ja, definitief opslaan'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-outline"
+                        disabled={isPublishing}
+                        onClick={() => setConfirmPublish(false)}
+                      >
+                        Annuleren
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {publishError && (
+                  <div
+                    className="status-banner status-banner--error"
+                    role="alert"
+                  >
+                    {publishError}
+                  </div>
+                )}
+              </>
             ) : primaryInlineDiff?.hasUnpublishedBodyChanges ? (
               <>
                 <div className="recipe-draft-main">
@@ -3292,6 +3270,38 @@ export function RecipeDetailPage() {
         onConsumeInitialPrompt={consumeAssistantInitialPrompt}
         returnFocusRef={activeAssistantTriggerRef.current}
       />
+
+      {publishToast &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="publish-toast-popover screen-only"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            <Check
+              size={18}
+              className="publish-toast-icon"
+              aria-hidden="true"
+            />
+            <div className="publish-toast-copy">
+              <strong className="publish-toast-title">
+                {publishToast.title}
+              </strong>
+              <p className="publish-toast-text">{publishToast.detail}</p>
+            </div>
+            <button
+              type="button"
+              className="icon-action-btn publish-toast-close"
+              onClick={() => setPublishToast(null)}
+              aria-label="Sluit melding"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>,
+          document.body
+        )}
     </>
   );
 }

@@ -742,4 +742,111 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('region', { name: /vastgezette recepten/i }).waitFor({ state: 'visible' });
   await settleAndCapture(page, path.join(outDir, '38-home-pinned-combo.png'));
+
+  // 39. Eenmalige zwevende bevestigings-popover na Definitief opslaan in Dark Mode (zonder blijvende groene balk)
+  await page.route('https://api.github.com/repos/remcovolkers/v0lky1-receptenboek/**', async (route) => {
+    const url = route.request().url();
+    const method = route.request().method();
+    if (method === 'GET' && url.includes('/git/ref/heads/main')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ object: { sha: 'mock-head-sha' } }),
+      });
+      return;
+    }
+    if (method === 'GET' && url.includes('hutspot.json')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ sha: 'mock-hutspot-sha' }),
+      });
+      return;
+    }
+    if (method === 'GET' && url.includes('index.json')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          sha: 'mock-index-sha',
+          content: Buffer.from(
+            JSON.stringify({
+              version: 1,
+              recepten: [
+                {
+                  id: 'hutspot',
+                  bestand: 'hutspot.json',
+                  titel: 'Klassieke smeuïge Hutspot',
+                  categorie: 'Stamppot',
+                  keukens: ['Hollands'],
+                  effort: 'Laag',
+                  rol: 'hoofdgerecht',
+                  basisPersonen: 4,
+                  bereidingstijd: 'ca. 30 minuten',
+                  extraKostenSchatting: 3.5,
+                },
+              ],
+            }),
+            'utf8'
+          ).toString('base64'),
+        }),
+      });
+      return;
+    }
+    if (method === 'GET' && url.includes('/git/commits/')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ tree: { sha: 'mock-tree-sha' } }),
+      });
+      return;
+    }
+    if (method === 'POST' && url.includes('/git/trees')) {
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({ sha: 'mock-new-tree-sha' }),
+      });
+      return;
+    }
+    if (method === 'POST' && url.includes('/git/commits')) {
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({ sha: 'mock-new-commit-sha' }),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({}),
+    });
+  });
+
+  await page.goto('/recept/hutspot', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    window.localStorage.setItem(
+      'receptenboek:v1:ai-config',
+      JSON.stringify({
+        version: 1,
+        apiKey: '',
+        model: 'gemini-helium',
+        repoWriteToken: 'github_pat_visual_audit',
+      })
+    );
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await switchTheme(page, 'dark');
+  await page.getByRole('button', { name: /meer acties voor dit recept/i }).click();
+  await page.getByRole('menuitem', { name: /categorie & wereldkeuken/i }).click();
+  const auditCatDlg = page.getByRole('dialog', { name: /categorie & wereldkeuken/i });
+  await auditCatDlg.getByRole('radio', { name: /eenpansgerechten/i }).click();
+  await auditCatDlg.getByRole('button', { name: /opslaan/i }).click();
+  await page.getByRole('button', { name: /definitief opslaan in receptenboek/i }).click();
+  await page.getByRole('button', { name: /ja, definitief opslaan/i }).click();
+  await page.locator('.publish-toast-popover').waitFor({ state: 'visible' });
+  await settleAndCapture(page, path.join(outDir, '39-publish-toast-popover.png'));
+  await page.unroute('https://api.github.com/repos/remcovolkers/v0lky1-receptenboek/**');
+  await switchTheme(page, 'light');
 });
