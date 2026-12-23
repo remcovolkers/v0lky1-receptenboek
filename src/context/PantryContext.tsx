@@ -86,8 +86,13 @@ import {
 import {
   loadPinnedRecipesState,
   mergePinnedStates,
+  normalizePinnedConfig,
+  pinnedConfigsEqual,
+  PinnedRecipeConfig,
   PinnedRecipesState,
+  removeRecipeFromPinsState,
   savePinnedRecipesState,
+  TogglePinOutcome,
   togglePinnedRecipeState,
 } from '../utils/pins';
 import {
@@ -275,11 +280,20 @@ export interface PantryContextValue {
   ) => { id: string; alreadyExisted: boolean } | null;
   removeCustomPantryItem: (itemId: string) => void;
   resetPantryToDefaults: () => void;
-  // Vastgezette recepten (lokaal + automatisch meegesynct via GitHub Gist)
+  // Vastgezette recepten (lokaal + automatisch meegesynct via GitHub Gist, incl. variant & erbij-combinatie)
   pinnedIds: string[];
   pinnedIdSet: ReadonlySet<string>;
+  pinnedConfigs: Record<string, PinnedRecipeConfig>;
   isRecipePinned: (recipeId: string) => boolean;
-  togglePinRecipe: (recipeId: string) => void;
+  getPinnedConfig: (recipeId: string) => PinnedRecipeConfig | undefined;
+  isExactPinConfigMatch: (
+    recipeId: string,
+    config?: Partial<PinnedRecipeConfig>
+  ) => boolean;
+  togglePinRecipe: (
+    recipeId: string,
+    config?: Partial<PinnedRecipeConfig>
+  ) => TogglePinOutcome;
   // Meer-gerechten boodschappenlijst (lokaal + automatisch meegesynct via GitHub Gist)
   shoppingListState: ShoppingListStorageState;
   shoppingList: BuiltShoppingList;
@@ -291,7 +305,8 @@ export interface PantryContextValue {
   removeShoppingEntry: (entryId: string) => void;
   toggleRecipeOnShoppingList: (
     recipe: Recipe,
-    variantId?: string | null
+    variantId?: string | null,
+    addonIds?: string[]
   ) => boolean;
   updateShoppingEntryPersonen: (entryId: string, personen: number) => void;
   updateShoppingEntryVariant: (
@@ -739,10 +754,8 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       customRecipesStateRef.current = nextCustom;
       setCustomRecipesState(nextCustom);
 
-      // Ruim eventuele pins, boodschappenlijst-vermeldingen en overrides op
-      if (pinnedStateRef.current.pinnedIds.includes(recipeId)) {
-        setPinnedState((prev) => togglePinnedRecipeState(prev, recipeId, now));
-      }
+      // Ruim eventuele pins (incl. addon-referenties), boodschappenlijst-vermeldingen en overrides op
+      setPinnedState((prev) => removeRecipeFromPinsState(prev, recipeId, now));
       for (const kId of [DEFAULT_KITCHEN_ID, SECOND_KITCHEN_ID] as const) {
         if (
           shoppingListByKitchenRef.current[kId].entries.some(
@@ -1117,17 +1130,65 @@ export function PantryProvider({ children }: { children: ReactNode }) {
     [pinnedIds]
   );
 
+  const pinnedConfigs = useMemo<Record<string, PinnedRecipeConfig>>(() => {
+    const out: Record<string, PinnedRecipeConfig> = {};
+    if (!pinnedState.configs) return out;
+    for (const id of pinnedIds) {
+      const normalized = normalizePinnedConfig(
+        pinnedState.configs[id],
+        id,
+        validRecipeIds
+      );
+      if (normalized) {
+        out[id] = normalized;
+      }
+    }
+    return out;
+  }, [pinnedState.configs, pinnedIds, validRecipeIds]);
+
   const isRecipePinned = useCallback(
     (recipeId: string) => pinnedIdSet.has(recipeId),
     [pinnedIdSet]
   );
 
+  const getPinnedConfig = useCallback(
+    (recipeId: string) => pinnedConfigs[recipeId],
+    [pinnedConfigs]
+  );
+
+  const isExactPinConfigMatch = useCallback(
+    (recipeId: string, config?: Partial<PinnedRecipeConfig>) => {
+      if (!pinnedIdSet.has(recipeId)) return false;
+      const incoming = normalizePinnedConfig(config, recipeId, validRecipeIds);
+      return pinnedConfigsEqual(pinnedConfigs[recipeId], incoming);
+    },
+    [pinnedIdSet, pinnedConfigs, validRecipeIds]
+  );
+
   const togglePinRecipe = useCallback(
-    (recipeId: string) => {
-      if (!validRecipeIds.has(recipeId)) return;
+    (recipeId: string, config?: Partial<PinnedRecipeConfig>): TogglePinOutcome => {
+      if (!validRecipeIds.has(recipeId)) return 'unpinned';
       const now = new Date().toISOString();
-      setPinnedState((prev) => togglePinnedRecipeState(prev, recipeId, now));
+      const prev = pinnedStateRef.current;
+      const wasPinned = prev.pinnedIds.includes(recipeId);
+      const incoming =
+        config !== undefined
+          ? normalizePinnedConfig(config, recipeId, validRecipeIds)
+          : undefined;
+      const currentSaved = prev.configs?.[recipeId];
+      let outcome: TogglePinOutcome;
+      if (!wasPinned) {
+        outcome = 'pinned';
+      } else if (config !== undefined && !pinnedConfigsEqual(currentSaved, incoming)) {
+        outcome = 'updated';
+      } else {
+        outcome = 'unpinned';
+      }
+      setPinnedState((statePrev) =>
+        togglePinnedRecipeState(statePrev, recipeId, now, config !== undefined ? (incoming ?? { addonIds: [] }) : undefined)
+      );
       markLocalMutation();
+      return outcome;
     },
     [validRecipeIds, markLocalMutation]
   );
@@ -1189,7 +1250,11 @@ export function PantryProvider({ children }: { children: ReactNode }) {
   );
 
   const toggleRecipeOnShoppingList = useCallback(
-    (recipe: Recipe, variantId?: string | null): boolean => {
+    (
+      recipe: Recipe,
+      variantId?: string | null,
+      addonIds: string[] = []
+    ): boolean => {
       const now = new Date().toISOString();
       const kId = activeKitchenIdRef.current;
       const currentShopping = shoppingListByKitchenRef.current[kId];
@@ -1210,7 +1275,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
             {
               recipeId: recipe.id,
               variantId: variantId ?? undefined,
-              addonIds: [],
+              addonIds: addonIds.filter((id) => validRecipeIds.has(id) && id !== recipe.id),
               personen: recipe.basisPersonen,
             },
             now
@@ -1220,7 +1285,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       markLocalMutation();
       return true;
     },
-    [markLocalMutation, setShoppingListState]
+    [validRecipeIds, markLocalMutation, setShoppingListState]
   );
 
   const updateShoppingEntryPersonen = useCallback(
@@ -1261,11 +1326,13 @@ export function PantryProvider({ children }: { children: ReactNode }) {
     setShoppingListState((prev) => {
       let next = prev;
       for (const recipe of toAdd) {
+        const savedConfig = pinnedConfigs[recipe.id];
         next = upsertShoppingEntryState(
           next,
           {
             recipeId: recipe.id,
-            addonIds: [],
+            variantId: savedConfig?.variantId,
+            addonIds: savedConfig?.addonIds ?? [],
             personen: recipe.basisPersonen,
           },
           now
@@ -1275,7 +1342,7 @@ export function PantryProvider({ children }: { children: ReactNode }) {
     }, kId);
     markLocalMutation();
     return toAdd.length;
-  }, [allRecipes, pinnedIds, markLocalMutation, setShoppingListState]);
+  }, [allRecipes, pinnedIds, pinnedConfigs, markLocalMutation, setShoppingListState]);
 
   const addCustomShoppingItem = useCallback(
     (label: string, afdeling: ShoppingListSection) => {
@@ -2556,7 +2623,10 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       resetPantryToDefaults,
       pinnedIds,
       pinnedIdSet,
+      pinnedConfigs,
       isRecipePinned,
+      getPinnedConfig,
+      isExactPinConfigMatch,
       togglePinRecipe,
       shoppingListState,
       shoppingList,
@@ -2660,7 +2730,10 @@ export function PantryProvider({ children }: { children: ReactNode }) {
       resetPantryToDefaults,
       pinnedIds,
       pinnedIdSet,
+      pinnedConfigs,
       isRecipePinned,
+      getPinnedConfig,
+      isExactPinConfigMatch,
       togglePinRecipe,
       shoppingListState,
       shoppingList,

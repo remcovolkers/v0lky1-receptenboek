@@ -202,6 +202,13 @@
   color: #161311;
 }
 
+.print-step-time {
+  font-weight: 700;
+  color: #5c4f46;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .print-card-footer {
   margin-top: 14px;
   padding-top: 8px;

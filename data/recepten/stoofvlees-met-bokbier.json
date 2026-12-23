@@ -195,27 +195,32 @@
     {
       "stap": 1,
       "titel": "Vlees in porties aanbraden",
-      "tekst": "Verhit olie met de roomboter in de braadpan op hoog vuur. Bestrooi het vlees royaal met peper en zout en braad in porties rondom diep bruin; schep telkens op een bord."
+      "tekst": "Verhit olie met de roomboter in de braadpan op hoog vuur. Bestrooi het vlees royaal met peper en zout en braad in porties rondom diep bruin; schep telkens op een bord.",
+      "minutenVoorServeren": 180
     },
     {
       "stap": 2,
       "titel": "Uien fruiten en basis maken",
-      "tekst": "Draai het vuur middelhoog en bak de uien in het braadvet 6 tot 8 minuten zacht en licht gekaramelliseerd. Bak knoflook en tomatenpuree kort mee, strooi de bloem erover en bak al roerend een minuut door."
+      "tekst": "Draai het vuur middelhoog en bak de uien in het braadvet 6 tot 8 minuten zacht en licht gekaramelliseerd. Bak knoflook en tomatenpuree kort mee, strooi de bloem erover en bak al roerend een minuut door.",
+      "minutenVoorServeren": 165
     },
     {
       "stap": 3,
       "titel": "Afblussen met bokbier",
-      "tekst": "Schenk het bokbier en de warme runderbouillon erbij en roer alle bruine aanbaksels van de bodem los. Doe het vlees (inclusief vrijgekomen sappen), de tijm, laurier en kruidnagels in de pan."
+      "tekst": "Schenk het bokbier en de warme runderbouillon erbij en roer alle bruine aanbaksels van de bodem los. Doe het vlees (inclusief vrijgekomen sappen), de tijm, laurier en kruidnagels in de pan.",
+      "minutenVoorServeren": 155
     },
     {
       "stap": 4,
       "titel": "Langzaam stoven met ontbijtkoek",
-      "tekst": "Leg de besmeerde plakken ontbijtkoek met de mosterdkant naar beneden bovenop het vlees. Zet op het laagste pitje met deksel op een kier en stoof 2,5 tot 3 uur tot het vlees uit elkaar valt; roer elk half uur even om zodat de ontbijtkoek mooi oplost en bindt."
+      "tekst": "Leg de besmeerde plakken ontbijtkoek met de mosterdkant naar beneden bovenop het vlees. Zet op het laagste pitje met deksel op een kier en stoof 2,5 tot 3 uur tot het vlees uit elkaar valt; roer elk half uur even om zodat de ontbijtkoek mooi oplost en bindt.",
+      "minutenVoorServeren": 150
     },
     {
       "stap": 5,
       "titel": "Op smaak brengen en serveren",
-      "tekst": "Vis laurierblaadjes en kruidnagels uit de pan. Roer de appelazijn door de dikke, glanzende saus, proef en breng eventueel extra op smaak met peper en zout. Lekker met friet, aardappelpuree of rode kool."
+      "tekst": "Vis laurierblaadjes en kruidnagels uit de pan. Roer de appelazijn door de dikke, glanzende saus, proef en breng eventueel extra op smaak met peper en zout. Lekker met friet, aardappelpuree of rode kool.",
+      "minutenVoorServeren": 5
     }
   ]
 }

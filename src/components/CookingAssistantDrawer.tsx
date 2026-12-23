@@ -149,6 +149,7 @@ export function CookingAssistantDrawer({
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const scrollAreaRef = useRef<HTMLDivElement | null>(null);
+  const isNearBottomRef = useRef(true);
   const abortRef = useRef<AbortController | null>(null);
 
   const isCoarsePointer =
@@ -193,11 +194,46 @@ export function CookingAssistantDrawer({
 
   useEffect(() => {
     if (!isOpen) return;
+    isNearBottomRef.current = true;
     const el = scrollAreaRef.current;
     if (el) {
       el.scrollTop = el.scrollHeight;
     }
   }, [isOpen, turns, isLoading, errorState]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const el = scrollAreaRef.current;
+    if (!el) return;
+
+    const handleScroll = () => {
+      const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+      isNearBottomRef.current = distFromBottom < 80;
+    };
+    el.addEventListener('scroll', handleScroll, { passive: true });
+
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    let rafId: number | null = null;
+    const keepAnchored = () => {
+      if (!isNearBottomRef.current) return;
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        const area = scrollAreaRef.current;
+        if (area && isNearBottomRef.current) {
+          area.scrollTop = area.scrollHeight;
+        }
+      });
+    };
+    vv?.addEventListener('resize', keepAnchored);
+    window.addEventListener('resize', keepAnchored);
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      el.removeEventListener('scroll', handleScroll);
+      vv?.removeEventListener('resize', keepAnchored);
+      window.removeEventListener('resize', keepAnchored);
+    };
+  }, [isOpen]);
 
   useDialogFocusTrap({
     isOpen,

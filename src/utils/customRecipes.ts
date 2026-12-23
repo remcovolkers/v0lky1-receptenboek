@@ -261,8 +261,15 @@ function sanitizeStoredRecipe(raw: unknown): Recipe | null {
     delete candidate.keukens;
   }
 
+  if (
+    candidate.bereidingsMoment !== 'direct' &&
+    candidate.bereidingsMoment !== 'vooraf'
+  ) {
+    delete candidate.bereidingsMoment;
+  }
+
   const typed = candidate as unknown as Recipe;
-  const check = validateFullRecipe(typed);
+  const check = validateFullRecipe(typed, { allowLegacyMissingTiming: true });
   return check.valid ? typed : null;
 }
 

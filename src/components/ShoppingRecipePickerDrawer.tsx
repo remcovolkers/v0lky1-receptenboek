@@ -4,10 +4,12 @@ import { Check, Pin, Plus, Search, X } from 'lucide-react';
 import { usePantry } from '../context/PantryContext';
 import { getRecipeRole } from '../data/recipes';
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
+import { getShortRecipeTitle } from '../utils/compose';
 import {
   formatOverviewCostDisplay,
   getRecipeOverviewMetrics,
   matchRecipeSearchWithVariant,
+  resolveRecipeVariant,
 } from '../utils/variants';
 
 interface ShoppingRecipePickerDrawerProps {
@@ -24,11 +26,13 @@ export function ShoppingRecipePickerDrawer({
   const [query, setQuery] = useState('');
   const {
     effectiveRecipes: allRecipes,
+    getEffectiveRecipeById,
     activeKitchen,
     catalog,
     activePantryIds,
     pinnedIds,
     pinnedIdSet,
+    pinnedConfigs,
     shoppingListEntryCount,
     isRecipeOnShoppingList,
     toggleRecipeOnShoppingList,
@@ -209,6 +213,20 @@ export function ShoppingRecipePickerDrawer({
                   catalog,
                   activePantryIds
                 );
+                const savedPinConfig = pinnedIdSet.has(recipe.id)
+                  ? pinnedConfigs[recipe.id]
+                  : undefined;
+                const savedAddonTitles = (savedPinConfig?.addonIds ?? [])
+                  .map((addonId) => getEffectiveRecipeById(addonId))
+                  .filter((r): r is NonNullable<typeof r> => Boolean(r))
+                  .map((r) => getShortRecipeTitle(r.titel));
+                const savedVariantLabel = savedPinConfig?.variantId
+                  ? resolveRecipeVariant(recipe, savedPinConfig.variantId).active.label
+                  : null;
+                const displayTitle =
+                  savedAddonTitles.length > 0
+                    ? `${recipe.titel} + ${savedAddonTitles.join(' + ')}`
+                    : recipe.titel;
 
                 return (
                   <li key={recipe.id}>
@@ -221,17 +239,20 @@ export function ShoppingRecipePickerDrawer({
                       onClick={() =>
                         toggleRecipeOnShoppingList(
                           recipe,
-                          match.matchedVariant?.id ?? null
+                          match.matchedVariant?.id ?? savedPinConfig?.variantId ?? null,
+                          savedPinConfig?.addonIds ?? []
                         )
                       }
                     >
                       <span className="picker-item-main">
-                        <span className="picker-item-title">{recipe.titel}</span>
+                        <span className="picker-item-title">{displayTitle}</span>
                         <span className="picker-item-meta">
                           {pinnedIdSet.has(recipe.id) ? 'Vastgezet · ' : ''}
                           {role !== 'hoofdgerecht' ? 'Erbij · ' : ''}
                           {match.matchedVariant
                             ? `Variant: ${match.matchedVariant.label} · `
+                            : savedVariantLabel
+                            ? `Variant: ${savedVariantLabel} · `
                             : metrics.hasVariants
                             ? `${metrics.variantCount} versies · `
                             : ''}

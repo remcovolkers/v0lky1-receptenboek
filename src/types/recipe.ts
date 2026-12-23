@@ -93,7 +93,12 @@ export interface PreparationStep {
   stap: number;
   titel: string;
   tekst: string;
+  /** Hoeveel minuten vóór het serveermoment (0 = klaar om te serveren) deze stap start. Aflopend per stap. */
+  minutenVoorServeren: number;
 }
+
+export const PREP_MOMENTS = ['direct', 'vooraf'] as const;
+export type PrepMoment = (typeof PREP_MOMENTS)[number];
 
 export const RECIPE_ROLES = ['hoofdgerecht', 'bijgerecht', 'basis'] as const;
 export type RecipeRole = (typeof RECIPE_ROLES)[number];
@@ -142,6 +147,8 @@ export interface Recipe {
   keukens?: RecipeCuisine[];
   effort: EffortLevel;
   rol?: RecipeRole;
+  /** 'vooraf' voor taarten, toetjes en koude bijgerechten die standaard apart van de warme tijdlijn worden bereid. */
+  bereidingsMoment?: PrepMoment;
   aanbevolenErbij?: RecipePairingConfig;
   varianten?: RecipeVariantsConfig;
   basisPersonen: number;

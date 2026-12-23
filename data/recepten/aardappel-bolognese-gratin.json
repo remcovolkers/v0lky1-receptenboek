@@ -173,27 +173,32 @@
     {
       "stap": 1,
       "titel": "Groenten en gehakt bakken",
-      "tekst": "Verhit olijfolie in de hapjespan en fruit ui, wortel en bleekselderij 5 minuten zacht. Voeg het rundergehakt en de knoflook toe en bak op middelhoog vuur los en bruin."
+      "tekst": "Verhit olijfolie in de hapjespan en fruit ui, wortel en bleekselderij 5 minuten zacht. Voeg het rundergehakt en de knoflook toe en bak op middelhoog vuur los en bruin.",
+      "minutenVoorServeren": 55
     },
     {
       "stap": 2,
       "titel": "Bolognesesaus inkoken",
-      "tekst": "Roer tomatenpuree en Italiaanse kruiden kort door het gehakt. Voeg de tomatenblokjes en runderbouillon toe, laat 10 minuten zachtjes pruttelen tot een stevige saus en breng op smaak met peper en zout."
+      "tekst": "Roer tomatenpuree en Italiaanse kruiden kort door het gehakt. Voeg de tomatenblokjes en runderbouillon toe, laat 10 minuten zachtjes pruttelen tot een stevige saus en breng op smaak met peper en zout.",
+      "minutenVoorServeren": 45
     },
     {
       "stap": 3,
       "titel": "Laagjes opbouwen",
-      "tekst": "Begin met een dun laagje saus onderin de ovenschaal. Wissel daarna dakpansgewijs af met lagen voorgekookte aardappelschijfjes, gehaktsaus en een beetje kookroom. Eindig met een laagje saus en bestrooi royaal met de geraspte kaas."
+      "tekst": "Begin met een dun laagje saus onderin de ovenschaal. Wissel daarna dakpansgewijs af met lagen voorgekookte aardappelschijfjes, gehaktsaus en een beetje kookroom. Eindig met een laagje saus en bestrooi royaal met de geraspte kaas.",
+      "minutenVoorServeren": 35
     },
     {
       "stap": 4,
       "titel": "Gratin goudbruin afbakken",
-      "tekst": "Bak de schotel 25 tot 30 minuten in het midden van de oven tot de aardappelschijfjes zacht zijn en de kaaslaag goudbruin en bubbelend is."
+      "tekst": "Bak de schotel 25 tot 30 minuten in het midden van de oven tot de aardappelschijfjes zacht zijn en de kaaslaag goudbruin en bubbelend is.",
+      "minutenVoorServeren": 30
     },
     {
       "stap": 5,
       "titel": "Rusten en opscheppen",
-      "tekst": "Laat de gratin na het bakken 5 tot 10 minuten rusten zodat de laagjes mooi stevig blijven bij het opscheppen."
+      "tekst": "Laat de gratin na het bakken 5 tot 10 minuten rusten zodat de laagjes mooi stevig blijven bij het opscheppen.",
+      "minutenVoorServeren": 5
     }
   ]
 }

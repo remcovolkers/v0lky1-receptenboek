@@ -113,22 +113,26 @@
     {
       "stap": 1,
       "titel": "Glad beslag kloppen en laten rusten",
-      "tekst": "Meng bloem, vanillesuiker en zout in een grote kom. Maak een kuiltje, breek de eieren erin en klop vanuit het midden los met een scheutje melk. Schenk al kloppend de rest van de melk erbij tot een glad beslag; laat optioneel 30 minuten rusten tegen scheuren."
+      "tekst": "Meng bloem, vanillesuiker en zout in een grote kom. Maak een kuiltje, breek de eieren erin en klop vanuit het midden los met een scheutje melk. Schenk al kloppend de rest van de melk erbij tot een glad beslag; laat optioneel 30 minuten rusten tegen scheuren.",
+      "minutenVoorServeren": 45
     },
     {
       "stap": 2,
       "titel": "Warmhoud-pan opzetten",
-      "tekst": "Vul de RVS kookpan met een laag heet water (op heel laag pitje of aanrecht) en zet het bord erop met de deksel binnen handbereik. Giet de gewelde rozijnen af."
+      "tekst": "Vul de RVS kookpan met een laag heet water (op heel laag pitje of aanrecht) en zet het bord erop met de deksel binnen handbereik. Giet de gewelde rozijnen af.",
+      "minutenVoorServeren": 25
     },
     {
       "stap": 3,
       "titel": "Spek en pannenkoek bakken",
-      "tekst": "Smelt een klontje roomboter op middelhoog vuur, leg een paar plakjes ontbijtspek in de pan en bak heel kort aan. Giet een soeplepel beslag erover, draai de pan rond en strooi direct rumrozijnen over de nog natte bovenkant."
+      "tekst": "Smelt een klontje roomboter op middelhoog vuur, leg een paar plakjes ontbijtspek in de pan en bak heel kort aan. Giet een soeplepel beslag erover, draai de pan rond en strooi direct rumrozijnen over de nog natte bovenkant.",
+      "minutenVoorServeren": 20
     },
     {
       "stap": 4,
       "titel": "Keren, stapelen en warmhouden",
-      "tekst": "Bak tot de bovenkant droog en de onderkant goudbruin is, keer om en bak de andere kant nog 1 tot 2 minuten. Stapel elke hete pannenkoek op het warme bord onder de deksel en bak door tot het beslag op is."
+      "tekst": "Bak tot de bovenkant droog en de onderkant goudbruin is, keer om en bak de andere kant nog 1 tot 2 minuten. Stapel elke hete pannenkoek op het warme bord onder de deksel en bak door tot het beslag op is.",
+      "minutenVoorServeren": 15
     }
   ]
 }

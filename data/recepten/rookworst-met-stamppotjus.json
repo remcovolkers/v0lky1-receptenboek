@@ -109,17 +109,20 @@
     {
       "stap": 1,
       "titel": "Rookworst zachtjes wellen",
-      "tekst": "Breng het water tegen de kook aan, zet het vuur uit of heel laag en leg de rookworst in het hete water zodat hij doorwarmt met een knapperig vel."
+      "tekst": "Breng het water tegen de kook aan, zet het vuur uit of heel laag en leg de rookworst in het hete water zodat hij doorwarmt met een knapperig vel.",
+      "minutenVoorServeren": 15
     },
     {
       "stap": 2,
       "titel": "Snelle boter-uienjus maken",
-      "tekst": "Smelt de roomboter in de sauspan, fruit de ui lichtbruin, roer de bloem erdoor en bak kort mee. Klop daarna scheutje voor scheutje de runderbouillon erdoor tot een gladde jus."
+      "tekst": "Smelt de roomboter in de sauspan, fruit de ui lichtbruin, roer de bloem erdoor en bak kort mee. Klop daarna scheutje voor scheutje de runderbouillon erdoor tot een gladde jus.",
+      "minutenVoorServeren": 10
     },
     {
       "stap": 3,
       "titel": "Op smaak brengen en aansnijden",
-      "tekst": "Roer de mosterd door de jus, breng op smaak met zwarte peper en snijd de warme rookworst aan tafel of direct op het bord in dikke plakken."
+      "tekst": "Roer de mosterd door de jus, breng op smaak met zwarte peper en snijd de warme rookworst aan tafel of direct op het bord in dikke plakken.",
+      "minutenVoorServeren": 0
     }
   ]
 }

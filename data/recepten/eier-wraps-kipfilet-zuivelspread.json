@@ -122,22 +122,26 @@
     {
       "stap": 1,
       "titel": "Dunne eier-wraps bakken",
-      "tekst": "Verhit een klein beetje olie of boter in de koekenpan op middelhoog vuur. Bak per persoon een dunne, gelijkmatige omelet-wrap in 2 minuten per kant tot hij stevig en licht goudgeel is."
+      "tekst": "Verhit een klein beetje olie of boter in de koekenpan op middelhoog vuur. Bak per persoon een dunne, gelijkmatige omelet-wrap in 2 minuten per kant tot hij stevig en licht goudgeel is.",
+      "minutenVoorServeren": 15
     },
     {
       "stap": 2,
       "titel": "Kort laten uitdampen",
-      "tekst": "Schuif de eier-wraps op borden en laat ze een minuutje uitdampen zodat de zuivelspread straks niet direct wegsmelt."
+      "tekst": "Schuif de eier-wraps op borden en laat ze een minuutje uitdampen zodat de zuivelspread straks niet direct wegsmelt.",
+      "minutenVoorServeren": 8
     },
     {
       "stap": 3,
       "titel": "Besmeren en beleggen",
-      "tekst": "Besmeer elke eier-wrap royaal met zuivelspread. Verdeel de plakjes gerookte kipfilet, rucola, komkommerreepjes en de rest van de bosui over het midden."
+      "tekst": "Besmeer elke eier-wrap royaal met zuivelspread. Verdeel de plakjes gerookte kipfilet, rucola, komkommerreepjes en de rest van de bosui over het midden.",
+      "minutenVoorServeren": 5
     },
     {
       "stap": 4,
       "titel": "Strak oprollen en serveren",
-      "tekst": "Rol de eier-wraps strak op, snijd schuin doormidden en serveer direct (of wikkel in bakpapier om mee te nemen)."
+      "tekst": "Rol de eier-wraps strak op, snijd schuin doormidden en serveer direct (of wikkel in bakpapier om mee te nemen).",
+      "minutenVoorServeren": 0
     }
   ]
 }

@@ -14,6 +14,7 @@ import { RecipeCoachDrawer } from './components/RecipeCoachDrawer';
 import { SyncPairingModal } from './components/SyncPairingModal';
 import { PantryProvider, usePantry } from './context/PantryContext';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
+import { useVisualViewportSync } from './hooks/useVisualViewportSync';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PantryPage } from './pages/PantryPage';
@@ -39,6 +40,7 @@ function RecipeDetailRoute() {
 }
 
 function AppShell() {
+  useVisualViewportSync();
   const settingsTriggerRef = useRef<HTMLButtonElement | null>(null);
   const { isDark, toggleTheme } = useTheme();
   const {

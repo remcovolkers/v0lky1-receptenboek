@@ -161,27 +161,32 @@
     {
       "stap": 1,
       "titel": "Het gehakt rullen",
-      "tekst": "Zet de pan op middelhoog tot hoog vuur en voeg een klein scheutje olie toe. Bak het gehaktmengsel los en rul tot het diep bruin en licht krokant is."
+      "tekst": "Zet de pan op middelhoog tot hoog vuur en voeg een klein scheutje olie toe. Bak het gehaktmengsel los en rul tot het diep bruin en licht krokant is.",
+      "minutenVoorServeren": 20
     },
     {
       "stap": 2,
       "titel": "Aromaten meebakken",
-      "tekst": "Zet het vuur iets lager en voeg de gesnipperde ui, knoflook, geraspte gember en het witte deel van de bosui toe. Bak kort mee tot alles heerlijk geurt."
+      "tekst": "Zet het vuur iets lager en voeg de gesnipperde ui, knoflook, geraspte gember en het witte deel van de bosui toe. Bak kort mee tot alles heerlijk geurt.",
+      "minutenVoorServeren": 15
     },
     {
       "stap": 3,
       "titel": "Sticky saus aanmaken",
-      "tekst": "Voeg de sojasaus, honing, chilivlokken en eventueel sesamolie toe aan de pan en schep alles goed om zodat het gehakt mooi glanst."
+      "tekst": "Voeg de sojasaus, honing, chilivlokken en eventueel sesamolie toe aan de pan en schep alles goed om zodat het gehakt mooi glanst.",
+      "minutenVoorServeren": 12
     },
     {
       "stap": 4,
       "titel": "Noedels garen in de bouillon",
-      "tekst": "Giet de runderbouillon in de pan en breng aan de kook. Voeg de noedels toe en laat op middelhoog vuur al omscheppend garen tot de noedels zacht zijn en de saus dik en kleverig om de noedels hangt."
+      "tekst": "Giet de runderbouillon in de pan en breng aan de kook. Voeg de noedels toe en laat op middelhoog vuur al omscheppend garen tot de noedels zacht zijn en de saus dik en kleverig om de noedels hangt.",
+      "minutenVoorServeren": 10
     },
     {
       "stap": 5,
       "titel": "Afwerken en serveren",
-      "tekst": "Proef en breng zo nodig op smaak met peper en zout. Verdeel over kommen en garneer royaal met de achtergehouden groene bosuiringetjes."
+      "tekst": "Proef en breng zo nodig op smaak met peper en zout. Verdeel over kommen en garneer royaal met de achtergehouden groene bosuiringetjes.",
+      "minutenVoorServeren": 0
     }
   ]
 }

@@ -203,6 +203,20 @@ test('mobiele primaire knoppen en velden voldoen aan touch-target >= 44px', asyn
     ).toEqual([]);
   }
 
+  // Samengestelde Bereiding-tab met Gecombineerd/Apart-tabs, In tijdlijn-toggles en ingevulde eettijd (incl. ×-knop)
+  await page.goto(
+    '/recept/gebraden-varkenshaas?erbij=snelle-aardappel-roast,zoetzure-komkommersla',
+    { waitUntil: 'domcontentloaded' }
+  );
+  await page.locator('h1').first().waitFor({ state: 'visible' });
+  await openRecipeTabIfMobile(page, 'bereiding');
+  await page.locator('#target-serve-time').fill('18:30');
+  await page.waitForTimeout(120);
+  expect(
+    await collectTooSmall(),
+    'Te kleine touch-targets (< 44px) op samengestelde Bereiding-tab met eettijd'
+  ).toEqual([]);
+
   // Filter-sheet touch-targets
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /^filter/i }).click();
@@ -361,7 +375,12 @@ test('mobiele primaire knoppen en velden voldoen aan touch-target >= 44px', asyn
                     keukengerei: ['Koekenpan'],
                     miseEnPlace: ['Dep de zalm droog.'],
                     bereidingswijze: [
-                      { stap: 1, titel: 'Bakken', tekst: 'Bak de zalm krokant.' },
+                      {
+                        stap: 1,
+                        titel: 'Bakken',
+                        tekst: 'Bak de zalm krokant.',
+                        minutenVoorServeren: 15,
+                      },
                     ],
                   },
                 }),
@@ -684,8 +703,9 @@ test('gerecht samenstellen: Hutspot + Gehaktballen -> wisselen naar Rookworst ->
     /erbij=rookworst-met-stamppotjus%2Comas-gehaktballen|erbij=rookworst-met-stamppotjus,omas-gehaktballen/
   );
 
-  const ballsBtn = page.getByRole('button', { name: /oma's sappige gehaktballen/i });
-  const worstBtn = page.getByRole('button', { name: /gelderse rookworst/i });
+  const pairingBar = page.locator('.recipe-inline-pairing');
+  const ballsBtn = pairingBar.getByRole('button', { name: /oma's sappige gehaktballen/i });
+  const worstBtn = pairingBar.getByRole('button', { name: /gelderse rookworst/i });
   await expect(ballsBtn).toHaveAttribute('aria-pressed', 'true');
   await expect(worstBtn).toHaveAttribute('aria-pressed', 'true');
   await worstBtn.click();
@@ -699,8 +719,9 @@ test('gerecht samenstellen: Hutspot + Gehaktballen -> wisselen naar Rookworst ->
 
   // 7. Multi-select: Gebraden Varkenshaas + Snelle Aardappel Roast + Komkommersla
   await page.goto('/recept/gebraden-varkenshaas', { waitUntil: 'domcontentloaded' });
-  const roastBtn = page.getByRole('button', { name: /snelle aardappel roast/i });
-  const komkommerBtn = page.getByRole('button', { name: /frisse zoetzure komkommersla/i });
+  const varkensPairing = page.locator('.recipe-inline-pairing');
+  const roastBtn = varkensPairing.getByRole('button', { name: /snelle aardappel roast/i });
+  const komkommerBtn = varkensPairing.getByRole('button', { name: /frisse zoetzure komkommersla/i });
   await roastBtn.click();
   await komkommerBtn.click();
   await expect(roastBtn).toHaveAttribute('aria-pressed', 'true');
@@ -2086,11 +2107,13 @@ test('Kookcoach: nieuw recept bedenken op lege plank, opslaan, filteren, openen,
         stap: 1,
         titel: 'Zalm krokant bakken',
         tekst: 'Bak de zalm op de huidkant krokant en keer kort om.',
+        minutenVoorServeren: 15,
       },
       {
         stap: 2,
         titel: 'Citroensaus afmaken',
         tekst: 'Blus de pan af met citroensap en roomboter en serveer direct.',
+        minutenVoorServeren: 0,
       },
     ],
   };
@@ -2275,6 +2298,120 @@ test('Kookcoach: nieuw recept bedenken op lege plank, opslaan, filteren, openen,
 
   await page.unroute('https://generativelanguage.googleapis.com/v1/interactions');
   await page.unroute('https://api.github.com/repos/remcovolkers/v0lky1-receptenboek/**');
+  expect(errors.pageErrors).toEqual([]);
+  expect(errors.consoleErrors).toEqual([]);
+});
+
+test('gepinde combinaties: pin onthoudt erbij-combinatie, toont Pin bijwerken bij wissel en neemt combo mee naar Boodschappen', async ({
+  page,
+}) => {
+  const errors = attachErrorCollectors(page);
+
+  await page.goto('/recept/hutspot?erbij=omas-gehaktballen', {
+    waitUntil: 'domcontentloaded',
+  });
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  // 1. Pin samengesteld gerecht Hutspot + Oma's sappige Gehaktballen
+  await page.getByRole('button', { name: /^vastzetten$/i }).click();
+  await expect(page.getByRole('button', { name: /vastgezet — losmaken/i })).toBeVisible();
+
+  // 2. Ga naar Home -> VASTGEZET toont volledige combinatietitel en opent met ?erbij=...
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const pinnedSection = page.getByRole('region', { name: /vastgezette recepten/i });
+  await expect(pinnedSection).toContainText(
+    "Klassieke smeuïge Hutspot + Oma's sappige Gehaktballen"
+  );
+  await pinnedSection.getByRole('link', { name: /hutspot \+ oma's sappige gehaktballen/i }).click();
+  await expect(page).toHaveURL(/\/recept\/hutspot\?erbij=omas-gehaktballen/);
+
+  // 3. Wissel bijgerecht naar Gelderse Rookworst -> knop verandert naar "Pin bijwerken"
+  await page.getByRole('button', { name: /gelderse rookworst/i }).click();
+  await expect(page).toHaveURL(/erbij=rookworst-met-stamppotjus/);
+  const updatePinBtn = page.getByRole('button', { name: /pin bijwerken/i });
+  await expect(updatePinBtn).toBeVisible();
+  await updatePinBtn.click();
+  await expect(page.getByRole('button', { name: /vastgezet — losmaken/i })).toBeVisible();
+
+  // 4. Home toont nu bijgewerkte combinatie Hutspot + Gelderse Rookworst
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect(
+    page.getByRole('region', { name: /vastgezette recepten/i })
+  ).toContainText('Klassieke smeuïge Hutspot + Gelderse Rookworst');
+
+  // 5. Op /boodschappen neemt "Zet 1 vastgezet recept op lijst" de hele combinatie mee!
+  await page.goto('/boodschappen', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /zet 1 vastgezet recept op lijst/i }).click();
+  await expect(page.locator('.shopping-checklist-col')).toContainText(/gelderse rookworst/i);
+  await expect(page.locator('.shopping-checklist-col')).toContainText('Kruimige aardappelen');
+
+  expect(errors.pageErrors).toEqual([]);
+  expect(errors.consoleErrors).toEqual([]);
+});
+
+test('gecombineerde tijdlijn, hybride Vooraf-split, Apart-modus, eettijd (18:30) en gedeelde stapvinkjes', async ({
+  page,
+}) => {
+  const errors = attachErrorCollectors(page);
+
+  await page.goto(
+    '/recept/gebraden-varkenshaas?erbij=snelle-aardappel-roast,zoetzure-komkommersla',
+    { waitUntil: 'domcontentloaded' }
+  );
+  await page.evaluate(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  await openRecipeTabIfMobile(page, 'bereiding');
+
+  // 1. Komkommersla (bereidingsMoment: vooraf) staat standaard in "Vooraf / apart bereiden"
+  await expect(page.locator('.timeline-section-kicker').first()).toHaveText(
+    /vooraf \/ apart bereiden/i
+  );
+  await expect(page.locator('.timeline-section-kicker').nth(1)).toHaveText(
+    /gecombineerde tijdlijn/i
+  );
+
+  // Eerste stap in gecombineerde tijdlijn is Aardappel Roast (-40 min)
+  const timelineList = page.locator('.timeline-section-block').nth(1).locator('.editorial-step');
+  await expect(timelineList.first()).toContainText('-40 min');
+  await expect(timelineList.first()).toContainText('Snelle Aardappel Roast');
+
+  // 2. Vul optionele eettijd 18:30 in -> toont "Start om 17:50" en live kloktijden
+  const timeInput = page.locator('#target-serve-time');
+  await timeInput.fill('18:30');
+  await expect(page.locator('.schedule-bar-summary')).toContainText(
+    'Start om 17:50 (klaar om 18:30)'
+  );
+  await expect(timelineList.first()).toContainText('17:50');
+
+  // 3. Vink eerste tijdlijn-stap af en schakel naar "Apart" -> vinkje blijft 100% gesynct!
+  await timelineList.first().locator('input[type="checkbox"]').check();
+  await page.getByRole('button', { name: /^apart$/i }).click();
+  await expect(page).toHaveURL(/bereiding=apart/);
+
+  const roastStep1InApart = page.getByRole('checkbox', {
+    name: /snelle aardappel roast.*stap 1/i,
+  });
+  await expect(roastStep1InApart).toBeChecked();
+
+  // 4. Schakel terug naar Gecombineerd en zet Komkommersla met 1 tik in de tijdlijn
+  await page.getByRole('button', { name: /^gecombineerd$/i }).click();
+  await page
+    .getByRole('button', { name: /frisse zoetzure komkommersla: apart bereiden/i })
+    .click();
+  await expect(page).toHaveURL(/apart=geen/);
+  await expect(page.locator('.timeline-section-kicker')).toHaveCount(0);
+
+  // 5. Wis eettijd -> terug naar relatieve afteltijden
+  await page.getByRole('button', { name: /eettijd wissen/i }).click();
+  await expect(page.locator('.editorial-steps-list .editorial-step').first()).toContainText(
+    '-40 min'
+  );
+
   expect(errors.pageErrors).toEqual([]);
   expect(errors.consoleErrors).toEqual([]);
 });

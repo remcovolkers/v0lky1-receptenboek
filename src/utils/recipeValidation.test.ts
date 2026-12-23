@@ -105,4 +105,40 @@ describe('recipeValidation (AGENTS.md & validate-recipes.mjs pariteit)', () => {
     };
     expect(validateRecipeBody(badNonScalable).valid).toBe(false);
   });
+
+  it('valideert minutenVoorServeren (verplicht, geheel 0-1440, aflopend) en bereidingsMoment', () => {
+    const base = getRecipeById('hutspot')!;
+
+    // Stijgende tijd (niet-monotoon) wordt geblokkeerd
+    const nonMonotonic = {
+      ...base,
+      bereidingswijze: base.bereidingswijze.map((s, idx) =>
+        idx === 1 ? { ...s, minutenVoorServeren: 45 } : s
+      ),
+    };
+    const resMono = validateFullRecipe(nonMonotonic);
+    expect(resMono.valid).toBe(false);
+    expect(resMono.errors.some((e) => e.includes('aflopen'))).toBe(true);
+
+    // Ontbrekende tijd wordt standaard geblokkeerd, maar toegestaan met allowLegacyMissingTiming
+    const missingTiming = {
+      ...base,
+      bereidingswijze: base.bereidingswijze.map(({ stap, titel, tekst }) => ({
+        stap,
+        titel,
+        tekst,
+      })) as typeof base.bereidingswijze,
+    };
+    expect(validateFullRecipe(missingTiming).valid).toBe(false);
+    expect(
+      validateFullRecipe(missingTiming, { allowLegacyMissingTiming: true }).valid
+    ).toBe(true);
+
+    // Ongeldig bereidingsMoment wordt geweigerd
+    const badMoment = {
+      ...base,
+      bereidingsMoment: 'morgen' as 'vooraf',
+    };
+    expect(validateFullRecipe(badMoment).valid).toBe(false);
+  });
 });

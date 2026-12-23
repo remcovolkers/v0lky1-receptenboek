@@ -219,27 +219,32 @@
     {
       "stap": 1,
       "titel": "Aardappelen koken",
-      "tekst": "Kook de aardappelen in ruim water met een snuf zout in 15 tot 20 minuten gaar. Giet af en laat kort droogstomen."
+      "tekst": "Kook de aardappelen in ruim water met een snuf zout in 15 tot 20 minuten gaar. Giet af en laat kort droogstomen.",
+      "minutenVoorServeren": 60
     },
     {
       "stap": 2,
       "titel": "Gehakt bruin aanbakken",
-      "tekst": "Verhit intussen olie in de gietijzeren pan op hoog vuur. Bak het rundergehakt in 5 tot 7 minuten diep bruin en rul voor een rijke fond; schep tijdelijk op een bord."
+      "tekst": "Verhit intussen olie in de gietijzeren pan op hoog vuur. Bak het rundergehakt in 5 tot 7 minuten diep bruin en rul voor een rijke fond; schep tijdelijk op een bord.",
+      "minutenVoorServeren": 55
     },
     {
       "stap": 3,
       "titel": "Soffritto en saus inkoken",
-      "tekst": "Fruit op middelhoog vuur ui, wortel en bleekselderij 5 minuten in het bakvet. Bak knoflook, verse kruiden en tomatenpuree kort mee, strooi de bloem erover en blus al roerend af met Worcestershiresaus en runderbouillon. Doe het gehakt en de laurier terug en laat 10 tot 12 minuten inkoken."
+      "tekst": "Fruit op middelhoog vuur ui, wortel en bleekselderij 5 minuten in het bakvet. Bak knoflook, verse kruiden en tomatenpuree kort mee, strooi de bloem erover en blus al roerend af met Worcestershiresaus en runderbouillon. Doe het gehakt en de laurier terug en laat 10 tot 12 minuten inkoken.",
+      "minutenVoorServeren": 50
     },
     {
       "stap": 4,
       "titel": "Puree en vulling afmaken",
-      "tekst": "Stamp de aardappelen smeuïg met roomboter, warme melk, de eidooier en de helft van de geraspte oude kaas; breng op smaak met peper en zout. Vis de laurier uit de pan, roer de doperwten door het gehakt en proef op smaak."
+      "tekst": "Stamp de aardappelen smeuïg met roomboter, warme melk, de eidooier en de helft van de geraspte oude kaas; breng op smaak met peper en zout. Vis de laurier uit de pan, roer de doperwten door het gehakt en proef op smaak.",
+      "minutenVoorServeren": 35
     },
     {
       "stap": 5,
       "titel": "Afbakken in de oven",
-      "tekst": "Verdeel de puree over de hete vulling, trek met een vork ribbels en bestrooi met de rest van de oude kaas. Bak 25 minuten in de oven tot goudbruin en bubbelend; laat kort rusten voor het serveren."
+      "tekst": "Verdeel de puree over de hete vulling, trek met een vork ribbels en bestrooi met de rest van de oude kaas. Bak 25 minuten in de oven tot goudbruin en bubbelend; laat kort rusten voor het serveren.",
+      "minutenVoorServeren": 30
     }
   ]
 }

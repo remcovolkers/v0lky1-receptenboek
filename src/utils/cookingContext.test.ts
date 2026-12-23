@@ -24,11 +24,12 @@ describe('cookingContext — live fase, voortgang en voorraad-herkenning', () =>
       activePantryIds,
     });
 
-    const ctx = buildCookingContext({
+    const ctxSeparate = buildCookingContext({
       meal,
       activeVariantId: null,
       activeVariantLabel: null,
       personen: 6,
+      prepMode: 'separate',
       checkedGroceries: new Set(),
       checkedMiseEnPlace: new Set(),
       checkedSteps: new Set([makeScopedKey('hutspot', 1)]),
@@ -39,15 +40,37 @@ describe('cookingContext — live fase, voortgang en voorraad-herkenning', () =>
       },
     });
 
-    expect(ctx.phase).toBe('koken');
-    expect(ctx.currentStep?.recipeId).toBe('hutspot');
-    expect(ctx.currentStep?.stap).toBe(2);
-    expect(ctx.subtitle).toContain('6 pers.');
-    expect(ctx.subtitle).toContain('Stap 2');
-    expect(ctx.recipes.length).toBe(2);
-    expect(ctx.recipes[0].notes).toEqual(['Met extra melk']);
-    expect(ctx.inPantryLabels.length).toBeGreaterThan(10);
-    expect(ctx.starterChips[0].label).toBe('Hulp bij stap 2');
+    expect(ctxSeparate.phase).toBe('koken');
+    expect(ctxSeparate.currentStep?.recipeId).toBe('hutspot');
+    expect(ctxSeparate.currentStep?.stap).toBe(2);
+    expect(ctxSeparate.currentStep?.minutenVoorServeren).toBe(20);
+    expect(ctxSeparate.subtitle).toContain('6 pers.');
+    expect(ctxSeparate.subtitle).toContain('Stap 2');
+    expect(ctxSeparate.recipes.length).toBe(2);
+    expect(ctxSeparate.recipes[0].notes).toEqual(['Met extra melk']);
+    expect(ctxSeparate.inPantryLabels.length).toBeGreaterThan(10);
+    expect(ctxSeparate.starterChips[0].label).toBe('Hulp bij stap 2');
+
+    // In gecombineerde tijdlijn-modus is Gehaktballen stap 1 (-35 min) de eerste open stap
+    const ctxCombined = buildCookingContext({
+      meal,
+      activeVariantId: null,
+      activeVariantLabel: null,
+      personen: 6,
+      prepMode: 'combined',
+      targetServeTime: '18:30',
+      checkedGroceries: new Set(),
+      checkedMiseEnPlace: new Set(),
+      checkedSteps: new Set([makeScopedKey('hutspot', 1)]),
+      catalog,
+      activePantryIds,
+      notesByRecipeId: {},
+    });
+    expect(ctxCombined.prepMode).toBe('combined');
+    expect(ctxCombined.targetServeTime).toBe('18:30');
+    expect(ctxCombined.currentStep?.recipeId).toBe('omas-gehaktballen');
+    expect(ctxCombined.currentStep?.stap).toBe(1);
+    expect(ctxCombined.currentStep?.minutenVoorServeren).toBe(35);
   });
 
   it('schakelt naar na-kook chips wanneer alle stappen zijn afgevinkt', () => {

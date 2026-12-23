@@ -120,22 +120,26 @@
     {
       "stap": 1,
       "titel": "Spekreepjes uitbakken",
-      "tekst": "Zet de ruime koekenpan op middelhoog vuur en bak de spekreepjes zonder extra vet krokant; het uitgebakken spekvet geeft straks alle smaak."
+      "tekst": "Zet de ruime koekenpan op middelhoog vuur en bak de spekreepjes zonder extra vet krokant; het uitgebakken spekvet geeft straks alle smaak.",
+      "minutenVoorServeren": 25
     },
     {
       "stap": 2,
       "titel": "Aardappeltjes goudbruin bakken",
-      "tekst": "Voeg de voorgekookte aardappelblokjes toe aan het spekvet en bak in 8 tot 10 minuten onder regelmatig omscheppen mooi goudbruin."
+      "tekst": "Voeg de voorgekookte aardappelblokjes toe aan het spekvet en bak in 8 tot 10 minuten onder regelmatig omscheppen mooi goudbruin.",
+      "minutenVoorServeren": 20
     },
     {
       "stap": 3,
       "titel": "Groenten meebakken",
-      "tekst": "Voeg de prei, rode paprika, champignons en eventueel knoflook toe en bak 5 tot 7 minuten mee tot de groenten zacht en licht geslonken zijn."
+      "tekst": "Voeg de prei, rode paprika, champignons en eventueel knoflook toe en bak 5 tot 7 minuten mee tot de groenten zacht en licht geslonken zijn.",
+      "minutenVoorServeren": 10
     },
     {
       "stap": 4,
       "titel": "Kruiden en proeven",
-      "tekst": "Bestrooi met het paprikapoeder en royale versgemalen zwarte peper, schep om en proef of er naast het zoute spek nog extra zout nodig is."
+      "tekst": "Bestrooi met het paprikapoeder en royale versgemalen zwarte peper, schep om en proef of er naast het zoute spek nog extra zout nodig is.",
+      "minutenVoorServeren": 0
     }
   ]
 }

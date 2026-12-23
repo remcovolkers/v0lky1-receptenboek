@@ -180,22 +180,26 @@
     {
       "stap": 1,
       "titel": "Groenten schroeien",
-      "tekst": "Verhit olie in de grote pan op hoog vuur. Bak paprika en rode ui met een snuf zout in 4 tot 5 minuten licht geblakerd maar nog knapperig; schep op een bord."
+      "tekst": "Verhit olie in de grote pan op hoog vuur. Bak paprika en rode ui met een snuf zout in 4 tot 5 minuten licht geblakerd maar nog knapperig; schep op een bord.",
+      "minutenVoorServeren": 15
     },
     {
       "stap": 2,
       "titel": "Gochujang-kip bakken",
-      "tekst": "Bak de gemarineerde kiprepen in dezelfde hete pan in 5 tot 6 minuten rondom gaar en licht gekaramelliseerd door de honing en gochujang."
+      "tekst": "Bak de gemarineerde kiprepen in dezelfde hete pan in 5 tot 6 minuten rondom gaar en licht gekaramelliseerd door de honing en gochujang.",
+      "minutenVoorServeren": 10
     },
     {
       "stap": 3,
       "titel": "Samenvoegen en wraps opwarmen",
-      "tekst": "Verwarm de tortillawraps kort in een droge koekenpan of magnetron. Schep de gebakken paprika en rode ui terug bij de kip en hussel alles een minuut door de kleverige saus."
+      "tekst": "Verwarm de tortillawraps kort in een droge koekenpan of magnetron. Schep de gebakken paprika en rode ui terug bij de kip en hussel alles een minuut door de kleverige saus.",
+      "minutenVoorServeren": 5
     },
     {
       "stap": 4,
       "titel": "Serveren aan tafel",
-      "tekst": "Garneer de pan royaal met bosui en zet direct op tafel met warme wraps, zure room en partjes limoen."
+      "tekst": "Garneer de pan royaal met bosui en zet direct op tafel met warme wraps, zure room en partjes limoen.",
+      "minutenVoorServeren": 0
     }
   ]
 }

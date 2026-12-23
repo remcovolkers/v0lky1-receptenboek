@@ -140,22 +140,26 @@
     {
       "stap": 1,
       "titel": "Aardappels krokant bakken",
-      "tekst": "Verhit olie in de grote hapjespan op middelhoog tot hoog vuur en bak de aardappelblokjes in 8 tot 10 minuten goudbruin en gaar; schep tijdelijk op een bord."
+      "tekst": "Verhit olie in de grote hapjespan op middelhoog tot hoog vuur en bak de aardappelblokjes in 8 tot 10 minuten goudbruin en gaar; schep tijdelijk op een bord.",
+      "minutenVoorServeren": 25
     },
     {
       "stap": 2,
       "titel": "Gehakt kruidig rullen",
-      "tekst": "Bak het rundergehakt in dezelfde pan op hoog vuur rul en bruin. Voeg de knoflook en Mexicaanse kruiden toe en bak kort mee tot de specerijen geuren."
+      "tekst": "Bak het rundergehakt in dezelfde pan op hoog vuur rul en bruin. Voeg de knoflook en Mexicaanse kruiden toe en bak kort mee tot de specerijen geuren.",
+      "minutenVoorServeren": 15
     },
     {
       "stap": 3,
       "titel": "Groentemix en tomaten erbij",
-      "tekst": "Schep de Mexicaanse groentemix door het gehakt en wok 3 tot 4 minuten mee. Giet de tomatenblokjes erbij, schep de gebakken aardappels terug in de pan en laat 5 minuten zachtjes pruttelen."
+      "tekst": "Schep de Mexicaanse groentemix door het gehakt en wok 3 tot 4 minuten mee. Giet de tomatenblokjes erbij, schep de gebakken aardappels terug in de pan en laat 5 minuten zachtjes pruttelen.",
+      "minutenVoorServeren": 10
     },
     {
       "stap": 4,
       "titel": "Kaas laten smelten en serveren",
-      "tekst": "Proef en breng op smaak met peper en zout. Strooi de geraspte kaas over de pan, leg het deksel er 2 minuten op tot de kaas smelt en garneer met bosui en lepels zure room."
+      "tekst": "Proef en breng op smaak met peper en zout. Strooi de geraspte kaas over de pan, leg het deksel er 2 minuten op tot de kaas smelt en garneer met bosui en lepels zure room.",
+      "minutenVoorServeren": 2
     }
   ]
 }

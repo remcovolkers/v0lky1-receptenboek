@@ -89,17 +89,20 @@
     {
       "stap": 1,
       "titel": "Vloeistof eerst in de blender",
-      "tekst": "Giet eerst de melk en schep de kokosyoghurt onderin de blender zodat de messen direct goed kunnen draaien."
+      "tekst": "Giet eerst de melk en schep de kokosyoghurt onderin de blender zodat de messen direct goed kunnen draaien.",
+      "minutenVoorServeren": 5
     },
     {
       "stap": 2,
       "titel": "Fruit en honing toevoegen",
-      "tekst": "Voeg de stukken banaan, diepvries mango, aardbeien en naar wens de honing toe."
+      "tekst": "Voeg de stukken banaan, diepvries mango, aardbeien en naar wens de honing toe.",
+      "minutenVoorServeren": 3
     },
     {
       "stap": 3,
       "titel": "Romig blenden en serveren",
-      "tekst": "Blend in 45 tot 60 seconden op hoge stand volledig glad en romig. Voeg zo nodig een klein scheutje extra melk toe als hij te dik is, en schenk direct uit in koude glazen."
+      "tekst": "Blend in 45 tot 60 seconden op hoge stand volledig glad en romig. Voeg zo nodig een klein scheutje extra melk toe als hij te dik is, en schenk direct uit in koude glazen.",
+      "minutenVoorServeren": 0
     }
   ]
 }

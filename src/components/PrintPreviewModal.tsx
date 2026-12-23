@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Eye, EyeOff, Printer, X } from 'lucide-react';
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
-import { ComposedMeal } from '../utils/compose';
+import { ComposedMeal, PrepViewMode } from '../utils/compose';
 import { PrintCard } from './PrintCard';
 
 const A4_MAX_PX = 1040;
@@ -14,6 +15,9 @@ interface PrintPreviewModalProps {
   personen: number;
   hidePantryOnPrint: boolean;
   onToggleHidePantryOnPrint: () => void;
+  prepMode?: PrepViewMode;
+  onTogglePrepMode?: (nextMode: PrepViewMode) => void;
+  targetServeTime?: string | null;
   returnFocusRef?: React.RefObject<HTMLButtonElement | null>;
 }
 
@@ -27,6 +31,9 @@ export function PrintPreviewModal({
   personen,
   hidePantryOnPrint,
   onToggleHidePantryOnPrint,
+  prepMode = 'combined',
+  onTogglePrepMode,
+  targetServeTime = null,
   returnFocusRef,
 }: PrintPreviewModalProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -64,11 +71,11 @@ export function PrintPreviewModal({
       window.cancelAnimationFrame(frame);
       window.removeEventListener('resize', measure);
     };
-  }, [isOpen, meal, personen, hidePantryOnPrint]);
+  }, [isOpen, meal, personen, hidePantryOnPrint, prepMode, targetServeTime]);
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div
       className="modal-backdrop modal-backdrop--center"
       role="presentation"
@@ -110,39 +117,68 @@ export function PrintPreviewModal({
         </div>
 
         <div className="preview-subbar">
-          <button
-            type="button"
-            className="btn btn-secondary preview-pantry-btn"
-            aria-pressed={hidePantryOnPrint}
-            onClick={onToggleHidePantryOnPrint}
-          >
-            {hidePantryOnPrint ? (
-              <Eye size={16} aria-hidden="true" />
-            ) : (
-              <EyeOff size={16} aria-hidden="true" />
-            )}
-            <span>
-              {hidePantryOnPrint
-                ? `Toon voorraad (${meal.totalPantryCount})`
-                : `Verberg voorraad (${meal.totalPantryCount})`}
-            </span>
-          </button>
+          <div className="preview-subbar-controls">
+            <button
+              type="button"
+              className="btn btn-secondary preview-pantry-btn"
+              aria-pressed={hidePantryOnPrint}
+              onClick={onToggleHidePantryOnPrint}
+            >
+              {hidePantryOnPrint ? (
+                <Eye size={16} aria-hidden="true" />
+              ) : (
+                <EyeOff size={16} aria-hidden="true" />
+              )}
+              <span>
+                {hidePantryOnPrint
+                  ? `Toon voorraad (${meal.totalPantryCount})`
+                  : `Verberg voorraad (${meal.totalPantryCount})`}
+              </span>
+            </button>
 
-          <span
-            className={`preview-fit-pill${
-              fitStatus === 'measured-ok'
-                ? ' preview-fit-pill--ok'
-                : fitStatus === 'measured-warn'
-                ? ' preview-fit-pill--warn'
-                : ' preview-fit-pill--neutral'
-            }`}
-          >
-            {fitStatus === 'measured-ok'
-              ? 'Past op 1 A4'
-              : fitStatus === 'measured-warn'
-              ? 'Krap op 1 A4 — verberg voorraad'
-              : '2-koloms A4 bij afdrukken'}
-          </span>
+            {meal.isComposed && onTogglePrepMode && (
+              <div
+                className="preview-mode-group"
+                role="group"
+                aria-label="Printweergave bereidingswijze"
+              >
+                <button
+                  type="button"
+                  className={`btn btn-outline btn-compact${
+                    prepMode === 'combined' ? ' btn-outline--active' : ''
+                  }`}
+                  aria-pressed={prepMode === 'combined'}
+                  onClick={() => onTogglePrepMode('combined')}
+                >
+                  Tijdlijn
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-outline btn-compact${
+                    prepMode === 'separate' ? ' btn-outline--active' : ''
+                  }`}
+                  aria-pressed={prepMode === 'separate'}
+                  onClick={() => onTogglePrepMode('separate')}
+                >
+                  Apart
+                </button>
+              </div>
+            )}
+          </div>
+
+          {fitStatus !== 'unmeasured' && (
+            <span
+              className={`preview-fit-pill${
+                fitStatus === 'measured-ok'
+                  ? ' preview-fit-pill--ok'
+                  : ' preview-fit-pill--warn'
+              }`}
+            >
+              {fitStatus === 'measured-ok'
+                ? 'Past op 1 A4'
+                : 'Krap op 1 A4 — verberg voorraad'}
+            </span>
+          )}
         </div>
 
         <div
@@ -151,15 +187,25 @@ export function PrintPreviewModal({
           role="region"
           aria-label="Scrollbaar A4-printvoorbeeld"
         >
-          <div ref={paperFrameRef} className="preview-paper-frame">
-            <PrintCard
-              meal={meal}
-              personen={personen}
-              hidePantry={hidePantryOnPrint}
-            />
+          <div className="preview-stage-inner">
+            <div ref={paperFrameRef} className="preview-paper-frame">
+              <PrintCard
+                meal={meal}
+                personen={personen}
+                hidePantry={hidePantryOnPrint}
+                prepMode={prepMode}
+                targetServeTime={targetServeTime}
+              />
+            </div>
+            {fitStatus === 'unmeasured' && (
+              <p className="preview-mobile-note">
+                Wordt automatisch als 2-koloms A4 op 1 pagina afgedrukt.
+              </p>
+            )}
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

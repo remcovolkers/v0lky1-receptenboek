@@ -113,22 +113,26 @@
     {
       "stap": 1,
       "titel": "Bouillon rustig trekken",
-      "tekst": "Doe de kippenpoten (en eventuele kippenbotten/karkassen) met het koude water, de bouillonblokjes, laurierblaadjes en kruidnagels in de soeppan. Breng rustig aan de kook, schep eventueel grijs schuim af voor heldere soep en laat op de laagste stand met schuine deksel 1,5 tot 2 uur trekken."
+      "tekst": "Doe de kippenpoten (en eventuele kippenbotten/karkassen) met het koude water, de bouillonblokjes, laurierblaadjes en kruidnagels in de soeppan. Breng rustig aan de kook, schep eventueel grijs schuim af voor heldere soep en laat op de laagste stand met schuine deksel 1,5 tot 2 uur trekken.",
+      "minutenVoorServeren": 150
     },
     {
       "stap": 2,
       "titel": "Kip, botten en specerijen verwijderen",
-      "tekst": "Til de kippenpoten met de schuimspaan op een schaal om af te koelen. Verwijder de laurierblaadjes en kruidnagels — gebruik je extra kippenbotten, giet de bouillon dan kort door een fijne zeef."
+      "tekst": "Til de kippenpoten met de schuimspaan op een schaal om af te koelen. Verwijder de laurierblaadjes en kruidnagels — gebruik je extra kippenbotten, giet de bouillon dan kort door een fijne zeef.",
+      "minutenVoorServeren": 30
     },
     {
       "stap": 3,
       "titel": "Kippenvlees plukken",
-      "tekst": "Zodra de kip handelbaar is, pluk je het vlees met twee vorken (of je handen) in hapklare stukjes van de botten. Gooi vel, kraakbeen en botten weg en doe het vlees terug in de bouillon."
+      "tekst": "Zodra de kip handelbaar is, pluk je het vlees met twee vorken (of je handen) in hapklare stukjes van de botten. Gooi vel, kraakbeen en botten weg en doe het vlees terug in de bouillon.",
+      "minutenVoorServeren": 25
     },
     {
       "stap": 4,
       "titel": "Soepgroenten en balletjes garen",
-      "tekst": "Breng de soep opnieuw tegen de kook aan, voeg de soepgroenten en soepballetjes toe en kook 10 tot 15 minuten zachtjes door tot de groenten beetgaar zijn en de balletjes bovendrijven. Breng op smaak met peper en zout."
+      "tekst": "Breng de soep opnieuw tegen de kook aan, voeg de soepgroenten en soepballetjes toe en kook 10 tot 15 minuten zachtjes door tot de groenten beetgaar zijn en de balletjes bovendrijven. Breng op smaak met peper en zout.",
+      "minutenVoorServeren": 15
     }
   ],
   "varianten": {
@@ -302,27 +306,32 @@
           {
             "stap": 1,
             "titel": "Bouillon diep laten trekken",
-            "tekst": "Doe de kippenpoten (en eventuele kippenbotten/karkassen) met het koude water, de grove ui, knoflook, bouillonblokjes en laurierblaadjes in de soeppan. Breng rustig aan de kook, schep schuim af en laat op laag vuur met schuine deksel 1,5 tot 2 uur trekken."
+            "tekst": "Doe de kippenpoten (en eventuele kippenbotten/karkassen) met het koude water, de grove ui, knoflook, bouillonblokjes en laurierblaadjes in de soeppan. Breng rustig aan de kook, schep schuim af en laat op laag vuur met schuine deksel 1,5 tot 2 uur trekken.",
+            "minutenVoorServeren": 150
           },
           {
             "stap": 2,
             "titel": "Zeven en kip plukken",
-            "tekst": "Schep de kippenpoten op een schaal om af te koelen en giet de bouillon door de fijne zeef in een schone kom. Pluk het malse kippenvlees met twee vorken van de botten en gooi botten, vel en zeefresten weg."
+            "tekst": "Schep de kippenpoten op een schaal om af te koelen en giet de bouillon door de fijne zeef in een schone kom. Pluk het malse kippenvlees met twee vorken van de botten en gooi botten, vel en zeefresten weg.",
+            "minutenVoorServeren": 35
           },
           {
             "stap": 3,
             "titel": "Groenten aanzweten en roux bakken",
-            "tekst": "Smelt de roomboter in de schone soeppan op middelhoog vuur en fruit de gesnipperde ui, winterpeen, bleekselderij en prei zacht zonder te bruinen. Roer de bloem erdoor en gaar de roux al roerend 2 tot 3 minuten."
+            "tekst": "Smelt de roomboter in de schone soeppan op middelhoog vuur en fruit de gesnipperde ui, winterpeen, bleekselderij en prei zacht zonder te bruinen. Roer de bloem erdoor en gaar de roux al roerend 2 tot 3 minuten.",
+            "minutenVoorServeren": 25
           },
           {
             "stap": 4,
             "titel": "Soep glad binden",
-            "tekst": "Schenk de warme gezeefde bouillon scheut voor scheut bij de roux terwijl je stevig klopt met de garde zodat er geen klontjes ontstaan. Laat op laag vuur 10 tot 15 minuten zachtjes pruttelen tot de groenten beetgaar zijn en de soep fluwelig dikt."
+            "tekst": "Schenk de warme gezeefde bouillon scheut voor scheut bij de roux terwijl je stevig klopt met de garde zodat er geen klontjes ontstaan. Laat op laag vuur 10 tot 15 minuten zachtjes pruttelen tot de groenten beetgaar zijn en de soep fluwelig dikt.",
+            "minutenVoorServeren": 15
           },
           {
             "stap": 5,
             "titel": "Afmaken met kip en room",
-            "tekst": "Roer het geplukte kippenvlees en de slagroom door de soep en warm rustig door (niet meer hard laten koken). Proef op peper en zout en garneer met verse peterselie."
+            "tekst": "Roer het geplukte kippenvlees en de slagroom door de soep en warm rustig door (niet meer hard laten koken). Proef op peper en zout en garneer met verse peterselie.",
+            "minutenVoorServeren": 5
           }
         ]
       },
@@ -500,27 +509,32 @@
           {
             "stap": 1,
             "titel": "Aromatische bouillon trekken",
-            "tekst": "Doe de kippenpoten (en eventuele kippenbotten/karkassen) met het koude water, de grove ui, gekneusde knoflook, bouillonblokjes, laurierblaadjes en de helft van de tijmtakjes in de soeppan. Breng rustig aan de kook, schep schuim af en laat op laag vuur 1,5 tot 2 uur trekken."
+            "tekst": "Doe de kippenpoten (en eventuele kippenbotten/karkassen) met het koude water, de grove ui, gekneusde knoflook, bouillonblokjes, laurierblaadjes en de helft van de tijmtakjes in de soeppan. Breng rustig aan de kook, schep schuim af en laat op laag vuur 1,5 tot 2 uur trekken.",
+            "minutenVoorServeren": 150
           },
           {
             "stap": 2,
             "titel": "Zeven en kip plukken",
-            "tekst": "Schep de kippenpoten op een schaal om af te koelen en giet de bouillon door de fijne zeef in een schone kom. Pluk het kippenvlees met twee vorken in stukjes van de botten en gooi botten en zeefresten weg."
+            "tekst": "Schep de kippenpoten op een schaal om af te koelen en giet de bouillon door de fijne zeef in een schone kom. Pluk het kippenvlees met twee vorken in stukjes van de botten en gooi botten en zeefresten weg.",
+            "minutenVoorServeren": 40
           },
           {
             "stap": 3,
             "titel": "Champignons goudbruin bakken",
-            "tekst": "Bak de kastanjechampignons in een koekenpan met een deel van de roomboter op hoog vuur diep goudbruin tot al het vocht verdampt is. Bak de fijngehakte knoflook en geriste tijm kort mee en zet even opzij."
+            "tekst": "Bak de kastanjechampignons in een koekenpan met een deel van de roomboter op hoog vuur diep goudbruin tot al het vocht verdampt is. Bak de fijngehakte knoflook en geriste tijm kort mee en zet even opzij.",
+            "minutenVoorServeren": 30
           },
           {
             "stap": 4,
             "titel": "Roux en groenten glad binden",
-            "tekst": "Smelt de rest van de roomboter in de schone soeppan en fruit de gesnipperde ui, prei en bleekselderij zacht. Roer de bloem erdoor, gaar de roux kort en klop de warme gezeefde bouillon er scheut voor scheut glad doorheen."
+            "tekst": "Smelt de rest van de roomboter in de schone soeppan en fruit de gesnipperde ui, prei en bleekselderij zacht. Roer de bloem erdoor, gaar de roux kort en klop de warme gezeefde bouillon er scheut voor scheut glad doorheen.",
+            "minutenVoorServeren": 20
           },
           {
             "stap": 5,
             "titel": "Bourgondisch afmaken",
-            "tekst": "Laat de soep 10 minuten zachtjes pruttelen, roer de gebakken champignons, geplukte kip en slagroom erdoor en warm rustig door. Breng op smaak met peper, zout en een fris scheutje citroensap."
+            "tekst": "Laat de soep 10 minuten zachtjes pruttelen, roer de gebakken champignons, geplukte kip en slagroom erdoor en warm rustig door. Breng op smaak met peper, zout en een fris scheutje citroensap.",
+            "minutenVoorServeren": 15
           }
         ]
       },
@@ -690,27 +704,32 @@
           {
             "stap": 1,
             "titel": "Kippenbouillon rijk laten trekken",
-            "tekst": "Doe de kippenpoten (en eventuele kippenbotten/karkassen) met het koude water, de grove ui, knoflook, bouillonblokjes en laurierblaadjes in de soeppan. Breng rustig aan de kook, schep schuim af en laat op laag vuur met schuine deksel 1,5 tot 2 uur trekken."
+            "tekst": "Doe de kippenpoten (en eventuele kippenbotten/karkassen) met het koude water, de grove ui, knoflook, bouillonblokjes en laurierblaadjes in de soeppan. Breng rustig aan de kook, schep schuim af en laat op laag vuur met schuine deksel 1,5 tot 2 uur trekken.",
+            "minutenVoorServeren": 150
           },
           {
             "stap": 2,
             "titel": "Bouillon zeven en kip plukken",
-            "tekst": "Schep de kippenpoten op een schaal om af te koelen en giet de bouillon door de fijne zeef in een schone kom. Pluk het malse kippenvlees met twee vorken van de botten en gooi botten, vel en zeefresten weg."
+            "tekst": "Schep de kippenpoten op een schaal om af te koelen en giet de bouillon door de fijne zeef in een schone kom. Pluk het malse kippenvlees met twee vorken van de botten en gooi botten, vel en zeefresten weg.",
+            "minutenVoorServeren": 35
           },
           {
             "stap": 3,
             "titel": "Prei aanzweten en kerrie-roux bakken",
-            "tekst": "Smelt de roomboter in de schone soeppan op middelhoog vuur en fruit de gesnipperde ui, winterpeen en prei rustig zacht zonder te bruinen. Voeg het kerriepoeder en de bloem toe en bak al roerend 2 minuten mee zodat de kerrie lekker geurt."
+            "tekst": "Smelt de roomboter in de schone soeppan op middelhoog vuur en fruit de gesnipperde ui, winterpeen en prei rustig zacht zonder te bruinen. Voeg het kerriepoeder en de bloem toe en bak al roerend 2 minuten mee zodat de kerrie lekker geurt.",
+            "minutenVoorServeren": 25
           },
           {
             "stap": 4,
             "titel": "Glad binden met de bouillon",
-            "tekst": "Schenk de warme gezeefde bouillon in delen bij de kerrie-roux terwijl je stevig met de garde klopt tot een gladde, fluwelige soep. Laat 10 tot 15 minuten zachtjes pruttelen tot de wortel en prei volledig zacht zijn."
+            "tekst": "Schenk de warme gezeefde bouillon in delen bij de kerrie-roux terwijl je stevig met de garde klopt tot een gladde, fluwelige soep. Laat 10 tot 15 minuten zachtjes pruttelen tot de wortel en prei volledig zacht zijn.",
+            "minutenVoorServeren": 15
           },
           {
             "stap": 5,
             "titel": "Room en kip erdoor",
-            "tekst": "Voeg het geplukte kippenvlees en de slagroom toe en warm nog kort zachtjes door zonder te laten koken. Breng op smaak met versgemalen zwarte peper en zout en strooi de verse peterselie erover."
+            "tekst": "Voeg het geplukte kippenvlees en de slagroom toe en warm nog kort zachtjes door zonder te laten koken. Breng op smaak met versgemalen zwarte peper en zout en strooi de verse peterselie erover.",
+            "minutenVoorServeren": 5
           }
         ]
       },
@@ -893,27 +912,32 @@
           {
             "stap": 1,
             "titel": "Bouillon rijk trekken",
-            "tekst": "Doe de kippenpoten (en eventuele kippenbotten/karkassen) met het koude water, de grove ui, knoflook, bouillonblokjes en laurierblaadjes in de soeppan. Breng rustig aan de kook, schep schuim af en laat op laag vuur met schuine deksel 1,5 tot 2 uur trekken."
+            "tekst": "Doe de kippenpoten (en eventuele kippenbotten/karkassen) met het koude water, de grove ui, knoflook, bouillonblokjes en laurierblaadjes in de soeppan. Breng rustig aan de kook, schep schuim af en laat op laag vuur met schuine deksel 1,5 tot 2 uur trekken.",
+            "minutenVoorServeren": 150
           },
           {
             "stap": 2,
             "titel": "Zeven en kip plukken",
-            "tekst": "Schep de kippenpoten op een schaal om af te koelen en giet de bouillon door de fijne zeef in een schone kom. Pluk het malse kippenvlees met twee vorken van de botten en gooi botten en zeefresten weg."
+            "tekst": "Schep de kippenpoten op een schaal om af te koelen en giet de bouillon door de fijne zeef in een schone kom. Pluk het malse kippenvlees met twee vorken van de botten en gooi botten en zeefresten weg.",
+            "minutenVoorServeren": 35
           },
           {
             "stap": 3,
             "titel": "Groenten zacht garen",
-            "tekst": "Smelt de roomboter in de schone soeppan en fruit de gesnipperde ui, winterpeen, bleekselderij en prei zacht aan. Schenk de gezeefde bouillon erbij en laat 10 tot 15 minuten zachtjes pruttelen tot de groenten beetgaar zijn."
+            "tekst": "Smelt de roomboter in de schone soeppan en fruit de gesnipperde ui, winterpeen, bleekselderij en prei zacht aan. Schenk de gezeefde bouillon erbij en laat 10 tot 15 minuten zachtjes pruttelen tot de groenten beetgaar zijn.",
+            "minutenVoorServeren": 25
           },
           {
             "stap": 4,
             "titel": "Kip en doperwten verwarmen",
-            "tekst": "Voeg het geplukte kippenvlees en de diepvries doperwten toe en verwarm kort mee. Haal de pan daarna van het vuur zodat de soep stopt met borrelen."
+            "tekst": "Voeg het geplukte kippenvlees en de diepvries doperwten toe en verwarm kort mee. Haal de pan daarna van het vuur zodat de soep stopt met borrelen.",
+            "minutenVoorServeren": 10
           },
           {
             "stap": 5,
             "titel": "Liaison tempereren en binden",
-            "tekst": "Klop een paar soeplepels hete soep langzaam door het eidooier-roommengsel om te tempereren. Giet dit al roerend terug in de pan (van het vuur af, beslist niet meer laten koken!) tot een zijdezachte, glanzende soep. Proef af met peper, zout en peterselie."
+            "tekst": "Klop een paar soeplepels hete soep langzaam door het eidooier-roommengsel om te tempereren. Giet dit al roerend terug in de pan (van het vuur af, beslist niet meer laten koken!) tot een zijdezachte, glanzende soep. Proef af met peper, zout en peterselie.",
+            "minutenVoorServeren": 5
           }
         ]
       }

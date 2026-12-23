@@ -182,27 +182,32 @@
     {
       "stap": 1,
       "titel": "Gehakt rullen",
-      "tekst": "Verhit olie in de grote pan op hoog vuur en bak het rundergehakt rul en diep bruin. Breng op smaak met zout en zwarte peper."
+      "tekst": "Verhit olie in de grote pan op hoog vuur en bak het rundergehakt rul en diep bruin. Breng op smaak met zout en zwarte peper.",
+      "minutenVoorServeren": 45
     },
     {
       "stap": 2,
       "titel": "Groenten en specerijen meebakken",
-      "tekst": "Zet het vuur middelhoog, voeg ui en paprika toe en bak 5 minuten mee. Roer knoflook, tomatenpuree, komijn, gerookt paprikapoeder, chilivlokken en oregano erdoor en bak een minuut tot alles heerlijk geurt."
+      "tekst": "Zet het vuur middelhoog, voeg ui en paprika toe en bak 5 minuten mee. Roer knoflook, tomatenpuree, komijn, gerookt paprikapoeder, chilivlokken en oregano erdoor en bak een minuut tot alles heerlijk geurt.",
+      "minutenVoorServeren": 35
     },
     {
       "stap": 3,
       "titel": "Chili laten pruttelen",
-      "tekst": "Giet de tomatenblokjes en runderbouillon erbij en breng zachtjes aan de kook. Laat 20 tot 25 minuten zonder deksel sudderen tot de saus dik en vol van smaak is."
+      "tekst": "Giet de tomatenblokjes en runderbouillon erbij en breng zachtjes aan de kook. Laat 20 tot 25 minuten zonder deksel sudderen tot de saus dik en vol van smaak is.",
+      "minutenVoorServeren": 30
     },
     {
       "stap": 4,
       "titel": "Bonen meewarmen en rijst koken",
-      "tekst": "Kook intussen de rijst volgens de verpakking. Roer de uitgelekte kidneybonen de laatste 5 minuten door de chili zodat ze warm worden zonder stuk te koken."
+      "tekst": "Kook intussen de rijst volgens de verpakking. Roer de uitgelekte kidneybonen de laatste 5 minuten door de chili zodat ze warm worden zonder stuk te koken.",
+      "minutenVoorServeren": 15
     },
     {
       "stap": 5,
       "titel": "Op smaak brengen en serveren",
-      "tekst": "Proef en voeg naar wens extra peper, zout of chilivlokken toe. Serveer met de rijst en een flinke lepel zure room."
+      "tekst": "Proef en voeg naar wens extra peper, zout of chilivlokken toe. Serveer met de rijst en een flinke lepel zure room.",
+      "minutenVoorServeren": 0
     }
   ]
 }

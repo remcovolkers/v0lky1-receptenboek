@@ -7,6 +7,7 @@
   ],
   "effort": "Gemiddeld",
   "rol": "hoofdgerecht",
+  "bereidingsMoment": "vooraf",
   "basisPersonen": 12,
   "bereidingstijd": "ca. 35 minuten",
   "extraKostenSchatting": 9.5,
@@ -108,22 +109,26 @@
     {
       "stap": 1,
       "titel": "Boter en suikers kloppen",
-      "tekst": "Klop de lauwwarme gesmolten roomboter met de bruine basterdsuiker en kristalsuiker glad. Klop vervolgens het ei en het vanille-extract er 1 minuut krachtig door tot het mengsel glanst."
+      "tekst": "Klop de lauwwarme gesmolten roomboter met de bruine basterdsuiker en kristalsuiker glad. Klop vervolgens het ei en het vanille-extract er 1 minuut krachtig door tot het mengsel glanst.",
+      "minutenVoorServeren": 35
     },
     {
       "stap": 2,
       "titel": "Deeg en chocolade mengen",
-      "tekst": "Spatel bloem, baking soda en zout kort door het beslag tot er net geen losse bloem meer zichtbaar is. Vouw de gehakte pure chocolade erdoor (zet het deeg 15 minuten koud voor extra dikke cookies)."
+      "tekst": "Spatel bloem, baking soda en zout kort door het beslag tot er net geen losse bloem meer zichtbaar is. Vouw de gehakte pure chocolade erdoor (zet het deeg 15 minuten koud voor extra dikke cookies).",
+      "minutenVoorServeren": 30
     },
     {
       "stap": 3,
       "titel": "Bollen verdelen met ruimte",
-      "tekst": "Verdeel het deeg in gelijke bollen op de bakplaat met ruim afstand ertussen omdat de koeken uitlopen. Druk de achtergehouden chocoladestukjes licht bovenop."
+      "tekst": "Verdeel het deeg in gelijke bollen op de bakplaat met ruim afstand ertussen omdat de koeken uitlopen. Druk de achtergehouden chocoladestukjes licht bovenop.",
+      "minutenVoorServeren": 20
     },
     {
       "stap": 4,
       "titel": "Kort bakken voor chewy resultaat",
-      "tekst": "Bak de cookies 10 tot 12 minuten tot de randjes goudbruin zijn maar het midden nog heel zacht oogt. Bestrooi desgewenst met een snufje zeezout en laat 5 minuten op de plaat opstijven voor je ze op een rooster legt."
+      "tekst": "Bak de cookies 10 tot 12 minuten tot de randjes goudbruin zijn maar het midden nog heel zacht oogt. Bestrooi desgewenst met een snufje zeezout en laat 5 minuten op de plaat opstijven voor je ze op een rooster legt.",
+      "minutenVoorServeren": 15
     }
   ]
 }

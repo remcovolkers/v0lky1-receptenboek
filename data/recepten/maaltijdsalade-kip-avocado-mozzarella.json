@@ -158,22 +158,26 @@
     {
       "stap": 1,
       "titel": "Kip goudbruin grillen",
-      "tekst": "Verhit de koeken- of grillpan op middelhoog tot hoog vuur en bak de gekruide kiprepen in 6 tot 8 minuten goudbruin en gaar; laat kort rusten op een bord."
+      "tekst": "Verhit de koeken- of grillpan op middelhoog tot hoog vuur en bak de gekruide kiprepen in 6 tot 8 minuten goudbruin en gaar; laat kort rusten op een bord.",
+      "minutenVoorServeren": 15
     },
     {
       "stap": 2,
       "titel": "Salade opbouwen",
-      "tekst": "Verdeel de gemengde sla over een grote schaal of diepe borden. Schik de cherrytomaten, komkommer en rode ui erover."
+      "tekst": "Verdeel de gemengde sla over een grote schaal of diepe borden. Schik de cherrytomaten, komkommer en rode ui erover.",
+      "minutenVoorServeren": 10
     },
     {
       "stap": 3,
       "titel": "Avocado en mozzarella toevoegen",
-      "tekst": "Halveer de avocado, verwijder de pit en snijd het vruchtvlees in plakjes. Verdeel samen met de gescheurde mozzarella en de warme gegrilde kip over de salade."
+      "tekst": "Halveer de avocado, verwijder de pit en snijd het vruchtvlees in plakjes. Verdeel samen met de gescheurde mozzarella en de warme gegrilde kip over de salade.",
+      "minutenVoorServeren": 5
     },
     {
       "stap": 4,
       "titel": "Afmaken met dressing",
-      "tekst": "Besprenkel vlak voor het serveren met de honing-citroendressing en maal er royaal verse zwarte peper over."
+      "tekst": "Besprenkel vlak voor het serveren met de honing-citroendressing en maal er royaal verse zwarte peper over.",
+      "minutenVoorServeren": 0
     }
   ]
 }

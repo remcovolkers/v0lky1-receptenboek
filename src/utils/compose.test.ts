@@ -8,7 +8,12 @@ import { Recipe } from '../types/recipe';
 import {
   buildComposedClipboardList,
   composeMeal,
+  computeStartClockTime,
+  formatClockTimeFromMinutes,
+  formatCountdownMinutes,
+  formatStepScheduleLabel,
   makeScopedKey,
+  parseServeTimeHHMM,
 } from './compose';
 import { normalizeScopedKeys } from './storage';
 
@@ -96,7 +101,9 @@ describe('composeMeal & receptkoppelingen', () => {
       ],
       keukengerei: ['Kookpan'],
       miseEnPlace: ['Snipper de ui.'],
-      bereidingswijze: [{ stap: 1, titel: 'Stap A', tekst: 'Bak de ui.' }],
+      bereidingswijze: [
+        { stap: 1, titel: 'Stap A', tekst: 'Bak de ui.', minutenVoorServeren: 20 },
+      ],
     };
 
     const recipeB: Recipe = {
@@ -184,5 +191,82 @@ describe('composeMeal & receptkoppelingen', () => {
     expect(reverseForKomkommer).toContain('stoofvlees-met-bokbier');
     expect(reverseForKomkommer).toContain('gfc-crispy-fried-chicken');
     expect(reverseForKomkommer).toContain('boeren-aardappelschotel-met-spek');
+  });
+
+  it('formatteert afteltijden en kloktijden (inclusief middernacht-wrap) exact', () => {
+    expect(formatCountdownMinutes(0)).toBe('Klaar');
+    expect(formatCountdownMinutes(40)).toBe('-40 min');
+    expect(formatCountdownMinutes(40, true)).toBe('-40m');
+    expect(formatCountdownMinutes(120)).toBe('-2u');
+    expect(formatCountdownMinutes(150)).toBe('-2u 30');
+    expect(formatCountdownMinutes(65)).toBe('-1u 05');
+
+    expect(parseServeTimeHHMM('18:30')).toBe(1110);
+    expect(parseServeTimeHHMM('25:99')).toBeNull();
+    expect(formatClockTimeFromMinutes(1110 - 40)).toBe('17:50');
+    expect(formatClockTimeFromMinutes(15 - 30)).toBe('23:45');
+
+    expect(formatStepScheduleLabel(40, null)).toBe('-40 min');
+    expect(formatStepScheduleLabel(40, '18:30')).toBe('17:50');
+    expect(formatStepScheduleLabel(0, '18:30')).toBe('18:30');
+    expect(computeStartClockTime(40, '18:30')).toBe('17:50');
+  });
+
+  it('voegt stappen van gecombineerde gerechten samen op één aflopende tijdlijn met hybride vooraf-split', () => {
+    const hutspot = getRecipeById('hutspot')!;
+    const gehaktballen = getRecipeById('omas-gehaktballen')!;
+    const meal = composeMeal(hutspot, [gehaktballen], 4, false);
+
+    expect(meal.defaultSeparateRecipeIds).toEqual([]);
+    expect(meal.separateStepSections).toHaveLength(0);
+    expect(meal.combinedTimeline).toHaveLength(
+      hutspot.bereidingswijze.length + gehaktballen.bereidingswijze.length
+    );
+    expect(meal.timelineStartMinutes).toBe(35);
+    // Eerste stap is Gehaktballen (-35 min), gevolgd door Hutspot (-30 min, primary voor tie-break) en Gehaktballen (-30 min)
+    expect(meal.combinedTimeline[0].recipeId).toBe('omas-gehaktballen');
+    expect(meal.combinedTimeline[0].minutenVoorServeren).toBe(35);
+    expect(meal.combinedTimeline[1].recipeId).toBe('hutspot');
+    expect(meal.combinedTimeline[1].minutenVoorServeren).toBe(30);
+    expect(meal.combinedTimeline[2].recipeId).toBe('omas-gehaktballen');
+    expect(meal.combinedTimeline[2].minutenVoorServeren).toBe(30);
+
+    // 3-componenten met vooraf-gerecht (Komkommersla) splitst automatisch in Vooraf / apart + warme tijdlijn
+    const varkenshaas = getRecipeById('gebraden-varkenshaas')!;
+    const aardappelRoast = getRecipeById('snelle-aardappel-roast')!;
+    const komkommersla = getRecipeById('zoetzure-komkommersla')!;
+    const hybrid = composeMeal(varkenshaas, [aardappelRoast, komkommersla], 4, false);
+
+    expect(hybrid.defaultSeparateRecipeIds).toEqual(['zoetzure-komkommersla']);
+    expect(hybrid.separateStepSections.map((s) => s.recipeId)).toEqual([
+      'zoetzure-komkommersla',
+    ]);
+    expect(hybrid.combinedTimeline.every((s) => s.recipeId !== 'zoetzure-komkommersla')).toBe(
+      true
+    );
+    expect(hybrid.combinedTimeline[0].recipeId).toBe('snelle-aardappel-roast');
+    expect(hybrid.combinedTimeline[0].minutenVoorServeren).toBe(40);
+    expect(hybrid.timelineStartMinutes).toBe(40);
+
+    // Expliciet lege separateRecipeIds zet ook komkommersla in de gecombineerde tijdlijn
+    const allInTimeline = composeMeal(
+      varkenshaas,
+      [aardappelRoast, komkommersla],
+      4,
+      false,
+      undefined,
+      undefined,
+      []
+    );
+    expect(allInTimeline.separateStepSections).toHaveLength(0);
+    expect(
+      allInTimeline.combinedTimeline.some((s) => s.recipeId === 'zoetzure-komkommersla')
+    ).toBe(true);
+
+    // Uren in samengestelde tijd (Kippensoep 2,5u + Salade 10m) worden correct getoond i.p.v. "2 min"
+    const kippensoep = getRecipeById('klassieke-hollandse-kippensoep')!;
+    const salade = getRecipeById('frisse-tuinsalade')!;
+    const soupMeal = composeMeal(kippensoep, [salade], 4, false);
+    expect(soupMeal.timeDisplay).toContain('2u 30');
   });
 });

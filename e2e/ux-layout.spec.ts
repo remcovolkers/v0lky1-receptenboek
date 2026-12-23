@@ -37,6 +37,8 @@ const CORE_ROUTES: Array<{ url: string; readySelector: string }> = [
   { url: '/voorraad', readySelector: 'h1' },
   { url: '/recept/hutspot', readySelector: 'h1' },
   { url: '/recept/hutspot?erbij=omas-gehaktballen', readySelector: 'h1' },
+  { url: '/recept/hutspot?erbij=omas-gehaktballen&bereiding=apart', readySelector: 'h1' },
+  { url: '/recept/gebraden-varkenshaas?erbij=snelle-aardappel-roast,zoetzure-komkommersla', readySelector: 'h1' },
   { url: '/recept/beenham-honing-mosterd-glaze', readySelector: 'h1' },
   { url: '/recept/omas-gehaktballen', readySelector: 'h1' },
   { url: '/recept/sticky-korean-beef-noodles', readySelector: 'h1' },
@@ -225,7 +227,12 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
                     keukengerei: ['Koekenpan'],
                     miseEnPlace: ['Dep de zalm droog.'],
                     bereidingswijze: [
-                      { stap: 1, titel: 'Bakken', tekst: 'Bak de zalm op de huidkant krokant.' },
+                      {
+                        stap: 1,
+                        titel: 'Bakken',
+                        tekst: 'Bak de zalm op de huidkant krokant.',
+                        minutenVoorServeren: 15,
+                      },
                     ],
                   },
                 }),
@@ -289,6 +296,28 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
   await openRecipeTabIfMobile(page, 'bereiding');
   await page.getByRole('checkbox', { name: /hutspot — stap 1/i }).check();
   await assertNoBlockingAxeViolations(page, 'Samengesteld gerecht met afgevinkte items');
+
+  // Gecombineerde tijdlijn + hybride Vooraf-split + Eettijd 18:30 in Light & Dark Mode
+  await page.goto(
+    '/recept/gebraden-varkenshaas?erbij=snelle-aardappel-roast,zoetzure-komkommersla',
+    { waitUntil: 'domcontentloaded' }
+  );
+  await page.locator('h1').first().waitFor({ state: 'visible' });
+  await openRecipeTabIfMobile(page, 'bereiding');
+  await page.locator('#target-serve-time').fill('18:30');
+  await page.locator('#target-serve-time').blur();
+  await assertNoBlockingAxeViolations(
+    page,
+    'Light Mode — Gecombineerde tijdlijn + hybride Vooraf + eettijd 18:30'
+  );
+  await switchTheme(page, 'dark');
+  await assertNoBlockingAxeViolations(
+    page,
+    'Dark Mode — Gecombineerde tijdlijn + hybride Vooraf + eettijd 18:30'
+  );
+  await switchTheme(page, 'light');
+  await page.goto('/recept/hutspot?erbij=omas-gehaktballen', { waitUntil: 'domcontentloaded' });
+  await page.locator('h1').first().waitFor({ state: 'visible' });
 
   // Voorraad aanpassen direct vanaf recept (⋯ menu -> Dit recept filter)
   await page.getByRole('button', { name: /meer acties voor dit recept/i }).click();
@@ -372,16 +401,19 @@ test('WCAG 2.1 AA accessibility-audit (axe-core) op kernroutes, samengesteld ger
                   stap: 1,
                   titel: 'Groenten en aardappelen koken',
                   tekst: 'Doe de aardappelen, winterpeen en uien met water en wat zout in de pan en kook rustig gaar.',
+                  minutenVoorServeren: 30,
                 },
                 {
                   stap: 2,
                   titel: 'Smeuïg stampen',
                   tekst: 'Giet af, bewaar wat kookvocht en stamp smeuïg met extra roomboter en warme melk.',
+                  minutenVoorServeren: 10,
                 },
                 {
                   stap: 3,
                   titel: 'Op smaak brengen',
                   tekst: 'Proef en breng op smaak met zout, zwarte peper en vers geraspte nootmuskaat.',
+                  minutenVoorServeren: 0,
                 },
               ],
             },
@@ -615,10 +647,12 @@ test('A4-printkaart past op 1 enkele A4-pagina onder @media print (alle recepten
     ...indexJson.recepten.map((r) => `/recept/${r.id}`),
     ...variantUrls,
     '/recept/hutspot?erbij=omas-gehaktballen',
+    '/recept/hutspot?erbij=omas-gehaktballen&bereiding=apart',
     '/recept/hutspot?erbij=rookworst-met-stamppotjus',
     '/recept/boeren-aardappelschotel-met-spek?erbij=beenham-honing-mosterd-glaze',
     '/recept/beenham-honing-mosterd-glaze?erbij=snelle-aardappel-roast,zoetzure-komkommersla',
     '/recept/gebraden-varkenshaas?erbij=snelle-aardappel-roast,zoetzure-komkommersla',
+    '/recept/gebraden-varkenshaas?erbij=snelle-aardappel-roast,zoetzure-komkommersla&bereiding=apart',
     '/recept/aussie-chicken-parmy?erbij=krokante-roast-potatoes,frisse-tuinsalade',
   ];
 
@@ -910,7 +944,27 @@ test('strenge mobiele overflow-, header- en iOS-zoom-audit (360px & 390px) zonde
     await page.getByRole('button', { name: 'Meer personen' }).click();
     await assertZeroMobileOverflow(`${width}px 3-delige maaltijd (Ingrediënten tab)`);
     await openRecipeTabIfMobile(page, 'bereiding');
-    await assertZeroMobileOverflow(`${width}px 3-delige maaltijd (Bereiding tab)`);
+    await page.locator('#target-serve-time').fill('18:30');
+    await page.locator('#target-serve-time').blur();
+    await assertZeroMobileOverflow(`${width}px 3-delige maaltijd (Bereiding tab + eettijd)`);
+
+    // Controleer topbar met zichtbare "Pin bijwerken" knop op 360px & 390px
+    await page.goto('/recept/hutspot?erbij=omas-gehaktballen', { waitUntil: 'domcontentloaded' });
+    await page.locator('h1').first().waitFor({ state: 'visible' });
+    const pinBtn = page.getByRole('button', { name: /^vastzetten$/i });
+    if (await pinBtn.isVisible()) {
+      await pinBtn.click();
+    }
+    await page.goto('/recept/hutspot?erbij=rookworst-met-stamppotjus', {
+      waitUntil: 'domcontentloaded',
+    });
+    await page.getByRole('button', { name: /pin bijwerken/i }).waitFor({ state: 'visible' });
+    await assertZeroMobileOverflow(`${width}px recept topbar met zichtbare Pin bijwerken`);
+    await page.goto(
+      '/recept/gebraden-varkenshaas?erbij=snelle-aardappel-roast,zoetzure-komkommersla',
+      { waitUntil: 'domcontentloaded' }
+    );
+    await page.locator('h1').first().waitFor({ state: 'visible' });
 
     await page.getByRole('button', { name: /\+ kies erbij/i }).click();
     await page.getByRole('dialog', { name: /recept erbij combineren/i }).waitFor({ state: 'visible' });
@@ -1127,4 +1181,124 @@ test('Mobiel: native app-shell scrollt in #main-content terwijl bottom-nav rotsv
     stickyMetrics.tabsTop,
     `Sticky .recipe-mobile-tabs laat een kier boven zich open: tabsTop=${stickyMetrics.tabsTop} > mainTop=${stickyMetrics.mainTop}`
   ).toBeLessThanOrEqual(stickyMetrics.mainTop + 0.5);
+});
+
+test('Mobiel: visualViewport toetsenbord-verankering houdt Kookhulp & Kookcoach header en invoer binnen zichtbare viewport', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'Alleen van toepassing op mobile project');
+
+  await page.goto('/recept/hutspot', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    window.localStorage.setItem(
+      'receptenboek:v1:ai-config',
+      JSON.stringify({ version: 1, geminiApiKey: 'AIzaKeyboardTestKey', model: 'gemini-helium' })
+    );
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('h1').waitFor({ state: 'visible' });
+
+  // Open Kookhulp drawer
+  await page.getByRole('button', { name: /open kookassistent/i }).click();
+  const assistantDlg = page.getByRole('dialog', { name: /kookassistent/i });
+  await assistantDlg.waitFor({ state: 'visible' });
+
+  // Simuleer iOS/Android schermtoetsenbord: visualViewport krimpt naar 480px en verschuift 64px omlaag
+  const kbMetrics = await page.evaluate(async () => {
+    const vv = window.visualViewport!;
+    Object.defineProperty(vv, 'height', { configurable: true, get: () => 480 });
+    Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => 64 });
+    vv.dispatchEvent(new Event('resize'));
+    vv.dispatchEvent(new Event('scroll'));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    const backdrop = document.querySelector('.modal-backdrop')!.getBoundingClientRect();
+    const header = document.querySelector('.drawer-header')!.getBoundingClientRect();
+    const footer = document.querySelector('.drawer-footer')!.getBoundingClientRect();
+    const fab = document.querySelector('.cook-assistant-fab') as HTMLElement | null;
+    return {
+      keyboardOpen: document.documentElement.dataset.keyboardOpen,
+      backdropTop: Math.round(backdrop.top),
+      backdropHeight: Math.round(backdrop.height),
+      headerTop: Math.round(header.top),
+      footerBottom: Math.round(footer.bottom),
+      fabDisplay: fab ? window.getComputedStyle(fab).display : null,
+    };
+  });
+
+  expect(kbMetrics.keyboardOpen).toBe('true');
+  expect(kbMetrics.backdropTop).toBe(64);
+  expect(kbMetrics.backdropHeight).toBe(480);
+  expect(kbMetrics.headerTop).toBeGreaterThanOrEqual(64);
+  expect(kbMetrics.footerBottom).toBeLessThanOrEqual(64 + 480 + 1);
+  expect(kbMetrics.fabDisplay).toBe('none');
+
+  // Simuleer Android Chrome `resizes-content`: zowel window.innerHeight als visualViewport.height krimpen samen terwijl invoer focus heeft,
+  // én verifieer dat een lange chat netjes onderaan verankerd blijft (isNearBottomRef)
+  await page.evaluate(() => {
+    const longTurns = Array.from({ length: 14 }, (_, idx) => ({
+      id: `t-${idx}`,
+      role: idx % 2 === 0 ? 'user' : 'model',
+      text: `Kookvraag of uitgebreide tip nummer ${idx + 1} zodat het chatvenster goed moet kunnen scrollen op een telefoonscherm.`,
+    }));
+    window.sessionStorage.setItem(
+      'receptenboek:v1:assistant-chat:hutspot',
+      JSON.stringify({ updatedAt: Date.now(), turns: longTurns })
+    );
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('h1').waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: /open kookassistent/i }).click();
+  await assistantDlg.waitFor({ state: 'visible' });
+  await assistantDlg.locator('#cooking-assistant-input').focus();
+
+  const androidKbMetrics = await page.evaluate(async () => {
+    const vv = window.visualViewport!;
+    Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => 480 });
+    Object.defineProperty(vv, 'height', { configurable: true, get: () => 480 });
+    Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => 0 });
+    window.dispatchEvent(new Event('resize'));
+    vv.dispatchEvent(new Event('resize'));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    const body = document.querySelector('.assistant-drawer-body') as HTMLElement;
+    const distFromBottom = Math.round(body.scrollHeight - body.scrollTop - body.clientHeight);
+    const fab = document.querySelector('.cook-assistant-fab') as HTMLElement | null;
+    return {
+      keyboardOpen: document.documentElement.dataset.keyboardOpen,
+      fabDisplay: fab ? window.getComputedStyle(fab).display : null,
+      distFromBottom,
+      hasOverflow: body.scrollHeight > body.clientHeight,
+    };
+  });
+
+  expect(androidKbMetrics.keyboardOpen).toBe('true');
+  expect(androidKbMetrics.fabDisplay).toBe('none');
+  expect(androidKbMetrics.hasOverflow).toBe(true);
+  expect(androidKbMetrics.distFromBottom).toBeLessThanOrEqual(4);
+
+  // Controleer ook Kookcoach drawer op Home (verbergt ook .bottom-nav tijdens toetsenbord)
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /kookcoach/i }).click();
+  await page.getByRole('dialog', { name: /kookcoach/i }).waitFor({ state: 'visible' });
+
+  const coachKb = await page.evaluate(async () => {
+    const vv = window.visualViewport!;
+    Object.defineProperty(vv, 'height', { configurable: true, get: () => 500 });
+    Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => 40 });
+    vv.dispatchEvent(new Event('resize'));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const header = document.querySelector('.drawer-header')!.getBoundingClientRect();
+    const footer = document.querySelector('.drawer-footer')!.getBoundingClientRect();
+    const bottomNav = document.querySelector('.bottom-nav') as HTMLElement | null;
+    return {
+      headerTop: Math.round(header.top),
+      footerBottom: Math.round(footer.bottom),
+      bottomNavDisplay: bottomNav ? window.getComputedStyle(bottomNav).display : null,
+    };
+  });
+
+  expect(coachKb.headerTop).toBeGreaterThanOrEqual(40);
+  expect(coachKb.footerBottom).toBeLessThanOrEqual(541);
+  expect(coachKb.bottomNavDisplay).toBe('none');
 });

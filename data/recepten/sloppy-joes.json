@@ -188,22 +188,26 @@
     {
       "stap": 1,
       "titel": "Gehakt bruin rullen",
-      "tekst": "Verhit de grote pan op hoog vuur en rul het gehakt zonder extra vet tot het diepbruin en licht krokant is. Voeg de ui, paprika en knoflook toe en bak kort mee tot de ui glazig wordt."
+      "tekst": "Verhit de grote pan op hoog vuur en rul het gehakt zonder extra vet tot het diepbruin en licht krokant is. Voeg de ui, paprika en knoflook toe en bak kort mee tot de ui glazig wordt.",
+      "minutenVoorServeren": 20
     },
     {
       "stap": 2,
       "titel": "Saus vanaf de basis bouwen",
-      "tekst": "Roer de tomatenpuree, paprikapoeder en chilivlokken door het vlees en bak even mee om de puree te ontzuren. Blus af met de runderbouillon, sojasaus, mosterd, azijn en honing."
+      "tekst": "Roer de tomatenpuree, paprikapoeder en chilivlokken door het vlees en bak even mee om de puree te ontzuren. Blus af met de runderbouillon, sojasaus, mosterd, azijn en honing.",
+      "minutenVoorServeren": 15
     },
     {
       "stap": 3,
       "titel": "Dik en glanzend inkoken",
-      "tekst": "Laat het mengsel op middelhoog vuur zonder deksel rustig inkoken tot de saus dik en glanzend aan het vlees kleeft. Proef en breng op smaak met peper en zout."
+      "tekst": "Laat het mengsel op middelhoog vuur zonder deksel rustig inkoken tot de saus dik en glanzend aan het vlees kleeft. Proef en breng op smaak met peper en zout.",
+      "minutenVoorServeren": 10
     },
     {
       "stap": 4,
       "titel": "Broodjes toasten en serveren",
-      "tekst": "Rooster de besmeerde broodjes met de snijkant omlaag in een droge koekenpan goudbruin zodat ze niet sompig worden. Schep het hete gehakt royaal op de broodjes en top af met augurkenplakjes."
+      "tekst": "Rooster de besmeerde broodjes met de snijkant omlaag in een droge koekenpan goudbruin zodat ze niet sompig worden. Schep het hete gehakt royaal op de broodjes en top af met augurkenplakjes.",
+      "minutenVoorServeren": 5
     }
   ],
   "varianten": {
@@ -396,22 +400,26 @@
           {
             "stap": 1,
             "titel": "Rundergehakt scherp aanbakken",
-            "tekst": "Verhit een scheutje olie in de grote pan op hoog vuur en bak het rundergehakt tot het goed bruin is. Voeg de ui, paprika en knoflook toe en fruit kort mee tot de groente zachter wordt."
+            "tekst": "Verhit een scheutje olie in de grote pan op hoog vuur en bak het rundergehakt tot het goed bruin is. Voeg de ui, paprika en knoflook toe en fruit kort mee tot de groente zachter wordt.",
+            "minutenVoorServeren": 25
           },
           {
             "stap": 2,
             "titel": "Zoet-zuur-hartige saus maken",
-            "tekst": "Bak de tomatenpuree en paprikapoeder kort mee in de pan. Roer daarna de passata, Worcestershiresaus, mosterd, azijn en honing erdoor."
+            "tekst": "Bak de tomatenpuree en paprikapoeder kort mee in de pan. Roer daarna de passata, Worcestershiresaus, mosterd, azijn en honing erdoor.",
+            "minutenVoorServeren": 20
           },
           {
             "stap": 3,
             "titel": "Glanzend laten inkoken",
-            "tekst": "Laat de saus op laag tot middelhoog vuur rustig inkoken tot hij dik en glanzend om het vlees hangt. Breng op smaak met peper en zout."
+            "tekst": "Laat de saus op laag tot middelhoog vuur rustig inkoken tot hij dik en glanzend om het vlees hangt. Breng op smaak met peper en zout.",
+            "minutenVoorServeren": 15
           },
           {
             "stap": 4,
             "titel": "Brioche toasten en opbouwen",
-            "tekst": "Rooster de brioche broodjes met de beboterde snijkant omlaag in een droge koekenpan goudbruin. Verdeel het hete vlees over de broodjes en leg de augurkenplakjes erop."
+            "tekst": "Rooster de brioche broodjes met de beboterde snijkant omlaag in een droge koekenpan goudbruin. Verdeel het hete vlees over de broodjes en leg de augurkenplakjes erop.",
+            "minutenVoorServeren": 5
           }
         ]
       },
@@ -600,27 +608,32 @@
           {
             "stap": 1,
             "titel": "Spek uitbakken en gehakt rullen",
-            "tekst": "Bak de spekreepjes in de droge hapjespan krokant uit. Voeg het rundergehakt toe op hoog vuur en bak het in het spekvet goed bruin."
+            "tekst": "Bak de spekreepjes in de droge hapjespan krokant uit. Voeg het rundergehakt toe op hoog vuur en bak het in het spekvet goed bruin.",
+            "minutenVoorServeren": 30
           },
           {
             "stap": 2,
             "titel": "Groenten en rooksmaak toevoegen",
-            "tekst": "Bak de ui, paprika en knoflook kort mee. Roer daarna de tomatenpuree, het gerookt paprikapoeder en de chilivlokken erdoor en bak heel kort aan."
+            "tekst": "Bak de ui, paprika en knoflook kort mee. Roer daarna de tomatenpuree, het gerookt paprikapoeder en de chilivlokken erdoor en bak heel kort aan.",
+            "minutenVoorServeren": 25
           },
           {
             "stap": 3,
             "titel": "Smoky saus inkoken",
-            "tekst": "Schenk de passata erbij samen met de honing, mosterd en azijn. Laat zonder deksel rustig pruttelen tot de saus dik en stroperig is en breng op smaak met peper en zout."
+            "tekst": "Schenk de passata erbij samen met de honing, mosterd en azijn. Laat zonder deksel rustig pruttelen tot de saus dik en stroperig is en breng op smaak met peper en zout.",
+            "minutenVoorServeren": 20
           },
           {
             "stap": 4,
             "titel": "Cheddar laten smelten",
-            "tekst": "Zet het vuur laag, leg de plakjes cheddar bovenop het hete vlees in de pan en doe de deksel er kort op tot de kaas smeuïg gesmolten is."
+            "tekst": "Zet het vuur laag, leg de plakjes cheddar bovenop het hete vlees in de pan en doe de deksel er kort op tot de kaas smeuïg gesmolten is.",
+            "minutenVoorServeren": 8
           },
           {
             "stap": 5,
             "titel": "Toasten en serveren",
-            "tekst": "Rooster intussen de brioche broodjes goudbruin in de koekenpan. Schep het hete gehakt met de gesmolten cheddar direct op de broodjes."
+            "tekst": "Rooster intussen de brioche broodjes goudbruin in de koekenpan. Schep het hete gehakt met de gesmolten cheddar direct op de broodjes.",
+            "minutenVoorServeren": 5
           }
         ]
       },
@@ -818,22 +831,26 @@
           {
             "stap": 1,
             "titel": "Snelle coleslaw maken",
-            "tekst": "Roer de mayonaise met een deel van de mosterd, azijn en een vleugje honing glad in de mengkom. Schep de spitskool en wortel erdoor, breng op smaak met peper en zout en zet koud in de koelkast."
+            "tekst": "Roer de mayonaise met een deel van de mosterd, azijn en een vleugje honing glad in de mengkom. Schep de spitskool en wortel erdoor, breng op smaak met peper en zout en zet koud in de koelkast.",
+            "minutenVoorServeren": 30
           },
           {
             "stap": 2,
             "titel": "Gehakt en groenten bakken",
-            "tekst": "Verhit een scheutje olie in de grote pan op hoog vuur en bak het rundergehakt goed bruin. Voeg de ui, paprika en knoflook toe en bak kort mee."
+            "tekst": "Verhit een scheutje olie in de grote pan op hoog vuur en bak het rundergehakt goed bruin. Voeg de ui, paprika en knoflook toe en bak kort mee.",
+            "minutenVoorServeren": 25
           },
           {
             "stap": 3,
             "titel": "Saus glanzend inkoken",
-            "tekst": "Bak de tomatenpuree kort mee en voeg daarna de passata, sojasaus en de rest van de mosterd, azijn en honing toe. Laat inkoken tot een dikke, glanzende saus en proef af met peper en zout."
+            "tekst": "Bak de tomatenpuree kort mee en voeg daarna de passata, sojasaus en de rest van de mosterd, azijn en honing toe. Laat inkoken tot een dikke, glanzende saus en proef af met peper en zout.",
+            "minutenVoorServeren": 15
           },
           {
             "stap": 4,
             "titel": "Toasten en knapperig afmaken",
-            "tekst": "Rooster de beboterde broodjes goudbruin in een droge koekenpan. Beleg royaal met het hete vlees, de augurkenplakjes en een flinke schep koude coleslaw erbovenop."
+            "tekst": "Rooster de beboterde broodjes goudbruin in een droge koekenpan. Beleg royaal met het hete vlees, de augurkenplakjes en een flinke schep koude coleslaw erbovenop.",
+            "minutenVoorServeren": 5
           }
         ]
       }

@@ -102,22 +102,26 @@
     {
       "stap": 1,
       "titel": "Beenham voorbereiden",
-      "tekst": "Wrijf de drooggedepte beenham rondom dun in met wat olie of boter en versgemalen zwarte peper. Leg hem met de vetkant naar boven in de ingevette ovenschaal."
+      "tekst": "Wrijf de drooggedepte beenham rondom dun in met wat olie of boter en versgemalen zwarte peper. Leg hem met de vetkant naar boven in de ingevette ovenschaal.",
+      "minutenVoorServeren": 60
     },
     {
       "stap": 2,
       "titel": "Eerste deel braden",
-      "tekst": "Schuif de ovenschaal in het midden van de oven en braad de beenham 30 minuten voor. De glaze gaat er pas later op, zodat de honing en suiker niet te vroeg donker worden."
+      "tekst": "Schuif de ovenschaal in het midden van de oven en braad de beenham 30 minuten voor. De glaze gaat er pas later op, zodat de honing en suiker niet te vroeg donker worden.",
+      "minutenVoorServeren": 55
     },
     {
       "stap": 3,
       "titel": "Glazuren en karamelliseren",
-      "tekst": "Haal de schaal uit de oven, bestrijk boven- en zijkanten royaal met de honing-mosterd glaze en zet 15 tot 20 minuten terug. Blijf de laatste minuten in de buurt zodat de korst mooi kleurt zonder te verbranden (kerntemperatuur 62–65 °C voor sappig roze vlees)."
+      "tekst": "Haal de schaal uit de oven, bestrijk boven- en zijkanten royaal met de honing-mosterd glaze en zet 15 tot 20 minuten terug. Blijf de laatste minuten in de buurt zodat de korst mooi kleurt zonder te verbranden (kerntemperatuur 62–65 °C voor sappig roze vlees).",
+      "minutenVoorServeren": 25
     },
     {
       "stap": 4,
       "titel": "Laten rusten en aansnijden",
-      "tekst": "Dek de beenham losjes af met aluminiumfolie en laat 10 minuten rusten zodat de sappen zich verdelen. Snijd in mooie plakken en lepel het achtergebleven braadvocht en de glaze uit de schaal eroverheen."
+      "tekst": "Dek de beenham losjes af met aluminiumfolie en laat 10 minuten rusten zodat de sappen zich verdelen. Snijd in mooie plakken en lepel het achtergebleven braadvocht en de glaze uit de schaal eroverheen.",
+      "minutenVoorServeren": 10
     }
   ]
 }

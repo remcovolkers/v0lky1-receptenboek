@@ -106,7 +106,8 @@
     {
       "stap": 1,
       "titel": "Aanmaken en direct serveren",
-      "tekst": "Hussel vlak voor het serveren de sla, komkommer, tomaat en rode ui luchtig door de mosterd-vinaigrette zodat alles knapperig blijft."
+      "tekst": "Hussel vlak voor het serveren de sla, komkommer, tomaat en rode ui luchtig door de mosterd-vinaigrette zodat alles knapperig blijft.",
+      "minutenVoorServeren": 0
     }
   ]
 }

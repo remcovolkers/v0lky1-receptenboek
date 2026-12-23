@@ -7,6 +7,7 @@
   ],
   "effort": "Hoog",
   "rol": "hoofdgerecht",
+  "bereidingsMoment": "vooraf",
   "basisPersonen": 12,
   "bereidingstijd": "ca. 45 min (+ 5 uur bakken & koelen)",
   "extraKostenSchatting": 19.5,
@@ -188,27 +189,32 @@
     {
       "stap": 1,
       "titel": "Cheesecake-laag bakken en invriezen",
-      "tekst": "Mix de roomkaas en kristalsuiker voor de cheesecake glad. Mix één voor één de cheesecake-eieren erdoor, daarna kort de zure room en helft vanille, en spatel de grove Oreo's erdoor. Bak 35–40 minuten (midden mag nog wiebelen), koel volledig af en vries minimaal 2 uur in."
+      "tekst": "Mix de roomkaas en kristalsuiker voor de cheesecake glad. Mix één voor één de cheesecake-eieren erdoor, daarna kort de zure room en helft vanille, en spatel de grove Oreo's erdoor. Bak 35–40 minuten (midden mag nog wiebelen), koel volledig af en vries minimaal 2 uur in.",
+      "minutenVoorServeren": 330
     },
     {
       "stap": 2,
       "titel": "Chocoladecakes bakken en recht snijden",
-      "tekst": "Meng bloem, cacao, cakesuiker, bakpoeder, baking soda en zout. Klop de cake-eieren, karnemelk, olie en rest vanille erdoor en roer als laatste het hete water erbij (dun beslag = smeuïge cake). Verdeel over de andere twee vormen, bak 15–20 minuten (satéprikker schoon), laat afkoelen en snijd bolle toppen recht."
+      "tekst": "Meng bloem, cacao, cakesuiker, bakpoeder, baking soda en zout. Klop de cake-eieren, karnemelk, olie en rest vanille erdoor en roer als laatste het hete water erbij (dun beslag = smeuïge cake). Verdeel over de andere twee vormen, bak 15–20 minuten (satéprikker schoon), laat afkoelen en snijd bolle toppen recht.",
+      "minutenVoorServeren": 180
     },
     {
       "stap": 3,
       "titel": "Roomkaas-frosting kloppen",
-      "tekst": "Klop de zachte roomboter in 5 minuten op hoge snelheid wit en luchtig. Mix de frosting-roomkaas heel kort (max. 1 minuut) erdoor en klop geleidelijk de poedersuiker erdoor tot een stevige, gladde frosting."
+      "tekst": "Klop de zachte roomboter in 5 minuten op hoge snelheid wit en luchtig. Mix de frosting-roomkaas heel kort (max. 1 minuut) erdoor en klop geleidelijk de poedersuiker erdoor tot een stevige, gladde frosting.",
+      "minutenVoorServeren": 90
     },
     {
       "stap": 4,
       "titel": "Verhoogd stapelen en schoon afsmeren",
-      "tekst": "Zet het pizzabord op een omgekeerde kom en leg de bakpapierstroken overlappend in het midden. Stapel: chocoladecake, dunne frosting, (licht)bevroren cheesecake, frosting en de tweede cake ondersteboven. Smeer strak af met het paletmes."
+      "tekst": "Zet het pizzabord op een omgekeerde kom en leg de bakpapierstroken overlappend in het midden. Stapel: chocoladecake, dunne frosting, (licht)bevroren cheesecake, frosting en de tweede cake ondersteboven. Smeer strak af met het paletmes.",
+      "minutenVoorServeren": 80
     },
     {
       "stap": 5,
       "titel": "Oreo-kruimels en opstijven",
-      "tekst": "Druk de fijne Oreo-kruimels royaal tegen de zijkanten, trek de bakpapierstroken voorzichtig onder de taart weg voor een brandschoon bord en laat minimaal 1 uur opstijven in de koelkast."
+      "tekst": "Druk de fijne Oreo-kruimels royaal tegen de zijkanten, trek de bakpapierstroken voorzichtig onder de taart weg voor een brandschoon bord en laat minimaal 1 uur opstijven in de koelkast.",
+      "minutenVoorServeren": 60
     }
   ]
 }

@@ -105,12 +105,14 @@ export type RecipePatchOperation =
       stap: number;
       titel?: string;
       tekst: string;
+      minutenVoorServeren?: number;
     }
   | {
       type: 'add_step';
       titel: string;
       tekst: string;
       afterStap?: number;
+      minutenVoorServeren?: number;
     }
   | {
       type: 'remove_step';
@@ -241,6 +243,17 @@ function mergeBodyOverride(
   override?: RecipeBodyOverride
 ): RecipeBodyFields {
   if (!override) return cloneBody(original);
+  const resolvedSteps: PreparationStep[] = override.bereidingswijze
+    ? override.bereidingswijze.map((step, idx) => {
+        if (typeof step.minutenVoorServeren === 'number') {
+          return { ...step };
+        }
+        const fallbackMin = original.bereidingswijze[idx]?.minutenVoorServeren;
+        return fallbackMin !== undefined
+          ? { ...step, minutenVoorServeren: fallbackMin }
+          : { ...step };
+      })
+    : original.bereidingswijze;
   return cloneBody({
     effort: override.effort ?? original.effort,
     bereidingstijd: override.bereidingstijd ?? original.bereidingstijd,
@@ -249,7 +262,7 @@ function mergeBodyOverride(
     boodschappen: override.boodschappen ?? original.boodschappen,
     keukengerei: override.keukengerei ?? original.keukengerei,
     miseEnPlace: override.miseEnPlace ?? original.miseEnPlace,
-    bereidingswijze: override.bereidingswijze ?? original.bereidingswijze,
+    bereidingswijze: resolvedSteps,
   });
 }
 
@@ -281,6 +294,9 @@ export function serializeCanonicalRecipeJson(recipe: Recipe): string {
   }
   ordered.effort = recipe.effort;
   if (recipe.rol !== undefined) ordered.rol = recipe.rol;
+  if (recipe.bereidingsMoment !== undefined) {
+    ordered.bereidingsMoment = recipe.bereidingsMoment;
+  }
   if (recipe.aanbevolenErbij !== undefined) {
     ordered.aanbevolenErbij = recipe.aanbevolenErbij;
   }
@@ -501,7 +517,10 @@ function renumberSteps(steps: PreparationStep[]): PreparationStep[] {
     stap: idx + 1,
     titel: step.titel.trim(),
     tekst: step.tekst.trim(),
-  }));
+    ...(typeof step.minutenVoorServeren === 'number'
+      ? { minutenVoorServeren: step.minutenVoorServeren }
+      : {}),
+  })) as PreparationStep[];
 }
 
 export function previewRecipeProposal(
@@ -746,17 +765,35 @@ export function previewRecipeProposal(
         const nextTitle =
           op.titel && op.titel.trim().length > 0 ? op.titel.trim() : prev.titel;
         const nextText = op.tekst.trim();
+        const nextMin =
+          typeof op.minutenVoorServeren === 'number'
+            ? op.minutenVoorServeren
+            : prev.minutenVoorServeren;
         working.bereidingswijze[idx] = {
           stap: prev.stap,
           titel: nextTitle,
           tekst: nextText,
+          ...(typeof nextMin === 'number' ? { minutenVoorServeren: nextMin } : {}),
+        } as PreparationStep;
+        const timingChanged =
+          typeof nextMin === 'number' &&
+          typeof prev.minutenVoorServeren === 'number' &&
+          nextMin !== prev.minutenVoorServeren;
+        const formatStepDiffText = (
+          titel: string,
+          tekst: string,
+          mins: number | undefined
+        ) => {
+          const base = prev.titel !== nextTitle ? `${titel} — ${tekst}` : tekst;
+          if (!timingChanged || typeof mins !== 'number') return base;
+          return `[${mins === 0 ? 'Klaar' : `-${mins} min`}] ${base}`;
         };
         diffItems.push({
           kind: 'step',
           action: 'changed',
           label: `Stap ${prev.stap}: ${nextTitle}`,
-          before: prev.titel !== nextTitle ? `${prev.titel} — ${prev.tekst}` : prev.tekst,
-          after: prev.titel !== nextTitle ? `${nextTitle} — ${nextText}` : nextText,
+          before: formatStepDiffText(prev.titel, prev.tekst, prev.minutenVoorServeren),
+          after: formatStepDiffText(nextTitle, nextText, nextMin),
         });
         break;
       }
@@ -768,10 +805,21 @@ export function previewRecipeProposal(
           op.afterStap <= working.bereidingswijze.length
             ? op.afterStap
             : working.bereidingswijze.length;
+        const neighborNext = working.bereidingswijze[insertIndex]?.minutenVoorServeren;
+        const neighborPrev = working.bereidingswijze[insertIndex - 1]?.minutenVoorServeren;
+        const resolvedMin =
+          typeof op.minutenVoorServeren === 'number'
+            ? op.minutenVoorServeren
+            : typeof neighborNext === 'number'
+            ? neighborNext
+            : typeof neighborPrev === 'number'
+            ? neighborPrev
+            : 0;
         const newStep: PreparationStep = {
           stap: insertIndex + 1,
           titel: op.titel.trim(),
           tekst: op.tekst.trim(),
+          minutenVoorServeren: resolvedMin,
         };
         working.bereidingswijze.splice(insertIndex, 0, newStep);
         working.bereidingswijze = renumberSteps(working.bereidingswijze);
@@ -945,8 +993,12 @@ export function previewRecipeProposal(
   );
   const hasBodyChanges =
     hasCategorieChange || hasKeukensChange || !bodiesEqual(currentBodySource, working);
+  const allowLegacyTiming = currentBodySource.bereidingswijze.some(
+    (s) => typeof s.minutenVoorServeren !== 'number'
+  );
   const bodyValidation = validateRecipeBody(working, {
     originalBody: originalBodySource,
+    allowLegacyMissingTiming: allowLegacyTiming,
   });
 
   const updatedRecipe: Recipe = normalizedVariantId
@@ -974,7 +1026,9 @@ export function previewRecipeProposal(
     delete updatedRecipe.keukens;
   }
 
-  const fullValidation = validateFullRecipe(updatedRecipe);
+  const fullValidation = validateFullRecipe(updatedRecipe, {
+    allowLegacyMissingTiming: allowLegacyTiming,
+  });
   const allErrors = [...errors, ...bodyValidation.errors, ...fullValidation.errors].filter(
     (msg, idx, arr) => arr.indexOf(msg) === idx
   );
@@ -1091,14 +1145,28 @@ export function computeActiveBodyInlineDiff(
         before: null,
         after: step.tekst,
       });
-    } else if (orig.titel !== step.titel || orig.tekst !== step.tekst) {
+    } else if (
+      orig.titel !== step.titel ||
+      orig.tekst !== step.tekst ||
+      orig.minutenVoorServeren !== step.minutenVoorServeren
+    ) {
       changedStepsByNumber.set(step.stap, { status: 'changed', originalStep: orig });
+      const origTiming =
+        typeof orig.minutenVoorServeren === 'number' &&
+        orig.minutenVoorServeren !== step.minutenVoorServeren
+          ? `[${orig.minutenVoorServeren === 0 ? 'Klaar' : `-${orig.minutenVoorServeren} min`}] `
+          : '';
+      const stepTiming =
+        typeof step.minutenVoorServeren === 'number' &&
+        orig.minutenVoorServeren !== step.minutenVoorServeren
+          ? `[${step.minutenVoorServeren === 0 ? 'Klaar' : `-${step.minutenVoorServeren} min`}] `
+          : '';
       summaryItems.push({
         kind: 'step',
         action: 'changed',
         label: `Stap ${step.stap}: ${step.titel}`,
-        before: `${orig.titel} — ${orig.tekst}`,
-        after: `${step.titel} — ${step.tekst}`,
+        before: `${origTiming}${orig.titel} — ${orig.tekst}`,
+        after: `${stepTiming}${step.titel} — ${step.tekst}`,
       });
     }
   });

@@ -104,22 +104,26 @@
     {
       "stap": 1,
       "titel": "Aardappelen en winterpeen koken",
-      "tekst": "Doe de aardappelen onderin de grote pan met de winterpeen erbovenop, voeg water toe tot alles net onderstaat met een snuf zout en kook afgedekt zachtjes gaar."
+      "tekst": "Doe de aardappelen onderin de grote pan met de winterpeen erbovenop, voeg water toe tot alles net onderstaat met een snuf zout en kook afgedekt zachtjes gaar.",
+      "minutenVoorServeren": 30
     },
     {
       "stap": 2,
       "titel": "Uien zacht aanfruiten",
-      "tekst": "Smelt een deel van de roomboter in de koekenpan op laag tot middelhoog vuur en bak de uienringen rustig zacht en licht goudbruin voor extra zoete smaak."
+      "tekst": "Smelt een deel van de roomboter in de koekenpan op laag tot middelhoog vuur en bak de uienringen rustig zacht en licht goudbruin voor extra zoete smaak.",
+      "minutenVoorServeren": 20
     },
     {
       "stap": 3,
       "titel": "Afgieten en uitdampen",
-      "tekst": "Giet de aardappelen en winterpeen af (bewaar eventueel een klein kopje kookvocht) en laat kort zonder deksel droogstomen op laag vuur."
+      "tekst": "Giet de aardappelen en winterpeen af (bewaar eventueel een klein kopje kookvocht) en laat kort zonder deksel droogstomen op laag vuur.",
+      "minutenVoorServeren": 10
     },
     {
       "stap": 4,
       "titel": "Smeuïg stampen",
-      "tekst": "Stamp met de rest van de roomboter en de warme melk tot een smeuïge hutspot, schep de gebakken uien erdoor en breng op smaak met versgemalen peper en zout."
+      "tekst": "Stamp met de rest van de roomboter en de warme melk tot een smeuïge hutspot, schep de gebakken uien erdoor en breng op smaak met versgemalen peper en zout.",
+      "minutenVoorServeren": 5
     }
   ]
 }

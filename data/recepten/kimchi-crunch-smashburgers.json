@@ -149,22 +149,26 @@
     {
       "stap": 1,
       "titel": "Witte bollen krokant roosteren",
-      "tekst": "Verhit de droge koekenpan op middelhoog vuur en rooster de beboterde bollen met de snijkant naar beneden goudbruin en knapperig (zo worden ze niet sompig). Leg klaar om op te bouwen."
+      "tekst": "Verhit de droge koekenpan op middelhoog vuur en rooster de beboterde bollen met de snijkant naar beneden goudbruin en knapperig (zo worden ze niet sompig). Leg klaar om op te bouwen.",
+      "minutenVoorServeren": 15
     },
     {
       "stap": 2,
       "titel": "Burgers loeiheet smashen",
-      "tekst": "Zet het vuur hoog, voeg een klein scheutje zonnebloemolie toe en leg het gehakt in de loeihete pan (bak in batches indien nodig). Druk met een stukje bakpapier en zware spatel direct stevig plat tot een dunne schijf en bestrooi royaal met zout en peper."
+      "tekst": "Zet het vuur hoog, voeg een klein scheutje zonnebloemolie toe en leg het gehakt in de loeihete pan (bak in batches indien nodig). Druk met een stukje bakpapier en zware spatel direct stevig plat tot een dunne schijf en bestrooi royaal met zout en peper.",
+      "minutenVoorServeren": 10
     },
     {
       "stap": 3,
       "titel": "Kimchi meebakken en draaien",
-      "tekst": "Leg de gesneden kimchi direct naast de burgers in de pan zodat ze warm wordt en licht karamelliseert. Laat de burgers 2 minuten ongestoord bakken tot de randjes knapperig zijn, schraap de korst netjes los, draai om en bak de andere kant nog een minuut."
+      "tekst": "Leg de gesneden kimchi direct naast de burgers in de pan zodat ze warm wordt en licht karamelliseert. Laat de burgers 2 minuten ongestoord bakken tot de randjes knapperig zijn, schraap de korst netjes los, draai om en bak de andere kant nog een minuut.",
+      "minutenVoorServeren": 5
     },
     {
       "stap": 4,
       "titel": "Opbouwen en direct serveren",
-      "tekst": "Besmeer onder- en bovenkant van de geroosterde bollen rijkelijk met de gochujang-sesamsaus. Beleg met de hete smashburger, warme kimchi en bosuiringetjes en serveer direct."
+      "tekst": "Besmeer onder- en bovenkant van de geroosterde bollen rijkelijk met de gochujang-sesamsaus. Beleg met de hete smashburger, warme kimchi en bosuiringetjes en serveer direct.",
+      "minutenVoorServeren": 0
     }
   ]
 }

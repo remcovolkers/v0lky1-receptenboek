@@ -170,22 +170,26 @@
     {
       "stap": 1,
       "titel": "Basis en vlees aanzetten",
-      "tekst": "Verhit een gulle scheut olijfolie in de grote pan op middelhoog tot hoog vuur. Fruit de ui met de harde kruiden en een snuf zout. Voeg de sucuk toe om het smaakvolle vet iets uit te bakken en bak daarna de kipdijblokjes met peper en zout rondom aan."
+      "tekst": "Verhit een gulle scheut olijfolie in de grote pan op middelhoog tot hoog vuur. Fruit de ui met de harde kruiden en een snuf zout. Voeg de sucuk toe om het smaakvolle vet iets uit te bakken en bak daarna de kipdijblokjes met peper en zout rondom aan.",
+      "minutenVoorServeren": 40
     },
     {
       "stap": 2,
       "titel": "Specerijen meebakken",
-      "tekst": "Zodra de kip wat kleur krijgt, voeg je de knoflook, komijn, koriander en het gerookte paprikapoeder toe. Schep goed door en bak kort geurig mee."
+      "tekst": "Zodra de kip wat kleur krijgt, voeg je de knoflook, komijn, koriander en het gerookte paprikapoeder toe. Schep goed door en bak kort geurig mee.",
+      "minutenVoorServeren": 30
     },
     {
       "stap": 3,
       "titel": "Stevige groenten en tomaten stoven",
-      "tekst": "Voeg de stevige groenten en tomaten toe (spoel het blik om met een scheutje water en giet erbij). Breng aan de kook, zet op de laagste stand met deksel en laat 15 minuten rustig pruttelen."
+      "tekst": "Voeg de stevige groenten en tomaten toe (spoel het blik om met een scheutje water en giet erbij). Breng aan de kook, zet op de laagste stand met deksel en laat 15 minuten rustig pruttelen.",
+      "minutenVoorServeren": 25
     },
     {
       "stap": 4,
       "titel": "Groene groenten, bonen en serveren",
-      "tekst": "Haal de deksel van de pan, voeg de groene groenten en zachte kruiden toe en laat 5 minuten pruttelen tot beetgaar. Warm de uitgelekte bonen in de laatste minuut mee, proef op zout en peper en serveer in diepe borden."
+      "tekst": "Haal de deksel van de pan, voeg de groene groenten en zachte kruiden toe en laat 5 minuten pruttelen tot beetgaar. Warm de uitgelekte bonen in de laatste minuut mee, proef op zout en peper en serveer in diepe borden.",
+      "minutenVoorServeren": 5
     }
   ]
 }

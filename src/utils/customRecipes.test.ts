@@ -86,11 +86,13 @@ function makeValidFishRecipe(overrides?: Partial<Recipe>): Recipe {
         stap: 1,
         titel: 'Zalm krokant bakken',
         tekst: 'Bak de zalm op de huidkant tot deze krokant is en keer kort om.',
+        minutenVoorServeren: 15,
       },
       {
         stap: 2,
         titel: 'Afmaken met citroen',
         tekst: 'Blus de pan af met het citroensap en serveer direct.',
+        minutenVoorServeren: 0,
       },
     ],
     ...overrides,
@@ -241,6 +243,32 @@ describe('customRecipes — opslag, slug-uniekheid, Gist LWW-merge & auto-prune'
     const parsed = parseGistSyncData(capturedContent);
     expect(parsed.customRecipes?.byId['oude-pasta'].recipe.titel).toBe(
       'Snelle Pasta'
+    );
+  });
+
+  it('behoudt oudere opgeslagen Gist-recepten zonder minutenVoorServeren veilig bij het laden', () => {
+    const legacyNoTiming = makeValidFishRecipe({
+      id: 'legacy-zalm',
+      bereidingswijze: [
+        {
+          stap: 1,
+          titel: 'Zalm bakken',
+          tekst: 'Bak de zalm op de huidkant krokant.',
+        } as Recipe['bereidingswijze'][number],
+      ],
+    });
+    const parsed = parseCustomRecipesState({
+      version: 1,
+      byId: {
+        'legacy-zalm': {
+          recipe: legacyNoTiming,
+          createdAt: '2026-12-01T10:00:00.000Z',
+          updatedAt: '2026-12-01T10:00:00.000Z',
+        },
+      },
+    });
+    expect(parsed.byId['legacy-zalm']?.recipe.titel).toBe(
+      'Gebakken Zalm met Citroen-Dillesaus'
     );
   });
 });

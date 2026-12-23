@@ -55,6 +55,7 @@ describe('aiAssistant — Gemini Interactions API client', () => {
     expect(req.store).toBe(false);
     expect(req.response_format.mime_type).toBe('application/json');
     expect(req.system_instruction).toContain('HARDE SCHAALREGEL');
+    expect(req.system_instruction).toContain('minutenVoorServeren');
     expect(req.input).toHaveLength(1);
   });
 
@@ -244,6 +245,8 @@ describe('aiAssistant — Gemini Interactions API client', () => {
     expect(req.generation_config.max_output_tokens).toBe(4096);
     expect(req.system_instruction).toContain('MODUS 1');
     expect(req.system_instruction).toContain('Vis & Zeevruchten');
+    expect(req.system_instruction).toContain('minutenVoorServeren');
+    expect(req.system_instruction).toContain('bereidingsMoment');
 
     const parsedCoach = parseGeminiCoachReply({
       steps: [
@@ -313,6 +316,7 @@ describe('aiAssistant — Gemini Interactions API client', () => {
                       stap: 1,
                       titel: 'Zalm bakken',
                       tekst: 'Bak de zalm op de huidkant krokant en serveer met de citroen.',
+                      minutenVoorServeren: 15,
                     },
                   ],
                 },

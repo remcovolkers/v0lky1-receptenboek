@@ -5,6 +5,7 @@ import {
   GroceryItem,
   LEGACY_CATEGORY_MAP,
   MAX_CUISINES_PER_RECIPE,
+  PrepMoment,
   PreparationStep,
   RECIPE_CATEGORIES,
   RECIPE_CUISINES,
@@ -250,6 +251,7 @@ export const COOKING_ASSISTANT_RESPONSE_SCHEMA = Object.freeze({
               titel: { type: ['string', 'null'] },
               tekst: { type: ['string', 'null'] },
               afterStap: { type: ['integer', 'null'] },
+              minutenVoorServeren: { type: ['integer', 'null'] },
               matchText: { type: ['string', 'null'] },
               bereidingstijd: { type: ['string', 'null'] },
               effort: { type: ['string', 'null'] },
@@ -293,7 +295,8 @@ export function buildCookingSystemInstruction(
     `10b. Gebruik bij 'update_meta.categorie' uitsluitend een van deze ${RECIPE_CATEGORIES.length} vaste categorieën: ${RECIPE_CATEGORIES.join(', ')}.`,
     `10c. Gebruik bij 'update_meta.keukens' optioneel 0 tot ${MAX_CUISINES_PER_RECIPE} wereldkeukens uit deze ${RECIPE_CUISINES.length} waarden (of null om te wissen): ${RECIPE_CUISINES.join(', ')}.`,
     '11. Niet-schaalbare ingrediënten (bijv. naar smaak / om te bakken) hebben `scalable: false`, `amount: null`, `unit: null`. Schaalbare ingrediënten hebben `scalable: true` en een positief getal voor `amount`.',
-    '12. Houd zinnen compact zodat het recept op 1 A4-printkaart blijft passen.',
+    '11b. TIJDLIJNREGEL (`minutenVoorServeren`): Elke bereidingsstap heeft een geheel getal `minutenVoorServeren` (0–1440 = hoeveel minuten vóór het serveermoment deze stap start; 0 = klaar om te serveren). Tijden moeten per recept aflopend zijn (`stap[i] <= stap[i-1]`). Geef bij `add_step` altijd een realistische `minutenVoorServeren` mee die past tussen de omliggende stappen, en pas bij `update_step` `minutenVoorServeren` aan wanneer de kooktijd verandert.',
+    '12. Houd zinnen compact zodat het recept op 1 A4-printkaart blijft passen. Gebruik eventuele `targetServeTime` en `prepMode` uit de kookcontext bij timingvragen.',
     '',
     'Antwoord UITSLUITEND als geldig JSON-object volgens het opgegeven schema met velden: reply, quickReplies, recipeProposal.',
     '',
@@ -464,11 +467,15 @@ function sanitizePatchOperation(raw: unknown): RecipePatchOperation | null {
       const stap = optNum(op.stap);
       const tekst = optStr(op.tekst);
       if (!stap || !Number.isInteger(stap) || !tekst) return null;
+      const mins = optNum(op.minutenVoorServeren);
       return {
         type: 'update_step',
         stap,
         ...(optStr(op.titel) ? { titel: optStr(op.titel) } : {}),
         tekst,
+        ...(mins !== undefined && Number.isInteger(mins) && mins >= 0 && mins <= 1440
+          ? { minutenVoorServeren: mins }
+          : {}),
       };
     }
     case 'add_step': {
@@ -476,12 +483,16 @@ function sanitizePatchOperation(raw: unknown): RecipePatchOperation | null {
       const tekst = optStr(op.tekst);
       if (!titel || !tekst) return null;
       const afterStap = optNum(op.afterStap);
+      const mins = optNum(op.minutenVoorServeren);
       return {
         type: 'add_step',
         titel,
         tekst,
         ...(afterStap !== undefined && Number.isInteger(afterStap)
           ? { afterStap }
+          : {}),
+        ...(mins !== undefined && Number.isInteger(mins) && mins >= 0 && mins <= 1440
+          ? { minutenVoorServeren: mins }
           : {}),
       };
     }
@@ -834,6 +845,7 @@ export const COOKING_COACH_RESPONSE_SCHEMA = Object.freeze({
         },
         effort: { type: 'string', enum: ['Laag', 'Gemiddeld', 'Hoog'] },
         rol: { type: ['string', 'null'], enum: ['hoofdgerecht', 'bijgerecht', 'basis', null] },
+        bereidingsMoment: { type: ['string', 'null'], enum: ['direct', 'vooraf', null] },
         basisPersonen: { type: 'integer' },
         bereidingstijd: { type: 'string' },
         extraKostenSchatting: { type: 'number' },
@@ -878,8 +890,9 @@ export const COOKING_COACH_RESPONSE_SCHEMA = Object.freeze({
               stap: { type: 'integer' },
               titel: { type: 'string' },
               tekst: { type: 'string' },
+              minutenVoorServeren: { type: 'integer' },
             },
-            required: ['stap', 'titel', 'tekst'],
+            required: ['stap', 'titel', 'tekst', 'minutenVoorServeren'],
           },
         },
       },
@@ -924,7 +937,8 @@ export function buildCoachSystemInstruction(context: RecipeCoachContext): string
     '8. HARDE TEKSTREGEL: Noem NOOIT harde ingrediënt-hoeveelheden (zoals "500 gram", "2 el", "1 ui", "3 teentjes") in `miseEnPlace` of `bereidingswijze`! (Temperaturen zoals "180 °C" en tijden zoals "15 minuten" mogen wel.)',
     '9. HARDE PRODUCTREGEL: Combineer NOOIT peper en zout op één regel! Gebruik los `Zout` en de specifieke pepersoort (`Zwarte peper`, `Witte peper`, `Cayennepeper`, enz.). Schrijf nooit vaag alleen "peper".',
     '10. 1-A4 INVARIANT: Houd zinnen kort en praktisch. Maximaal 4-5 `miseEnPlace`-punten en 4-6 overzichtelijke `bereidingswijze`-stappen.',
-    '11. Zet `inVoorraad: true` voor ingrediënten die al in `inPantryLabels` staan, anders `false`. Bereken `extraKostenSchatting` als realistische winkelverpakkingen van de nog te kopen items.',
+    '11. TIJDLIJNREGEL (`minutenVoorServeren` & `bereidingsMoment`): Geef ELKE stap in `bereidingswijze` een realistisch geheel getal `minutenVoorServeren` (0–1440): hoeveel minuten vóór het serveermoment (0 = klaar om te serveren) je met die stap begint, aflopend van stap 1 naar de laatste stap (`stap[i] <= stap[i-1]`, bijv. 40 → 30 → 15 → 0). Zet `bereidingsMoment: "vooraf"` alleen bij taarten, desserts, gebak of koude bijgerechten die je vooraf maakt; laat anders weg of zet `"direct"`.',
+    '12. Zet `inVoorraad: true` voor ingrediënten die al in `inPantryLabels` staan, anders `false`. Bereken `extraKostenSchatting` als realistische winkelverpakkingen van de nog te kopen items.',
     '',
     'Antwoord UITSLUITEND als geldig JSON-object volgens het opgegeven schema met velden: reply, quickReplies, newRecipe.',
     '',
@@ -1003,6 +1017,9 @@ function sanitizeCoachRecipe(raw: unknown): Recipe | null {
 
   const rol: RecipeRole =
     obj.rol === 'bijgerecht' || obj.rol === 'basis' ? obj.rol : 'hoofdgerecht';
+
+  const bereidingsMoment: PrepMoment | undefined =
+    obj.bereidingsMoment === 'vooraf' ? 'vooraf' : undefined;
 
   const basisPersonen =
     typeof obj.basisPersonen === 'number' &&
@@ -1094,11 +1111,17 @@ function sanitizeCoachRecipe(raw: unknown): Recipe | null {
       const sTitel = trimMax(sRec.titel, 90);
       const sTekst = trimMax(sRec.tekst, 500);
       if (!sTitel || !sTekst) continue;
+      const rawMin = sRec.minutenVoorServeren;
+      const parsedMin =
+        typeof rawMin === 'number' && Number.isFinite(rawMin)
+          ? Math.max(0, Math.min(1440, Math.round(rawMin)))
+          : undefined;
       bereidingswijze.push({
         stap: bereidingswijze.length + 1,
         titel: sTitel,
         tekst: sTekst,
-      });
+        ...(parsedMin !== undefined ? { minutenVoorServeren: parsedMin } : {}),
+      } as PreparationStep);
     }
   }
 
@@ -1109,6 +1132,7 @@ function sanitizeCoachRecipe(raw: unknown): Recipe | null {
     ...(keukens.length > 0 ? { keukens } : {}),
     effort,
     rol,
+    ...(bereidingsMoment ? { bereidingsMoment } : {}),
     basisPersonen,
     bereidingstijd,
     extraKostenSchatting,

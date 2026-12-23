@@ -81,22 +81,26 @@
     {
       "stap": 1,
       "titel": "Deeg in smalle driehoeken snijden",
-      "tekst": "Rol het gekoelde croissantdeeg uit, maak de geperforeerde driehoeken los en snijd elke driehoek in de lengte nog een keer door tot smalle reepjes."
+      "tekst": "Rol het gekoelde croissantdeeg uit, maak de geperforeerde driehoeken los en snijd elke driehoek in de lengte nog een keer door tot smalle reepjes.",
+      "minutenVoorServeren": 25
     },
     {
       "stap": 2,
       "titel": "Worstjes oprollen",
-      "tekst": "Strijk een heel dun streepje mosterd over elk reepje deeg. Leg een cocktailworstje op de brede kant en rol strak op naar de punt."
+      "tekst": "Strijk een heel dun streepje mosterd over elk reepje deeg. Leg een cocktailworstje op de brede kant en rol strak op naar de punt.",
+      "minutenVoorServeren": 20
     },
     {
       "stap": 3,
       "titel": "Bestrijken en bestrooien",
-      "tekst": "Leg de rolletjes met de punt naar beneden op de bakplaat met wat ruimte ertussen. Bestrijk rondom met het losgeklopte ei en strooi het sesamzaad erover."
+      "tekst": "Leg de rolletjes met de punt naar beneden op de bakplaat met wat ruimte ertussen. Bestrijk rondom met het losgeklopte ei en strooi het sesamzaad erover.",
+      "minutenVoorServeren": 18
     },
     {
       "stap": 4,
       "titel": "Goudbruin afbakken",
-      "tekst": "Bak 12 tot 15 minuten in het midden van de oven tot het deeg hoog, luchtig en diep goudbruin is. Serveer warm met de rest van de mosterd om te dippen."
+      "tekst": "Bak 12 tot 15 minuten in het midden van de oven tot het deeg hoog, luchtig en diep goudbruin is. Serveer warm met de rest van de mosterd om te dippen.",
+      "minutenVoorServeren": 15
     }
   ]
 }

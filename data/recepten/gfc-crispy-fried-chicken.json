@@ -186,22 +186,26 @@
     {
       "stap": 1,
       "titel": "Extra crunchy paneren",
-      "tekst": "Druppel een klein beetje marinade in de bloemmix en roer los met een vork voor krokante klontjes. Haal de kip kort uitgelekt stuk voor stuk door de bloemmix, druk aan beide kanten stevig aan, schud overtollige bloem af en leg op een bord."
+      "tekst": "Druppel een klein beetje marinade in de bloemmix en roer los met een vork voor krokante klontjes. Haal de kip kort uitgelekt stuk voor stuk door de bloemmix, druk aan beide kanten stevig aan, schud overtollige bloem af en leg op een bord.",
+      "minutenVoorServeren": 45
     },
     {
       "stap": 2,
       "titel": "Korst laten hechten",
-      "tekst": "Laat de gepaneerde kip 15 minuten rusten op het bord zodat de bloem licht plakkerig wordt — zo blijft de korst tijdens het frituren strak zitten."
+      "tekst": "Laat de gepaneerde kip 15 minuten rusten op het bord zodat de bloem licht plakkerig wordt — zo blijft de korst tijdens het frituren strak zitten.",
+      "minutenVoorServeren": 35
     },
     {
       "stap": 3,
       "titel": "Frituren in batches op 175°C",
-      "tekst": "Verhit de frituurolie in de braadpan tot exact 175°C. Laat een kleine batch voorzichtig van je af in de olie zakken en bak 5 tot 6 minuten (halverwege keren) tot de kip diep goudbruin is en drijft."
+      "tekst": "Verhit de frituurolie in de braadpan tot exact 175°C. Laat een kleine batch voorzichtig van je af in de olie zakken en bak 5 tot 6 minuten (halverwege keren) tot de kip diep goudbruin is en drijft.",
+      "minutenVoorServeren": 20
     },
     {
       "stap": 4,
       "titel": "Krokant warmhouden en herhalen",
-      "tekst": "Leg gebakken kip direct met een tang op het ovenrooster (80°C; luchtcirculatie houdt de korst krokant). Laat de olie tussen elke batch eerst terug op 175°C komen voordat de volgende lading erin gaat."
+      "tekst": "Leg gebakken kip direct met een tang op het ovenrooster (80°C; luchtcirculatie houdt de korst krokant). Laat de olie tussen elke batch eerst terug op 175°C komen voordat de volgende lading erin gaat.",
+      "minutenVoorServeren": 5
     }
   ]
 }

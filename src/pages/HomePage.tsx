@@ -42,13 +42,16 @@ import {
   RecipeCuisine,
 } from '../types/recipe';
 import { getCategoryIcon, getCuisineIcon } from '../utils/categoryIcons';
-import { getShortRecipeTitle } from '../utils/compose';
+import { composeMeal, getShortRecipeTitle } from '../utils/compose';
+import { buildPinnedRecipeHref } from '../utils/pins';
+import { formatEuro } from '../utils/scaling';
 import {
   formatOverviewCostDisplay,
   getRecipeOverviewMetrics,
   matchRecipeSearchWithVariant,
   RecipeOverviewMetrics,
   ResolvedRecipeVariant,
+  resolveRecipeVariant,
 } from '../utils/variants';
 
 type HomeBrowseTab = 'gerechten' | 'keukens';
@@ -118,6 +121,7 @@ function compactTimeLabel(timeDisplay: string): string {
 export function HomePage() {
   const {
     effectiveRecipes: allRecipes,
+    getEffectiveRecipeById,
     customRecipeCount,
     isCustomRecipe,
     hasRecipeDraftChanges,
@@ -129,6 +133,7 @@ export function HomePage() {
     activePantryIds,
     pinnedIds,
     pinnedIdSet,
+    pinnedConfigs,
     togglePinRecipe,
     shoppingList,
     shoppingListEntryCount,
@@ -516,26 +521,76 @@ export function HomePage() {
       pairingText = 'Bijgerecht / basis';
     }
 
+    const isPinned = pinnedIdSet.has(recipe.id);
+    const savedPinConfig = isPinned ? pinnedConfigs[recipe.id] : undefined;
+    const savedPinAddons =
+      savedPinConfig && savedPinConfig.addonIds.length > 0
+        ? savedPinConfig.addonIds
+            .map((addonId) => getEffectiveRecipeById(addonId))
+            .filter((r): r is Recipe => Boolean(r))
+        : [];
+    const hasPinnedCombo = Boolean(
+      savedPinConfig &&
+        (savedPinAddons.length > 0 || savedPinConfig.variantId)
+    );
+
+    const pinnedVariantResolution =
+      hasPinnedCombo && savedPinConfig?.variantId
+        ? resolveRecipeVariant(recipe, savedPinConfig.variantId)
+        : null;
+    const pinnedComposedMeal = hasPinnedCombo
+      ? composeMeal(
+          pinnedVariantResolution?.active.recipe ?? recipe,
+          savedPinAddons,
+          recipe.basisPersonen,
+          false,
+          { catalog, activePantryIds }
+        )
+      : null;
+
+    const displayTitle = pinnedComposedMeal
+      ? savedPinAddons.length > 0
+        ? pinnedComposedMeal.titel
+        : pinnedVariantResolution && !pinnedVariantResolution.active.isBasis
+        ? `${recipe.titel} — ${pinnedVariantResolution.active.label}`
+        : recipe.titel
+      : recipe.titel;
+
     const detailTarget = matchedVariant
       ? `/recept/${recipe.id}?variant=${encodeURIComponent(matchedVariant.id)}`
+      : savedPinConfig
+      ? buildPinnedRecipeHref(recipe.id, savedPinConfig)
       : `/recept/${recipe.id}`;
 
-    const isPinned = pinnedIdSet.has(recipe.id);
     const isOnShoppingList = isRecipeOnShoppingList(recipe.id);
     const hasDraftChanges = hasRecipeDraftChanges(recipe.id);
     const isCustom = isCustomRecipe(recipe.id);
 
-    const effortLabel =
-      metrics.maxEffort && metrics.maxEffort !== metrics.minEffort
-        ? `${metrics.minEffort}–${metrics.maxEffort}`
-        : metrics.minEffort;
+    const effortLabel = pinnedComposedMeal
+      ? pinnedComposedMeal.effort
+      : metrics.maxEffort && metrics.maxEffort !== metrics.minEffort
+      ? `${metrics.minEffort}–${metrics.maxEffort}`
+      : metrics.minEffort;
 
-    const costLabel = formatOverviewCostDisplay(metrics)
-      .replace(/\s*extra$/i, '')
-      .replace(/^€\s*0,00\s*—\s*/i, '');
+    const timeLabel = pinnedComposedMeal
+      ? compactTimeLabel(pinnedComposedMeal.timeDisplay).replace(/\s*\([^)]+\)/, '')
+      : compactTimeLabel(metrics.timeDisplay);
 
-    const stockIsFree = metrics.allInStock || metrics.anyAllInStock;
-    const stockText = metrics.allInStock
+    const stockIsFree = pinnedComposedMeal
+      ? pinnedComposedMeal.pantrySummary.toBuyCount === 0
+      : metrics.allInStock || metrics.anyAllInStock;
+
+    const costLabel = pinnedComposedMeal
+      ? `~${formatEuro(pinnedComposedMeal.extraKostenSchatting)}`
+      : formatOverviewCostDisplay(metrics)
+          .replace(/\s*extra$/i, '')
+          .replace(/^€\s*0,00\s*—\s*/i, '');
+
+    const stockText = pinnedComposedMeal
+      ? pinnedComposedMeal.pantrySummary.toBuyCount === 0
+        ? 'Alles in huis'
+        : `${pinnedComposedMeal.pantrySummary.toBuyCount} te halen`
+      : metrics.allInStock
       ? 'Alles in huis'
       : metrics.hasVariants
       ? metrics.anyAllInStock
@@ -545,11 +600,21 @@ export function HomePage() {
         : `${metrics.minToBuyCount}–${metrics.maxToBuyCount} te halen`
       : `${metrics.bestSummary.toBuyCount} te halen`;
 
-    const variantText = metrics.hasVariants
-      ? matchedVariant
-        ? `Match: ${matchedVariant.label}`
-        : `${metrics.variantCount} uitvoeringen`
-      : null;
+    const variantText =
+      pinnedComposedMeal &&
+      pinnedVariantResolution &&
+      !pinnedVariantResolution.active.isBasis
+        ? `Uitvoering: ${pinnedVariantResolution.active.label}`
+        : metrics.hasVariants
+        ? matchedVariant
+          ? `Match: ${matchedVariant.label}`
+          : `${metrics.variantCount} uitvoeringen`
+        : null;
+
+    const effectivePairingText =
+      pinnedComposedMeal && savedPinAddons.length > 0
+        ? `Combinatie${savedPinConfig?.prepMode === 'separate' ? ' · Apart' : ''}`
+        : pairingText;
 
     return (
       <article
@@ -571,9 +636,7 @@ export function HomePage() {
                 recipe.keukens.length > 0 && (
                   <>{recipe.keukens.join(' / ')} · </>
                 )}
-              <span className="meta-nowrap">
-                {compactTimeLabel(metrics.timeDisplay)}
-              </span>
+              <span className="meta-nowrap">{timeLabel}</span>
               {!stockIsFree && (
                 <>
                   {' · '}
@@ -590,7 +653,7 @@ export function HomePage() {
               )}
             </span>
 
-            <h2 className="editorial-recipe-title">{recipe.titel}</h2>
+            <h2 className="editorial-recipe-title">{displayTitle}</h2>
 
             <span className="editorial-recipe-sub">
               {variantText && (
@@ -604,10 +667,10 @@ export function HomePage() {
               >
                 {stockText}
               </span>
-              {pairingText && (
+              {effectivePairingText && (
                 <>
                   <span aria-hidden="true"> · </span>
-                  <span>{pairingText}</span>
+                  <span>{effectivePairingText}</span>
                 </>
               )}
             </span>
@@ -622,8 +685,8 @@ export function HomePage() {
               aria-pressed={isPinned}
               aria-label={
                 isPinned
-                  ? `Maak ${recipe.titel} los`
-                  : `Zet ${recipe.titel} vast bovenaan`
+                  ? `Maak ${displayTitle} los`
+                  : `Zet ${displayTitle} vast bovenaan`
               }
               title={isPinned ? 'Losmaken' : 'Vastzetten bovenaan'}
               onClick={() => togglePinRecipe(recipe.id)}
@@ -644,8 +707,8 @@ export function HomePage() {
               aria-pressed={isOnShoppingList}
               aria-label={
                 isOnShoppingList
-                  ? `Op lijst — verwijder ${recipe.titel} van boodschappenlijst`
-                  : `Lijst — zet ${recipe.titel} op boodschappenlijst`
+                  ? `Op lijst — verwijder ${displayTitle} van boodschappenlijst`
+                  : `Lijst — zet ${displayTitle} op boodschappenlijst`
               }
               title={
                 isOnShoppingList
@@ -653,7 +716,11 @@ export function HomePage() {
                   : 'Zet op boodschappenlijst'
               }
               onClick={() =>
-                toggleRecipeOnShoppingList(recipe, matchedVariant?.id ?? null)
+                toggleRecipeOnShoppingList(
+                  recipe,
+                  matchedVariant?.id ?? savedPinConfig?.variantId ?? null,
+                  savedPinConfig?.addonIds ?? []
+                )
               }
             >
               {isOnShoppingList ? (

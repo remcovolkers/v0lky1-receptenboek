@@ -88,17 +88,20 @@
     {
       "stap": 1,
       "titel": "Aanbraden en arroseren",
-      "tekst": "Bestrooi de drooggedepte varkenshaas vlak voor het bakken royaal met zout en peper. Verhit de roomboter met een scheutje olijfolie op middelhoog vuur, schroei het vlees in 3 tot 4 minuten rondom goudbruin en lepel de hete boter er steeds overheen."
+      "tekst": "Bestrooi de drooggedepte varkenshaas vlak voor het bakken royaal met zout en peper. Verhit de roomboter met een scheutje olijfolie op middelhoog vuur, schroei het vlees in 3 tot 4 minuten rondom goudbruin en lepel de hete boter er steeds overheen.",
+      "minutenVoorServeren": 25
     },
     {
       "stap": 2,
       "titel": "Rustig doorgaren",
-      "tekst": "Zet het vuur lager en gaar de varkenshaas nog 10 tot 12 minuten rustig door (af en toe keren en bedruipen) tot hij nét rosé is (60–63°C kerntemperatuur)."
+      "tekst": "Zet het vuur lager en gaar de varkenshaas nog 10 tot 12 minuten rustig door (af en toe keren en bedruipen) tot hij nét rosé is (60–63°C kerntemperatuur).",
+      "minutenVoorServeren": 20
     },
     {
       "stap": 3,
       "titel": "Rusten en aansnijden",
-      "tekst": "Wikkel de varkenshaas losjes in aluminiumfolie en laat 5 tot 8 minuten rusten zodat de sappen zich verdelen. Snijd in mooie plakken en lepel wat van de warme bakboter erover."
+      "tekst": "Wikkel de varkenshaas losjes in aluminiumfolie en laat 5 tot 8 minuten rusten zodat de sappen zich verdelen. Snijd in mooie plakken en lepel wat van de warme bakboter erover.",
+      "minutenVoorServeren": 10
     }
   ]
 }

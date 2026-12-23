@@ -162,27 +162,32 @@
     {
       "stap": 1,
       "titel": "Kip en rookworst aanbakken",
-      "tekst": "Verhit de olie in de braadpan op middelhoog vuur. Bak de kipblokjes goudbruin en schep op een bord. Bak in het achtergebleven vet de rookworst 3 tot 4 minuten mooi bruin en leg bij de kip."
+      "tekst": "Verhit de olie in de braadpan op middelhoog vuur. Bak de kipblokjes goudbruin en schep op een bord. Bak in het achtergebleven vet de rookworst 3 tot 4 minuten mooi bruin en leg bij de kip.",
+      "minutenVoorServeren": 45
     },
     {
       "stap": 2,
       "titel": "Heilige Drie-eenheid fruiten",
-      "tekst": "Fruit ui, groene paprika en bleekselderij in het achtergebleven smaakvolle bakvet 5 tot 7 minuten op middelhoog vuur tot ze zacht en glazig zijn."
+      "tekst": "Fruit ui, groene paprika en bleekselderij in het achtergebleven smaakvolle bakvet 5 tot 7 minuten op middelhoog vuur tot ze zacht en glazig zijn.",
+      "minutenVoorServeren": 35
     },
     {
       "stap": 3,
       "titel": "Kruiden en rijst aanzetten",
-      "tekst": "Voeg de knoflook en het kruidenmengsel toe en bak een minuut geurig mee. Roer daarna de ongekookte rijst erdoor tot elke korrel bedekt is met de kruidige olie."
+      "tekst": "Voeg de knoflook en het kruidenmengsel toe en bak een minuut geurig mee. Roer daarna de ongekookte rijst erdoor tot elke korrel bedekt is met de kruidige olie.",
+      "minutenVoorServeren": 30
     },
     {
       "stap": 4,
       "titel": "Ongestoord gaar stoven",
-      "tekst": "Voeg tomatenblokjes, warme bouillon, kip en rookworst toe, roer één keer door en breng aan de kook. Zet op de laagste stand met deksel en laat 20 tot 25 minuten zachtjes garen — til de deksel niet op en roer niet."
+      "tekst": "Voeg tomatenblokjes, warme bouillon, kip en rookworst toe, roer één keer door en breng aan de kook. Zet op de laagste stand met deksel en laat 20 tot 25 minuten zachtjes garen — til de deksel niet op en roer niet.",
+      "minutenVoorServeren": 25
     },
     {
       "stap": 5,
       "titel": "Rusten, losroeren en serveren",
-      "tekst": "Haal de pan van het vuur en laat nog 5 minuten rusten met de deksel erop. Roer de rijst voorzichtig luchtig los met een vork en garneer met de ringetjes bosui."
+      "tekst": "Haal de pan van het vuur en laat nog 5 minuten rusten met de deksel erop. Roer de rijst voorzichtig luchtig los met een vork en garneer met de ringetjes bosui.",
+      "minutenVoorServeren": 5
     }
   ]
 }

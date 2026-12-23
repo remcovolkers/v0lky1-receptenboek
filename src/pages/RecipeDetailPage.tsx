@@ -58,9 +58,13 @@ import { Recipe, RecipeLocalState } from '../types/recipe';
 import {
   buildComposedClipboardList,
   composeMeal,
+  computeStartClockTime,
+  formatStepScheduleLabel,
   getShortRecipeTitle,
   makeGroceryBucketKey,
   MAX_ADDONS,
+  parseServeTimeHHMM,
+  PrepViewMode,
 } from '../utils/compose';
 import { buildCookingContext } from '../utils/cookingContext';
 import { GitHubPublishError } from '../utils/githubPublish';
@@ -88,6 +92,29 @@ interface LocationState {
 }
 
 type MobileRecipeTab = 'ingredienten' | 'bereiding';
+
+const SERVE_TIME_SESSION_KEY = 'receptenboek:v1:serve-time';
+
+function loadSessionServeTime(): string {
+  try {
+    const raw = window.sessionStorage.getItem(SERVE_TIME_SESSION_KEY);
+    return raw && parseServeTimeHHMM(raw) !== null ? raw : '';
+  } catch {
+    return '';
+  }
+}
+
+function saveSessionServeTime(value: string): void {
+  try {
+    if (value && parseServeTimeHHMM(value) !== null) {
+      window.sessionStorage.setItem(SERVE_TIME_SESSION_KEY, value);
+    } else {
+      window.sessionStorage.removeItem(SERVE_TIME_SESSION_KEY);
+    }
+  } catch {
+    // Negeer sessionStorage-fouten
+  }
+}
 
 function formatStepNumeral(n: number): string {
   return n < 10 ? `0${n}` : String(n);
@@ -123,6 +150,7 @@ export function RecipeDetailPage() {
     catalog,
     activePantryIds,
     isRecipePinned,
+    isExactPinConfigMatch,
     togglePinRecipe,
     getShoppingListEntry,
     upsertShoppingEntry,
@@ -150,6 +178,9 @@ export function RecipeDetailPage() {
     state.checkedSteps.length > 0 || state.checkedMiseEnPlace.length > 0
       ? 'bereiding'
       : 'ingredienten'
+  );
+  const [targetServeTime, setTargetServeTime] = useState<string>(() =>
+    loadSessionServeTime()
   );
   const [feedback, setFeedback] = useState<string | null>(null);
   const [copiedJustNow, setCopiedJustNow] = useState(false);
@@ -272,6 +303,21 @@ export function RecipeDetailPage() {
   const activeRecipe = variantResolution?.active.recipe ?? recipe;
   const activeScopeId = variantResolution?.active.scopeId ?? recipe?.id;
 
+  const prepMode: PrepViewMode =
+    searchParams.get('bereiding') === 'apart' ? 'separate' : 'combined';
+
+  const explicitSeparateParam = searchParams.get('apart');
+  const explicitSeparateIds = useMemo(() => {
+    if (explicitSeparateParam === null) return undefined;
+    if (explicitSeparateParam.trim() === '' || explicitSeparateParam.trim() === 'geen') {
+      return [];
+    }
+    return explicitSeparateParam
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+  }, [explicitSeparateParam]);
+
   const meal = useMemo(
     () =>
       activeRecipe
@@ -281,7 +327,8 @@ export function RecipeDetailPage() {
             state.personen,
             state.hidePantry,
             pantryLookup,
-            activeScopeId
+            activeScopeId,
+            explicitSeparateIds
           )
         : null,
     [
@@ -291,6 +338,7 @@ export function RecipeDetailPage() {
       state.hidePantry,
       pantryLookup,
       activeScopeId,
+      explicitSeparateIds,
     ]
   );
 
@@ -389,6 +437,8 @@ export function RecipeDetailPage() {
           const next = new URLSearchParams(prev);
           if (nextIds.length === 0) {
             next.delete('erbij');
+            next.delete('bereiding');
+            next.delete('apart');
           } else {
             next.set('erbij', nextIds.slice(0, MAX_ADDONS).join(','));
           }
@@ -399,6 +449,55 @@ export function RecipeDetailPage() {
     },
     [setSearchParams]
   );
+
+  const setPrepModeInUrl = useCallback(
+    (nextMode: PrepViewMode) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (nextMode === 'separate') {
+            next.set('bereiding', 'apart');
+          } else {
+            next.delete('bereiding');
+          }
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
+
+  const setSeparateIdsInUrl = useCallback(
+    (nextSeparateIds: string[], defaultIds: string[]) => {
+      const sortedNext = [...nextSeparateIds].sort();
+      const sortedDef = [...defaultIds].sort();
+      const matchesDefault =
+        sortedNext.length === sortedDef.length &&
+        sortedNext.every((v, idx) => v === sortedDef[idx]);
+
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (matchesDefault) {
+            next.delete('apart');
+          } else if (nextSeparateIds.length === 0) {
+            next.set('apart', 'geen');
+          } else {
+            next.set('apart', nextSeparateIds.join(','));
+          }
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
+
+  const handleServeTimeChange = useCallback((nextVal: string) => {
+    setTargetServeTime(nextVal);
+    saveSessionServeTime(nextVal);
+  }, []);
 
   const selectVariantInUrl = useCallback(
     (variantId: string) => {
@@ -521,14 +620,46 @@ export function RecipeDetailPage() {
     checkedMiseSet.has(k)
   ).length;
 
-  const allStepKeys = meal.stepSections.flatMap((s) =>
-    s.steps.map((st) => st.key)
-  );
+  const orderedActiveStepKeys =
+    meal.isComposed && prepMode === 'combined'
+      ? [
+          ...meal.separateStepSections.flatMap((s) => s.steps.map((st) => st.key)),
+          ...meal.combinedTimeline.map((st) => st.key),
+        ]
+      : meal.stepSections.flatMap((s) => s.steps.map((st) => st.key));
+  const allStepKeys = orderedActiveStepKeys;
   const checkedStepsCount = allStepKeys.filter((k) =>
     checkedStepsSet.has(k)
   ).length;
   const firstUncheckedStepKey =
     allStepKeys.find((k) => !checkedStepsSet.has(k)) ?? null;
+
+  const validServeTime =
+    parseServeTimeHHMM(targetServeTime) !== null ? targetServeTime.trim() : null;
+  const allSeparateMaxMinutes = meal.stepSections
+    .flatMap((s) => s.steps)
+    .reduce((max, st) => {
+      const m = st.minutenVoorServeren;
+      return typeof m === 'number' && Number.isFinite(m) && m > max ? m : max;
+    }, 0);
+  const activeScheduleStartMinutes =
+    meal.isComposed && prepMode === 'combined'
+      ? meal.combinedTimeline.length > 0
+        ? meal.timelineStartMinutes
+        : null
+      : allSeparateMaxMinutes;
+  const startClockTime =
+    validServeTime && activeScheduleStartMinutes !== null
+      ? computeStartClockTime(activeScheduleStartMinutes, validServeTime)
+      : null;
+
+  const toggleComponentSeparate = (componentId: string) => {
+    const isCurrentlySeparate = meal.separateRecipeIds.includes(componentId);
+    const nextSeparate = isCurrentlySeparate
+      ? meal.separateRecipeIds.filter((existing) => existing !== componentId)
+      : [...meal.separateRecipeIds, componentId];
+    setSeparateIdsInUrl(nextSeparate, meal.defaultSeparateRecipeIds);
+  };
 
   const totalProgressChecks =
     checkedVisibleCount + checkedMiseCount + checkedStepsCount;
@@ -719,6 +850,8 @@ export function RecipeDetailPage() {
       variantResolution.hasVariants ? variantResolution.active.label : null,
     personen: state.personen,
     kitchenName: activeKitchen.name,
+    prepMode,
+    targetServeTime: validServeTime,
     checkedGroceries: checkedGroceriesSet,
     checkedMiseEnPlace: checkedMiseSet,
     checkedSteps: checkedStepsSet,
@@ -995,7 +1128,27 @@ export function RecipeDetailPage() {
     );
   };
 
+  const currentPinConfig = {
+    variantId: activeVariantParam,
+    addonIds: selectedAddonIds,
+    prepMode: meal.isComposed && prepMode === 'separate' ? ('separate' as const) : undefined,
+    separateRecipeIds:
+      meal.isComposed && prepMode === 'combined' && explicitSeparateParam !== null
+        ? meal.separateRecipeIds
+        : undefined,
+  };
   const isPinned = isRecipePinned(recipe.id);
+  const isExactPinned = isExactPinConfigMatch(recipe.id, currentPinConfig);
+  const isPinnedDifferentConfig = isPinned && !isExactPinned;
+
+  const handleTogglePin = () => {
+    const outcome = togglePinRecipe(recipe.id, currentPinConfig);
+    if (outcome === 'updated') {
+      setFeedback(`Vastgezette combinatie bijgewerkt naar ${meal.titel}.`);
+    } else if (outcome === 'pinned' && (meal.isComposed || activeVariantParam)) {
+      setFeedback(`${meal.titel} vastgezet op Home.`);
+    }
+  };
 
   const overflowItems: OverflowMenuItem[] = [
     {
@@ -1096,20 +1249,40 @@ export function RecipeDetailPage() {
               type="button"
               className={`recipe-top-btn${
                 isPinned ? ' recipe-top-btn--active' : ''
-              }`}
-              aria-pressed={isPinned}
-              aria-label={isPinned ? 'Vastgezet — losmaken' : 'Vastzetten'}
-              title={isPinned ? 'Vastgezet' : 'Vastzetten'}
-              onClick={() => togglePinRecipe(recipe.id)}
+              }${isPinnedDifferentConfig ? ' recipe-top-btn--update' : ''}`}
+              aria-pressed={isExactPinned}
+              aria-label={
+                isPinnedDifferentConfig
+                  ? 'Pin bijwerken met huidige combinatie'
+                  : isExactPinned
+                  ? 'Vastgezet — losmaken'
+                  : 'Vastzetten'
+              }
+              title={
+                isPinnedDifferentConfig
+                  ? 'Pin bijwerken'
+                  : isExactPinned
+                  ? 'Vastgezet'
+                  : 'Vastzetten'
+              }
+              onClick={handleTogglePin}
             >
               <Pin
                 size={17}
                 strokeWidth={1.8}
-                fill={isPinned ? 'currentColor' : 'none'}
+                fill={isExactPinned ? 'currentColor' : 'none'}
                 aria-hidden="true"
               />
-              <span className="recipe-top-btn-label">
-                {isPinned ? 'Vastgezet' : 'Vastzetten'}
+              <span
+                className={`recipe-top-btn-label${
+                  isPinnedDifferentConfig ? ' recipe-top-btn-label--always' : ''
+                }`}
+              >
+                {isPinnedDifferentConfig
+                  ? 'Pin bijwerken'
+                  : isExactPinned
+                  ? 'Vastgezet'
+                  : 'Vastzetten'}
               </span>
             </button>
 
@@ -2279,132 +2452,380 @@ export function RecipeDetailPage() {
                 </span>
               </div>
 
-              {meal.stepSections.map((section) => (
-                <div key={section.recipeId} className="component-group">
-                  {meal.isComposed && (
-                    <div className="component-subheader">
-                      <h3>{section.shortTitle}</h3>
-                      {!section.isPrimary && (
-                        <Link
-                          to={`/recept/${section.recipeId}`}
-                          className="component-open-link"
-                        >
-                          <span>Open los recept</span>
-                          <ArrowUpRight size={14} aria-hidden="true" />
-                        </Link>
-                      )}
+              {/* Gecombineerde tijdlijn vs. Apart + hybride per-component toggle + optionele eettijd */}
+              <div className="prep-controls-block">
+                {meal.isComposed && (
+                  <div
+                    className="underline-tabs prep-mode-tabs"
+                    role="group"
+                    aria-label="Bereidingsvolgorde"
+                  >
+                    <button
+                      type="button"
+                      className={`underline-tab${
+                        prepMode === 'combined' ? ' underline-tab--active' : ''
+                      }`}
+                      aria-pressed={prepMode === 'combined'}
+                      onClick={() => setPrepModeInUrl('combined')}
+                    >
+                      Gecombineerd
+                    </button>
+                    <button
+                      type="button"
+                      className={`underline-tab${
+                        prepMode === 'separate' ? ' underline-tab--active' : ''
+                      }`}
+                      aria-pressed={prepMode === 'separate'}
+                      onClick={() => setPrepModeInUrl('separate')}
+                    >
+                      Apart
+                    </button>
+                  </div>
+                )}
+
+                {meal.isComposed && prepMode === 'combined' && (
+                  <div
+                    className="timeline-components-strip"
+                    role="group"
+                    aria-label="Gerechten in de gezamenlijke tijdlijn"
+                  >
+                    <span className="timeline-components-label">In tijdlijn:</span>
+                    <div className="timeline-components-list">
+                      {meal.stepSections.map((section) => {
+                        const inTimeline = !section.isSeparate;
+                        return (
+                          <button
+                            key={section.recipeId}
+                            type="button"
+                            className={`timeline-component-toggle${
+                              inTimeline ? ' timeline-component-toggle--active' : ''
+                            }`}
+                            aria-pressed={inTimeline}
+                            aria-label={
+                              inTimeline
+                                ? `${section.shortTitle}: in tijdlijn — tik om apart te bereiden`
+                                : `${section.shortTitle}: apart bereiden — tik om in tijdlijn te zetten`
+                            }
+                            onClick={() => toggleComponentSeparate(section.recipeId)}
+                          >
+                            {inTimeline && (
+                              <Check size={14} strokeWidth={2.2} aria-hidden="true" />
+                            )}
+                            <span>
+                              {section.shortTitle}
+                              {!inTimeline ? ' · apart' : ''}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="schedule-bar">
+                  <div className="schedule-bar-input-group">
+                    <label htmlFor="target-serve-time" className="schedule-bar-label">
+                      <span>Klaar om</span>
+                    </label>
+                    <input
+                      id="target-serve-time"
+                      type="time"
+                      className="schedule-time-input"
+                      value={targetServeTime}
+                      onChange={(e) => handleServeTimeChange(e.target.value)}
+                    />
+                    {targetServeTime && (
+                      <button
+                        type="button"
+                        className="icon-action-btn schedule-clear-btn"
+                        aria-label="Eettijd wissen"
+                        onClick={() => handleServeTimeChange('')}
+                      >
+                        <X size={16} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                  <p className="schedule-bar-summary" aria-live="polite">
+                    {validServeTime && startClockTime ? (
+                      <>
+                        Start om <strong>{startClockTime}</strong> (klaar om{' '}
+                        <strong>{validServeTime}</strong>)
+                      </>
+                    ) : validServeTime && activeScheduleStartMinutes === null ? (
+                      'Alle gerechten staan apart — zet er één in de tijdlijn voor kloktijden'
+                    ) : meal.isComposed && prepMode === 'combined' ? (
+                      'Tijden tellen af naar serveren (0 min)'
+                    ) : (
+                      'Optioneel: vul eettijd in voor kloktijden'
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              {meal.isComposed && prepMode === 'combined' ? (
+                <>
+                  {meal.separateStepSections.length > 0 && (
+                    <div className="timeline-section-block">
+                      <div className="timeline-section-kicker">
+                        {validServeTime
+                          ? `Vooraf / apart (los van ${validServeTime})`
+                          : 'Vooraf / apart bereiden'}
+                      </div>
+                      {meal.separateStepSections.map((section) => (
+                        <div key={section.recipeId} className="component-group">
+                          <div className="component-subheader">
+                            <h3>{section.shortTitle}</h3>
+                            {!section.isPrimary && (
+                              <Link
+                                to={`/recept/${section.recipeId}`}
+                                className="component-open-link"
+                              >
+                                <span>Open los recept</span>
+                                <ArrowUpRight size={14} aria-hidden="true" />
+                              </Link>
+                            )}
+                          </div>
+
+                          <ol className="editorial-steps-list">
+                            {section.steps.map((step) => {
+                              const isDone = checkedStepsSet.has(step.key);
+                              const isActiveStep =
+                                !isDone && firstUncheckedStepKey === step.key;
+                              const secDiff = inlineDiffByRecipeId.get(section.recipeId);
+                              const stepChange =
+                                secDiff?.changedStepsByNumber.get(step.stap) ?? null;
+                              const stepDiffKey = `step:${section.recipeId}:${step.stap}`;
+                              const isOriginalShown =
+                                revealedOriginals.has(stepDiffKey);
+                              const scheduleLabel = formatStepScheduleLabel(
+                                step.minutenVoorServeren,
+                                null
+                              );
+
+                              return (
+                                <li
+                                  key={step.key}
+                                  className={`editorial-step${
+                                    isDone ? ' editorial-step--done' : ''
+                                  }${isActiveStep ? ' editorial-step--active' : ''}${
+                                    stepChange ? ' editorial-step--modified' : ''
+                                  }`}
+                                >
+                                  {stepChange && (
+                                    <div className="inline-modified-bar inline-modified-bar--step">
+                                      <span className="inline-modified-label">
+                                        {stepChange.status === 'added'
+                                          ? 'Nieuwe stap'
+                                          : 'Aangepast'}
+                                      </span>
+                                      {stepChange.originalStep && (
+                                        <button
+                                          type="button"
+                                          className="inline-original-toggle"
+                                          aria-expanded={isOriginalShown}
+                                          onClick={() =>
+                                            toggleRevealOriginal(stepDiffKey)
+                                          }
+                                        >
+                                          {isOriginalShown
+                                            ? 'Verberg origineel'
+                                            : 'Toon origineel'}
+                                        </button>
+                                      )}
+                                    </div>
+                                  )}
+
+                                  <label className="editorial-step-label">
+                                    <span
+                                      className="editorial-step-aside"
+                                      aria-hidden="true"
+                                    >
+                                      <span className="editorial-step-num">
+                                        {formatStepNumeral(step.stap)}
+                                      </span>
+                                      {scheduleLabel && (
+                                        <span className="editorial-step-time">
+                                          {scheduleLabel}
+                                        </span>
+                                      )}
+                                    </span>
+
+                                    <span className="editorial-step-body">
+                                      <span className="editorial-step-title">
+                                        {step.titel}
+                                      </span>
+                                      <span className="editorial-step-text">
+                                        {step.tekst}
+                                      </span>
+                                    </span>
+
+                                    <input
+                                      type="checkbox"
+                                      className="check-input editorial-step-check"
+                                      checked={isDone}
+                                      onChange={() => toggleStep(step.key)}
+                                      aria-label={`${section.shortTitle} — Stap ${step.stap}${
+                                        scheduleLabel ? ` (${scheduleLabel})` : ''
+                                      }: ${step.titel}`}
+                                    />
+                                  </label>
+
+                                  {stepChange?.originalStep && isOriginalShown && (
+                                    <div className="inline-original-box inline-original-box--step">
+                                      <strong>
+                                        Originele stap {stepChange.originalStep.stap}:{' '}
+                                        {stepChange.originalStep.titel}
+                                      </strong>
+                                      <p>{stepChange.originalStep.tekst}</p>
+                                    </div>
+                                  )}
+                                </li>
+                              );
+                            })}
+                          </ol>
+                        </div>
+                      ))}
                     </div>
                   )}
 
-                  <ol className="editorial-steps-list">
-                    {section.steps.map((step) => {
-                      const isDone = checkedStepsSet.has(step.key);
-                      const isActiveStep =
-                        !isDone && firstUncheckedStepKey === step.key;
-                      const secDiff = inlineDiffByRecipeId.get(section.recipeId);
-                      const stepChange =
-                        secDiff?.changedStepsByNumber.get(step.stap) ?? null;
-                      const stepDiffKey = `step:${section.recipeId}:${step.stap}`;
-                      const isOriginalShown =
-                        revealedOriginals.has(stepDiffKey);
+                  {meal.combinedTimeline.length > 0 && (
+                    <div className="timeline-section-block">
+                      {meal.separateStepSections.length > 0 && (
+                        <div className="timeline-section-kicker">
+                          Gecombineerde tijdlijn
+                        </div>
+                      )}
+                      <ol className="editorial-steps-list">
+                        {meal.combinedTimeline.map((step, timelineIdx) => {
+                          const isDone = checkedStepsSet.has(step.key);
+                          const isActiveStep =
+                            !isDone && firstUncheckedStepKey === step.key;
+                          const secDiff = inlineDiffByRecipeId.get(step.recipeId);
+                          const stepChange =
+                            secDiff?.changedStepsByNumber.get(step.stap) ?? null;
+                          const stepDiffKey = `step:${step.recipeId}:${step.stap}`;
+                          const isOriginalShown =
+                            revealedOriginals.has(stepDiffKey);
+                          const scheduleLabel = formatStepScheduleLabel(
+                            step.minutenVoorServeren,
+                            validServeTime
+                          );
 
-                      return (
-                        <li
-                          key={step.key}
-                          className={`editorial-step${
-                            isDone ? ' editorial-step--done' : ''
-                          }${isActiveStep ? ' editorial-step--active' : ''}${
-                            stepChange ? ' editorial-step--modified' : ''
-                          }`}
-                        >
-                          {stepChange && (
-                            <div className="inline-modified-bar inline-modified-bar--step">
-                              <span className="inline-modified-label">
-                                {stepChange.status === 'added'
-                                  ? 'Nieuwe stap'
-                                  : 'Aangepast'}
-                              </span>
-                              {stepChange.originalStep && (
-                                <button
-                                  type="button"
-                                  className="inline-original-toggle"
-                                  aria-expanded={isOriginalShown}
-                                  onClick={() =>
-                                    toggleRevealOriginal(stepDiffKey)
-                                  }
-                                >
-                                  {isOriginalShown
-                                    ? 'Verberg origineel'
-                                    : 'Toon origineel'}
-                                </button>
-                              )}
-                            </div>
-                          )}
-
-                          <label className="editorial-step-label">
-                            <span
-                              className="editorial-step-num"
-                              aria-hidden="true"
+                          return (
+                            <li
+                              key={step.key}
+                              className={`editorial-step${
+                                isDone ? ' editorial-step--done' : ''
+                              }${isActiveStep ? ' editorial-step--active' : ''}${
+                                stepChange ? ' editorial-step--modified' : ''
+                              }`}
                             >
-                              {formatStepNumeral(step.stap)}
-                            </span>
+                              {stepChange && (
+                                <div className="inline-modified-bar inline-modified-bar--step">
+                                  <span className="inline-modified-label">
+                                    {stepChange.status === 'added'
+                                      ? 'Nieuwe stap'
+                                      : 'Aangepast'}
+                                  </span>
+                                  {stepChange.originalStep && (
+                                    <button
+                                      type="button"
+                                      className="inline-original-toggle"
+                                      aria-expanded={isOriginalShown}
+                                      onClick={() =>
+                                        toggleRevealOriginal(stepDiffKey)
+                                      }
+                                    >
+                                      {isOriginalShown
+                                        ? 'Verberg origineel'
+                                        : 'Toon origineel'}
+                                    </button>
+                                  )}
+                                </div>
+                              )}
 
-                            <span className="editorial-step-body">
-                              <span className="editorial-step-title">
-                                {step.titel}
-                              </span>
-                              <span className="editorial-step-text">
-                                {step.tekst}
-                              </span>
-                            </span>
+                              <label className="editorial-step-label">
+                                <span
+                                  className="editorial-step-aside"
+                                  aria-hidden="true"
+                                >
+                                  <span className="editorial-step-num">
+                                    {formatStepNumeral(timelineIdx + 1)}
+                                  </span>
+                                  {scheduleLabel && (
+                                    <span className="editorial-step-time">
+                                      {scheduleLabel}
+                                    </span>
+                                  )}
+                                </span>
 
-                            <input
-                              type="checkbox"
-                              className="check-input editorial-step-check"
-                              checked={isDone}
-                              onChange={() => toggleStep(step.key)}
-                              aria-label={`${
-                                meal.isComposed ? `${section.shortTitle} — ` : ''
-                              }Stap ${step.stap}: ${step.titel}`}
-                            />
-                          </label>
+                                <span className="editorial-step-body">
+                                  <span
+                                    className={`editorial-step-source${
+                                      step.isPrimary
+                                        ? ' editorial-step-source--primary'
+                                        : ''
+                                    }`}
+                                  >
+                                    {step.shortTitle} · Stap {step.stap}
+                                  </span>
+                                  <span className="editorial-step-title">
+                                    {step.titel}
+                                  </span>
+                                  <span className="editorial-step-text">
+                                    {step.tekst}
+                                  </span>
+                                </span>
 
-                          {stepChange?.originalStep && isOriginalShown && (
-                            <div className="inline-original-box inline-original-box--step">
-                              <strong>
-                                Originele stap {stepChange.originalStep.stap}:{' '}
-                                {stepChange.originalStep.titel}
-                              </strong>
-                              <p>{stepChange.originalStep.tekst}</p>
-                            </div>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ol>
+                                <input
+                                  type="checkbox"
+                                  className="check-input editorial-step-check"
+                                  checked={isDone}
+                                  onChange={() => toggleStep(step.key)}
+                                  aria-label={`${step.shortTitle} — Stap ${step.stap}${
+                                    scheduleLabel ? ` (${scheduleLabel})` : ''
+                                  }: ${step.titel}`}
+                                />
+                              </label>
 
-                  {(inlineDiffByRecipeId.get(section.recipeId)?.removedSteps
-                    .length ?? 0) > 0 && (
-                    <details className="inline-removed-details">
-                      <summary>
-                        <span>
-                          Verwijderde originele stappen (
-                          {
-                            inlineDiffByRecipeId.get(section.recipeId)!
-                              .removedSteps.length
-                          }
-                          )
-                        </span>
-                        <ChevronDown
-                          size={16}
-                          className="details-chevron"
-                          aria-hidden="true"
-                        />
-                      </summary>
-                      <ul>
-                        {inlineDiffByRecipeId
-                          .get(section.recipeId)!
-                          .removedSteps.map((rs) => (
+                              {stepChange?.originalStep && isOriginalShown && (
+                                <div className="inline-original-box inline-original-box--step">
+                                  <strong>
+                                    Originele stap {stepChange.originalStep.stap}:{' '}
+                                    {stepChange.originalStep.titel}
+                                  </strong>
+                                  <p>{stepChange.originalStep.tekst}</p>
+                                </div>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </div>
+                  )}
+
+                  {meal.stepSections.map((section) => {
+                    const removed =
+                      inlineDiffByRecipeId.get(section.recipeId)?.removedSteps ?? [];
+                    if (removed.length === 0) return null;
+                    return (
+                      <details
+                        key={`removed-${section.recipeId}`}
+                        className="inline-removed-details"
+                      >
+                        <summary>
+                          <span>
+                            Verwijderde originele stappen — {section.shortTitle} (
+                            {removed.length})
+                          </span>
+                          <ChevronDown
+                            size={16}
+                            className="details-chevron"
+                            aria-hidden="true"
+                          />
+                        </summary>
+                        <ul>
+                          {removed.map((rs) => (
                             <li key={rs.stap}>
                               <strong>
                                 Stap {rs.stap} — {rs.titel}:
@@ -2412,11 +2833,164 @@ export function RecipeDetailPage() {
                               {rs.tekst}
                             </li>
                           ))}
-                      </ul>
-                    </details>
-                  )}
-                </div>
-              ))}
+                        </ul>
+                      </details>
+                    );
+                  })}
+                </>
+              ) : (
+                meal.stepSections.map((section) => (
+                  <div key={section.recipeId} className="component-group">
+                    {meal.isComposed && (
+                      <div className="component-subheader">
+                        <h3>{section.shortTitle}</h3>
+                        {!section.isPrimary && (
+                          <Link
+                            to={`/recept/${section.recipeId}`}
+                            className="component-open-link"
+                          >
+                            <span>Open los recept</span>
+                            <ArrowUpRight size={14} aria-hidden="true" />
+                          </Link>
+                        )}
+                      </div>
+                    )}
+
+                    <ol className="editorial-steps-list">
+                      {section.steps.map((step) => {
+                        const isDone = checkedStepsSet.has(step.key);
+                        const isActiveStep =
+                          !isDone && firstUncheckedStepKey === step.key;
+                        const secDiff = inlineDiffByRecipeId.get(section.recipeId);
+                        const stepChange =
+                          secDiff?.changedStepsByNumber.get(step.stap) ?? null;
+                        const stepDiffKey = `step:${section.recipeId}:${step.stap}`;
+                        const isOriginalShown =
+                          revealedOriginals.has(stepDiffKey);
+                        const scheduleLabel = formatStepScheduleLabel(
+                          step.minutenVoorServeren,
+                          validServeTime
+                        );
+
+                        return (
+                          <li
+                            key={step.key}
+                            className={`editorial-step${
+                              isDone ? ' editorial-step--done' : ''
+                            }${isActiveStep ? ' editorial-step--active' : ''}${
+                              stepChange ? ' editorial-step--modified' : ''
+                            }`}
+                          >
+                            {stepChange && (
+                              <div className="inline-modified-bar inline-modified-bar--step">
+                                <span className="inline-modified-label">
+                                  {stepChange.status === 'added'
+                                    ? 'Nieuwe stap'
+                                    : 'Aangepast'}
+                                </span>
+                                {stepChange.originalStep && (
+                                  <button
+                                    type="button"
+                                    className="inline-original-toggle"
+                                    aria-expanded={isOriginalShown}
+                                    onClick={() =>
+                                      toggleRevealOriginal(stepDiffKey)
+                                    }
+                                  >
+                                    {isOriginalShown
+                                      ? 'Verberg origineel'
+                                      : 'Toon origineel'}
+                                  </button>
+                                )}
+                              </div>
+                            )}
+
+                            <label className="editorial-step-label">
+                              <span
+                                className="editorial-step-aside"
+                                aria-hidden="true"
+                              >
+                                <span className="editorial-step-num">
+                                  {formatStepNumeral(step.stap)}
+                                </span>
+                                {scheduleLabel && (
+                                  <span className="editorial-step-time">
+                                    {scheduleLabel}
+                                  </span>
+                                )}
+                              </span>
+
+                              <span className="editorial-step-body">
+                                <span className="editorial-step-title">
+                                  {step.titel}
+                                </span>
+                                <span className="editorial-step-text">
+                                  {step.tekst}
+                                </span>
+                              </span>
+
+                              <input
+                                type="checkbox"
+                                className="check-input editorial-step-check"
+                                checked={isDone}
+                                onChange={() => toggleStep(step.key)}
+                                aria-label={`${
+                                  meal.isComposed ? `${section.shortTitle} — ` : ''
+                                }Stap ${step.stap}${
+                                  scheduleLabel ? ` (${scheduleLabel})` : ''
+                                }: ${step.titel}`}
+                              />
+                            </label>
+
+                            {stepChange?.originalStep && isOriginalShown && (
+                              <div className="inline-original-box inline-original-box--step">
+                                <strong>
+                                  Originele stap {stepChange.originalStep.stap}:{' '}
+                                  {stepChange.originalStep.titel}
+                                </strong>
+                                <p>{stepChange.originalStep.tekst}</p>
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ol>
+
+                    {(inlineDiffByRecipeId.get(section.recipeId)?.removedSteps
+                      .length ?? 0) > 0 && (
+                      <details className="inline-removed-details">
+                        <summary>
+                          <span>
+                            Verwijderde originele stappen (
+                            {
+                              inlineDiffByRecipeId.get(section.recipeId)!
+                                .removedSteps.length
+                            }
+                            )
+                          </span>
+                          <ChevronDown
+                            size={16}
+                            className="details-chevron"
+                            aria-hidden="true"
+                          />
+                        </summary>
+                        <ul>
+                          {inlineDiffByRecipeId
+                            .get(section.recipeId)!
+                            .removedSteps.map((rs) => (
+                              <li key={rs.stap}>
+                                <strong>
+                                  Stap {rs.stap} — {rs.titel}:
+                                </strong>{' '}
+                                {rs.tekst}
+                              </li>
+                            ))}
+                        </ul>
+                      </details>
+                    )}
+                  </div>
+                ))
+              )}
 
               {/* Persoonlijke kooknotities (compact haarlijn-blok) */}
               {(primaryNotes.length > 0 || showNoteForm) && (
@@ -2614,6 +3188,8 @@ export function RecipeDetailPage() {
           meal={meal}
           personen={state.personen}
           hidePantry={state.hidePantryOnPrint}
+          prepMode={prepMode}
+          targetServeTime={validServeTime}
         />
       </div>
 
@@ -2630,6 +3206,9 @@ export function RecipeDetailPage() {
             hidePantryOnPrint: !prev.hidePantryOnPrint,
           }))
         }
+        prepMode={prepMode}
+        onTogglePrepMode={meal.isComposed ? setPrepModeInUrl : undefined}
+        targetServeTime={validServeTime}
         returnFocusRef={menuTriggerRef}
       />
 

@@ -126,22 +126,26 @@
     {
       "stap": 1,
       "titel": "Rondom donkerbruin aanbraden",
-      "tekst": "Verhit de roomboter in de braadpan tot het schuim wegtrekt en braad de gehaktballen op middelhoog vuur rondom mooi diepbruin."
+      "tekst": "Verhit de roomboter in de braadpan tot het schuim wegtrekt en braad de gehaktballen op middelhoog vuur rondom mooi diepbruin.",
+      "minutenVoorServeren": 35
     },
     {
       "stap": 2,
       "titel": "Ui meebakken voor de jus",
-      "tekst": "Zet het vuur lager, schuif de ballen iets opzij en fruit de gesnipperde ui rustig mee in het braadvet tot ze zacht en goudkleurig is."
+      "tekst": "Zet het vuur lager, schuif de ballen iets opzij en fruit de gesnipperde ui rustig mee in het braadvet tot ze zacht en goudkleurig is.",
+      "minutenVoorServeren": 30
     },
     {
       "stap": 3,
       "titel": "Zachtjes garen in de jus",
-      "tekst": "Schenk de runderbouillon langs de rand in de pan, roer de aanbaksels los en laat met de deksel schuin op de pan op laag vuur gaar sudderen; draai halverwege om."
+      "tekst": "Schenk de runderbouillon langs de rand in de pan, roer de aanbaksels los en laat met de deksel schuin op de pan op laag vuur gaar sudderen; draai halverwege om.",
+      "minutenVoorServeren": 25
     },
     {
       "stap": 4,
       "titel": "Jus op smaak brengen",
-      "tekst": "Haal de deksel er op het laatst even af als je een iets dikkere jus wilt, proef de jus en maak af met peper en eventueel een tipje mosterd."
+      "tekst": "Haal de deksel er op het laatst even af als je een iets dikkere jus wilt, proef de jus en maak af met peper en eventueel een tipje mosterd.",
+      "minutenVoorServeren": 5
     }
   ]
 }

@@ -158,27 +158,32 @@
     {
       "stap": 1,
       "titel": "Oven loeiheet voorverwarmen",
-      "tekst": "Zet het ovenrooster in het onderste derde deel van de oven en verwarm de oven ruim vooraf voor op 250°C (of de hoogste stand)."
+      "tekst": "Zet het ovenrooster in het onderste derde deel van de oven en verwarm de oven ruim vooraf voor op 250°C (of de hoogste stand).",
+      "minutenVoorServeren": 35
     },
     {
       "stap": 2,
       "titel": "Dikke pizzasaus maken",
-      "tekst": "Verwarm een scheutje olie in een steelpannetje, fruit de knoflook kort met de chilivlokken en voeg passata, Italiaanse kruiden, suiker en een snuf zout toe. Laat 8 tot 10 minuten licht indikken."
+      "tekst": "Verwarm een scheutje olie in een steelpannetje, fruit de knoflook kort met de chilivlokken en voeg passata, Italiaanse kruiden, suiker en een snuf zout toe. Laat 8 tot 10 minuten licht indikken.",
+      "minutenVoorServeren": 30
     },
     {
       "stap": 3,
       "titel": "Deeg uitdrukken en beleggen",
-      "tekst": "Druk het gerezen deeg met licht geoliede vingertoppen voorzichtig helemaal tot aan de panrand zonder alle luchtbellen eruit te persen. Strooi de mozzarella royaal tot strak tegen de rand voor een krokante kaaskorst, lepel de saus in dikke strepen erover en verdeel de pepperoni."
+      "tekst": "Druk het gerezen deeg met licht geoliede vingertoppen voorzichtig helemaal tot aan de panrand zonder alle luchtbellen eruit te persen. Strooi de mozzarella royaal tot strak tegen de rand voor een krokante kaaskorst, lepel de saus in dikke strepen erover en verdeel de pepperoni.",
+      "minutenVoorServeren": 20
     },
     {
       "stap": 4,
       "titel": "Heet afbakken",
-      "tekst": "Bak de pizza 14 tot 17 minuten onderin de oven tot de kaas bubbelt en de rand diep goudbruin en krokant gekaramelliseerd is."
+      "tekst": "Bak de pizza 14 tot 17 minuten onderin de oven tot de kaas bubbelt en de rand diep goudbruin en krokant gekaramelliseerd is.",
+      "minutenVoorServeren": 15
     },
     {
       "stap": 5,
       "titel": "Bodem checken en serveren",
-      "tekst": "Til een randje op met een metalen spatel: is de bodem nog te bleek, zet de pan dan 1 tot 2 minuten op middelhoog fornuisvuur. Steek de krokante kaasrand rondom los, garneer met verse basilicum en snijd direct aan."
+      "tekst": "Til een randje op met een metalen spatel: is de bodem nog te bleek, zet de pan dan 1 tot 2 minuten op middelhoog fornuisvuur. Steek de krokante kaasrand rondom los, garneer met verse basilicum en snijd direct aan.",
+      "minutenVoorServeren": 0
     }
   ]
 }

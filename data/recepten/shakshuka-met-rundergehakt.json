@@ -185,27 +185,32 @@
     {
       "stap": 1,
       "titel": "Gehakt kruidig aanbakken",
-      "tekst": "Verhit olijfolie in de grote pan op hoog vuur. Bak het rundergehakt in 4 tot 5 minuten rul en bruin met de komijn, paprikapoeder, gerookt paprikapoeder, chilivlokken, peper en zout."
+      "tekst": "Verhit olijfolie in de grote pan op hoog vuur. Bak het rundergehakt in 4 tot 5 minuten rul en bruin met de komijn, paprikapoeder, gerookt paprikapoeder, chilivlokken, peper en zout.",
+      "minutenVoorServeren": 25
     },
     {
       "stap": 2,
       "titel": "Groenten meebakken",
-      "tekst": "Voeg ui en rode paprika toe aan het gehakt en bak 5 minuten mee op middelhoog vuur tot de paprika zachter wordt. Roer knoflook en tomatenpuree erdoor en bak een minuut mee."
+      "tekst": "Voeg ui en rode paprika toe aan het gehakt en bak 5 minuten mee op middelhoog vuur tot de paprika zachter wordt. Roer knoflook en tomatenpuree erdoor en bak een minuut mee.",
+      "minutenVoorServeren": 20
     },
     {
       "stap": 3,
       "titel": "Tomatensaus laten indikken",
-      "tekst": "Voeg de tomatenblokjes toe en laat de saus 6 tot 8 minuten zonder deksel pruttelen tot hij dik genoeg is om kuiltjes in te maken. Proef en breng op smaak."
+      "tekst": "Voeg de tomatenblokjes toe en laat de saus 6 tot 8 minuten zonder deksel pruttelen tot hij dik genoeg is om kuiltjes in te maken. Proef en breng op smaak.",
+      "minutenVoorServeren": 15
     },
     {
       "stap": 4,
       "titel": "Eieren pocheren in de saus",
-      "tekst": "Maak met de bolle kant van een lepel kuiltjes in de saus en breek in elk kuiltje een ei. Bestrooi de eieren licht met zout en peper, leg het deksel op de pan en laat 5 tot 7 minuten zacht garen tot het eiwit gestold is en de dooiers nog zacht zijn."
+      "tekst": "Maak met de bolle kant van een lepel kuiltjes in de saus en breek in elk kuiltje een ei. Bestrooi de eieren licht met zout en peper, leg het deksel op de pan en laat 5 tot 7 minuten zacht garen tot het eiwit gestold is en de dooiers nog zacht zijn.",
+      "minutenVoorServeren": 8
     },
     {
       "stap": 5,
       "titel": "Garneren en dippen",
-      "tekst": "Verkruimel de feta en strooi de verse peterselie over de pan. Zet direct op tafel met warm stokbrood om te dippen."
+      "tekst": "Verkruimel de feta en strooi de verse peterselie over de pan. Zet direct op tafel met warm stokbrood om te dippen.",
+      "minutenVoorServeren": 0
     }
   ]
 }

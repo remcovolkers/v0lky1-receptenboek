@@ -1,6 +1,7 @@
 import {
   EffortLevel,
   GroceryItem,
+  PrepMoment,
   PreparationStep,
   Recipe,
   SUPERMARKET_SECTIONS,
@@ -24,6 +25,119 @@ export interface PantryRuntimeLookup {
 }
 
 export const MAX_ADDONS = 2;
+
+export type PrepViewMode = 'combined' | 'separate';
+
+/**
+ * Formatteert minuten vóór serveren naar een rustig, scanbaar label (bijv. `-40 min`, `-2u 30`, `Klaar`).
+ */
+export function formatCountdownMinutes(minutes: number, compact = false): string {
+  if (!Number.isFinite(minutes) || minutes <= 0) return 'Klaar';
+  const rounded = Math.round(minutes);
+  if (rounded < 60) {
+    return compact ? `-${rounded}m` : `-${rounded} min`;
+  }
+  const hours = Math.floor(rounded / 60);
+  const rem = rounded % 60;
+  if (rem === 0) {
+    return `-${hours}u`;
+  }
+  return `-${hours}u ${String(rem).padStart(2, '0')}`;
+}
+
+/**
+ * Parseert een 24-uurs tijdstring (`HH:MM`) naar minuten vanaf middernacht (0–1439).
+ */
+export function parseServeTimeHHMM(raw: string | null | undefined): number | null {
+  if (typeof raw !== 'string') return null;
+  const match = raw.trim().match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+/**
+ * Formatteert minuten vanaf middernacht (met veilige wrap rond 00:00) als `HH:MM`.
+ */
+export function formatClockTimeFromMinutes(totalMinutes: number): string {
+  const norm = ((Math.round(totalMinutes) % 1440) + 1440) % 1440;
+  const hh = String(Math.floor(norm / 60)).padStart(2, '0');
+  const mm = String(norm % 60).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+/**
+ * Geeft per stap het tijdlabel terug: kloktijd (`17:50`) als `targetServeTime` is ingevuld,
+ * anders relatieve afteltijd (`-40 min`, `-2u 30`, `Klaar`).
+ */
+export function formatStepScheduleLabel(
+  minutesBeforeDone: number | undefined,
+  targetServeTime?: string | null,
+  compact = false
+): string | null {
+  if (
+    typeof minutesBeforeDone !== 'number' ||
+    !Number.isFinite(minutesBeforeDone) ||
+    minutesBeforeDone < 0
+  ) {
+    return null;
+  }
+  const serveMinutes = parseServeTimeHHMM(targetServeTime);
+  if (serveMinutes !== null) {
+    return formatClockTimeFromMinutes(serveMinutes - minutesBeforeDone);
+  }
+  return formatCountdownMinutes(minutesBeforeDone, compact);
+}
+
+/**
+ * Berekent het startmoment (`HH:MM`) op basis van de langste tijdlijn-stap en gewenste eettijd.
+ */
+export function computeStartClockTime(
+  maxMinutesBeforeDone: number,
+  targetServeTime: string | null | undefined
+): string | null {
+  const serveMinutes = parseServeTimeHHMM(targetServeTime);
+  if (
+    serveMinutes === null ||
+    !Number.isFinite(maxMinutesBeforeDone) ||
+    maxMinutesBeforeDone < 0
+  ) {
+    return null;
+  }
+  return formatClockTimeFromMinutes(serveMinutes - maxMinutesBeforeDone);
+}
+
+export function getRecipeMaxStepMinutes(recipe: Recipe): number | null {
+  const valid = recipe.bereidingswijze
+    .map((s) => s.minutenVoorServeren)
+    .filter((m): m is number => typeof m === 'number' && Number.isFinite(m) && m >= 0);
+  if (valid.length === 0) return null;
+  return Math.max(...valid);
+}
+
+export function parseBereidingstijdMinutes(text: string): number | null {
+  const hourMatch = text.match(/(\d+(?:[.,]\d+)?)\s*uur/i);
+  if (hourMatch) {
+    const hours = Number(hourMatch[1].replace(',', '.'));
+    if (Number.isFinite(hours) && hours > 0) return Math.round(hours * 60);
+  }
+  const minMatch = text.match(/(\d+(?:[.,]\d+)?)\s*min/i);
+  if (minMatch) {
+    const mins = Number(minMatch[1].replace(',', '.'));
+    if (Number.isFinite(mins) && mins > 0) return Math.round(mins);
+  }
+  const plainMatch = text.match(/(\d+)/);
+  return plainMatch ? Number(plainMatch[1]) : null;
+}
+
+function formatDurationCompact(minutes: number): string {
+  const rounded = Math.round(minutes);
+  if (rounded >= 90) {
+    const hours = Math.floor(rounded / 60);
+    const rem = rounded % 60;
+    return rem === 0 ? `${hours} uur` : `${hours}u ${String(rem).padStart(2, '0')}`;
+  }
+  return `${rounded} min`;
+}
 
 const EFFORT_RANK: Record<EffortLevel, number> = {
   Laag: 1,
@@ -64,11 +178,25 @@ export interface ComponentStepsSection {
   recipeTitle: string;
   shortTitle: string;
   isPrimary: boolean;
+  bereidingsMoment: PrepMoment;
+  isSeparate: boolean;
   steps: Array<
     PreparationStep & {
       key: string;
     }
   >;
+}
+
+export interface CombinedTimelineStep {
+  key: string;
+  stap: number;
+  titel: string;
+  tekst: string;
+  minutenVoorServeren?: number;
+  recipeId: string;
+  recipeTitle: string;
+  shortTitle: string;
+  isPrimary: boolean;
 }
 
 export interface CostBreakdownItem {
@@ -96,6 +224,18 @@ export interface ComposedMeal {
   keukengerei: string[];
   miseSections: ComponentMiseSection[];
   stepSections: ComponentStepsSection[];
+  /** Componenten die standaard `vooraf` (apart) staan bij dit gecombineerde gerecht. */
+  defaultSeparateRecipeIds: string[];
+  /** Actueel apart gezette component-ID's binnen dit gerecht. */
+  separateRecipeIds: string[];
+  /** Secties die apart / vooraf bereid worden in de hybride weergave. */
+  separateStepSections: ComponentStepsSection[];
+  /** Secties die meedraaien in de gecombineerde warme tijdlijn. */
+  timedStepSections: ComponentStepsSection[];
+  /** Gezamenlijke tijdlijn, aflopend op `minutenVoorServeren` richting 0 (serveren). */
+  combinedTimeline: CombinedTimelineStep[];
+  /** Starttijd (in minuten vóór serveren) van de actieve gecombineerde tijdlijn. */
+  timelineStartMinutes: number;
 }
 
 export function makeScopedKey(recipeId: string, itemId: number | string): string {
@@ -277,13 +417,18 @@ export function formatMergedGroceryLine(item: MergedGroceryItem): string {
 
 function formatComposedTime(recipes: Recipe[]): string {
   const parsedMinutes = recipes.map((r) => {
-    const match = r.bereidingstijd.match(/(\d+)/);
-    return match ? Number(match[1]) : null;
+    const stepMax = getRecipeMaxStepMinutes(r);
+    if (stepMax !== null && stepMax > 0) return stepMax;
+    return parseBereidingstijdMinutes(r.bereidingstijd);
   });
 
   if (parsedMinutes.every((m): m is number => m !== null && m > 0)) {
     const longest = Math.max(...parsedMinutes);
-    return `ca. ${longest} min (${parsedMinutes.join(' + ')} min, deels tegelijk)`;
+    const hasHours = parsedMinutes.some((m) => m >= 90);
+    const parts = hasHours
+      ? parsedMinutes.map((m) => formatDurationCompact(m)).join(' + ')
+      : `${parsedMinutes.join(' + ')} min`;
+    return `ca. ${formatDurationCompact(longest)} (${parts}, deels tegelijk)`;
   }
 
   return recipes
@@ -297,7 +442,8 @@ export function composeMeal(
   personen: number,
   hidePantry = false,
   pantry?: PantryRuntimeLookup,
-  primaryScopeId?: string
+  primaryScopeId?: string,
+  separateRecipeIds?: readonly string[]
 ): ComposedMeal {
   const uniqueAddons: Recipe[] = [];
   const seen = new Set<string>([primary.id]);
@@ -399,6 +545,20 @@ export function composeMeal(
     };
   });
 
+  const validComponentIds = new Set(allRecipes.map((r) => r.id));
+  const voorafIds = isComposed
+    ? allRecipes.filter((r) => r.bereidingsMoment === 'vooraf').map((r) => r.id)
+    : [];
+  // Alleen standaard apart zetten als er ten minste één warm/direct gerecht overblijft voor de tijdlijn
+  const defaultSeparateRecipeIds =
+    voorafIds.length > 0 && voorafIds.length < allRecipes.length ? voorafIds : [];
+
+  const effectiveSeparateIds =
+    isComposed && separateRecipeIds !== undefined
+      ? Array.from(new Set(separateRecipeIds.filter((id) => validComponentIds.has(id))))
+      : defaultSeparateRecipeIds;
+  const separateSet = new Set(effectiveSeparateIds);
+
   const stepSections: ComponentStepsSection[] = allRecipes.map((recipe, idx) => {
     const scopeId = idx === 0 && primaryScopeId ? primaryScopeId : recipe.id;
     return {
@@ -406,12 +566,70 @@ export function composeMeal(
       recipeTitle: recipe.titel,
       shortTitle: getShortRecipeTitle(recipe.titel),
       isPrimary: idx === 0,
+      bereidingsMoment: recipe.bereidingsMoment ?? 'direct',
+      isSeparate: separateSet.has(recipe.id),
       steps: recipe.bereidingswijze.map((step) => ({
         ...step,
         key: makeScopedKey(scopeId, step.stap),
       })),
     };
   });
+
+  const separateStepSections = stepSections.filter((s) => s.isSeparate);
+  const timedStepSections = stepSections.filter((s) => !s.isSeparate);
+
+  const timelineWithOrder: Array<{
+    item: CombinedTimelineStep;
+    componentIdx: number;
+    sortMinutes: number;
+  }> = [];
+
+  timedStepSections.forEach((section, componentIdx) => {
+    for (const step of section.steps) {
+      const sortMinutes =
+        typeof step.minutenVoorServeren === 'number' &&
+        Number.isFinite(step.minutenVoorServeren)
+          ? step.minutenVoorServeren
+          : -1;
+      timelineWithOrder.push({
+        item: {
+          key: step.key,
+          stap: step.stap,
+          titel: step.titel,
+          tekst: step.tekst,
+          ...(typeof step.minutenVoorServeren === 'number'
+            ? { minutenVoorServeren: step.minutenVoorServeren }
+            : {}),
+          recipeId: section.recipeId,
+          recipeTitle: section.recipeTitle,
+          shortTitle: section.shortTitle,
+          isPrimary: section.isPrimary,
+        },
+        componentIdx,
+        sortMinutes,
+      });
+    }
+  });
+
+  timelineWithOrder.sort((a, b) => {
+    if (b.sortMinutes !== a.sortMinutes) return b.sortMinutes - a.sortMinutes;
+    if (a.item.isPrimary !== b.item.isPrimary) return a.item.isPrimary ? -1 : 1;
+    if (a.componentIdx !== b.componentIdx) return a.componentIdx - b.componentIdx;
+    return a.item.stap - b.item.stap;
+  });
+
+  const combinedTimeline = timelineWithOrder.map((entry) => entry.item);
+
+  const timelineCandidates = (
+    combinedTimeline.length > 0
+      ? combinedTimeline
+      : stepSections.flatMap((s) => s.steps)
+  )
+    .map((s) => s.minutenVoorServeren)
+    .filter((m): m is number => typeof m === 'number' && Number.isFinite(m) && m >= 0);
+
+  const timelineStartMinutes =
+    timelineCandidates.length > 0 ? Math.max(...timelineCandidates) : 0;
 
   return {
     primary,
@@ -430,6 +648,12 @@ export function composeMeal(
     keukengerei,
     miseSections,
     stepSections,
+    defaultSeparateRecipeIds,
+    separateRecipeIds: effectiveSeparateIds,
+    separateStepSections,
+    timedStepSections,
+    combinedTimeline,
+    timelineStartMinutes,
   };
 }
 

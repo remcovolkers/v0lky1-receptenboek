@@ -13,7 +13,12 @@ describe('githubPublish — definitief opslaan op remcovolkers/v0lky1-receptenbo
     const broken = {
       ...base,
       bereidingswijze: [
-        { stap: 1, titel: 'Fout', tekst: 'Doe 500 gram aardappelen in de pan.' },
+        {
+          stap: 1,
+          titel: 'Fout',
+          tekst: 'Doe 500 gram aardappelen in de pan.',
+          minutenVoorServeren: 20,
+        },
       ],
     };
     const fetchMock = vi.fn<typeof fetch>();

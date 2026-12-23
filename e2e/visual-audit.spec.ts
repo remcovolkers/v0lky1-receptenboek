@@ -10,7 +10,16 @@ async function settleAndCapture(page: Page, screenshotPath: string): Promise<voi
   });
   await page.waitForTimeout(320);
   fs.mkdirSync(path.dirname(screenshotPath), { recursive: true });
-  await page.screenshot({ path: screenshotPath, fullPage: false });
+  const buf = await page.screenshot({ fullPage: false });
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      fs.writeFileSync(screenshotPath, buf);
+      return;
+    } catch (err) {
+      if (attempt === 4) throw err;
+      await page.waitForTimeout(80 * (attempt + 1));
+    }
+  }
 }
 
 async function switchTheme(page: Page, target: 'dark' | 'light'): Promise<void> {
@@ -680,6 +689,7 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
                         stap: 1,
                         titel: 'Zalm krokant bakken',
                         tekst: 'Bak de zalm op de huidkant krokant en blus af met citroen.',
+                        minutenVoorServeren: 15,
                       },
                     ],
                   },
@@ -703,4 +713,33 @@ test('leg visuele audit screenshots vast op alle kernroutes, combinaties en dial
   await settleAndCapture(page, path.join(outDir, '36-recipe-coach-drawer.png'));
   await page.keyboard.press('Escape');
   await page.unroute('https://generativelanguage.googleapis.com/v1/interactions');
+
+  // 37. Gecombineerde tijdlijn + hybride Vooraf-split + Eettijd (18:30) in Light & Dark Mode
+  await page.goto(
+    '/recept/gebraden-varkenshaas?erbij=snelle-aardappel-roast,zoetzure-komkommersla',
+    { waitUntil: 'domcontentloaded' }
+  );
+  await page.locator('h1').first().waitFor({ state: 'visible' });
+  await openRecipeTabIfMobile(page, 'bereiding');
+  await page.locator('#target-serve-time').fill('18:30');
+  await page.locator('#target-serve-time').blur();
+  await page.getByRole('heading', { name: 'Bereidingswijze' }).scrollIntoViewIfNeeded();
+  await settleAndCapture(page, path.join(outDir, '37-combined-timeline-eettijd.png'));
+
+  // 37b. Gecombineerde tijdlijn met live kloktijden (17:50 / 17:55 / 18:05) in Dark Mode
+  await switchTheme(page, 'dark');
+  await page.locator('.timeline-section-kicker').nth(1).scrollIntoViewIfNeeded();
+  await settleAndCapture(page, path.join(outDir, '37b-combined-timeline-clock-dark.png'));
+  await switchTheme(page, 'light');
+
+  // 38. Home met gepinde combinatie (Hutspot + Oma's sappige Gehaktballen)
+  await page.goto('/recept/hutspot?erbij=omas-gehaktballen', {
+    waitUntil: 'domcontentloaded',
+  });
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /^vastzetten$/i }).click();
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('region', { name: /vastgezette recepten/i }).waitFor({ state: 'visible' });
+  await settleAndCapture(page, path.join(outDir, '38-home-pinned-combo.png'));
 });

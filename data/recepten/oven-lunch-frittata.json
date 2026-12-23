@@ -129,22 +129,26 @@
     {
       "stap": 1,
       "titel": "Groenten kort aanbakken",
-      "tekst": "Verhit olijfolie in de ovenvaste pan op middelhoog vuur. Fruit ui en rode paprika 4 tot 5 minuten tot zachter; bak de knoflook een minuut mee."
+      "tekst": "Verhit olijfolie in de ovenvaste pan op middelhoog vuur. Fruit ui en rode paprika 4 tot 5 minuten tot zachter; bak de knoflook een minuut mee.",
+      "minutenVoorServeren": 35
     },
     {
       "stap": 2,
       "titel": "Spinazie laten slinken",
-      "tekst": "Voeg de verse spinazie handje voor handje toe en bak kort om tot alle blaadjes net geslonken zijn en overtollig vocht verdampt is."
+      "tekst": "Voeg de verse spinazie handje voor handje toe en bak kort om tot alle blaadjes net geslonken zijn en overtollig vocht verdampt is.",
+      "minutenVoorServeren": 30
     },
     {
       "stap": 3,
       "titel": "Eimengsel toevoegen",
-      "tekst": "Verdeel de groenten gelijkmatig over de pan (of schep over in een ingevette ovenschaal). Giet het eimengsel erover en strooi de rest van de kaas bovenop."
+      "tekst": "Verdeel de groenten gelijkmatig over de pan (of schep over in een ingevette ovenschaal). Giet het eimengsel erover en strooi de rest van de kaas bovenop.",
+      "minutenVoorServeren": 27
     },
     {
       "stap": 4,
       "titel": "Goudbruin afbakken en portioneren",
-      "tekst": "Bak de frittata 18 tot 22 minuten in de oven tot het midden net gestold en de bovenkant goudbruin is. Laat 5 minuten rusten en snijd in punten — zowel warm als koud ideaal als lunch."
+      "tekst": "Bak de frittata 18 tot 22 minuten in de oven tot het midden net gestold en de bovenkant goudbruin is. Laat 5 minuten rusten en snijd in punten — zowel warm als koud ideaal als lunch.",
+      "minutenVoorServeren": 25
     }
   ]
 }

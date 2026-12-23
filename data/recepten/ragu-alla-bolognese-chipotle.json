@@ -189,27 +189,32 @@
     {
       "stap": 1,
       "titel": "Soffritto rustig aanzweten",
-      "tekst": "Verhit olijfolie in de braadpan op laag tot middelhoog vuur. Fruit ui, wortel en bleekselderij met een snuf zout 8 tot 10 minuten zacht en zoet zonder te laten aanbranden; bak de knoflook een minuut mee."
+      "tekst": "Verhit olijfolie in de braadpan op laag tot middelhoog vuur. Fruit ui, wortel en bleekselderij met een snuf zout 8 tot 10 minuten zacht en zoet zonder te laten aanbranden; bak de knoflook een minuut mee.",
+      "minutenVoorServeren": 150
     },
     {
       "stap": 2,
       "titel": "Gehakt rullen en smaakbasis bouwen",
-      "tekst": "Zet het vuur hoger, voeg het rundergehakt toe en rul dit fijn tot al het vocht verdampt is en het vlees licht bruin kleurt. Bak tomatenpuree en chipotle al roerend 2 minuten mee tot het diep geurt."
+      "tekst": "Zet het vuur hoger, voeg het rundergehakt toe en rul dit fijn tot al het vocht verdampt is en het vlees licht bruin kleurt. Bak tomatenpuree en chipotle al roerend 2 minuten mee tot het diep geurt.",
+      "minutenVoorServeren": 140
     },
     {
       "stap": 3,
       "titel": "Wijn en melk laten inkoken",
-      "tekst": "Blus af met de wijn, schraap de aanbaksels los en laat bijna helemaal inkoken. Giet daarna de volle melk erbij en laat op laag vuur zachtjes pruttelen tot de melk vrijwel is opgenomen."
+      "tekst": "Blus af met de wijn, schraap de aanbaksels los en laat bijna helemaal inkoken. Giet daarna de volle melk erbij en laat op laag vuur zachtjes pruttelen tot de melk vrijwel is opgenomen.",
+      "minutenVoorServeren": 130
     },
     {
       "stap": 4,
       "titel": "Langzaam laten sudderen",
-      "tekst": "Voeg de gepelde tomaten, runderbouillon en Italiaanse kruiden toe. Breng zacht aan de kook en laat met deksel op een kier 1,5 tot 2 uur heel zachtjes sudderen tot een rijke, zijdezachte ragù; breng op smaak met peper en zout."
+      "tekst": "Voeg de gepelde tomaten, runderbouillon en Italiaanse kruiden toe. Breng zacht aan de kook en laat met deksel op een kier 1,5 tot 2 uur heel zachtjes sudderen tot een rijke, zijdezachte ragù; breng op smaak met peper en zout.",
+      "minutenVoorServeren": 120
     },
     {
       "stap": 5,
       "titel": "Pasta mengen en portioneren",
-      "tekst": "Kook de benodigde tagliatelle beetgaar in gezouten water, schep met een scheutje pastawater door de hete saus en serveer met Parmezaanse kaas. Laat de overige porties saus volledig afkoelen om in te vriezen."
+      "tekst": "Kook de benodigde tagliatelle beetgaar in gezouten water, schep met een scheutje pastawater door de hete saus en serveer met Parmezaanse kaas. Laat de overige porties saus volledig afkoelen om in te vriezen.",
+      "minutenVoorServeren": 15
     }
   ]
 }

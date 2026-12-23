@@ -2,6 +2,7 @@ import {
   EFFORT_LEVELS,
   GroceryGroup,
   MAX_CUISINES_PER_RECIPE,
+  PREP_MOMENTS,
   PreparationStep,
   RECIPE_CATEGORIES,
   RECIPE_CUISINES,
@@ -14,6 +15,7 @@ export const VALID_CATEGORIES = new Set<string>(RECIPE_CATEGORIES);
 export const VALID_CUISINES = new Set<string>(RECIPE_CUISINES);
 export const VALID_EFFORTS = new Set<string>(EFFORT_LEVELS);
 export const VALID_ROLES = new Set<string>(RECIPE_ROLES);
+export const VALID_PREP_MOMENTS = new Set<string>(PREP_MOMENTS);
 export const VALID_SECTIONS = new Set<string>(SUPERMARKET_SECTIONS);
 export const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -54,6 +56,8 @@ export function validateRecipeBody(
   options?: {
     scopeLabel?: string;
     originalBody?: Pick<RecipeBodyFields, 'miseEnPlace' | 'bereidingswijze'>;
+    /** Alleen true bij het laden van oudere opgeslagen Gist-recepten zonder minutenVoorServeren. */
+    allowLegacyMissingTiming?: boolean;
   }
 ): RecipeValidationResult {
   const errors: string[] = [];
@@ -211,6 +215,7 @@ export function validateRecipeBody(
         `${prefix}Bereidingswijze heeft ${body.bereidingswijze.length} stappen (richtlijn voor 1 A4-pagina: max. 6).`
       );
     }
+    let prevMinuten = Infinity;
     body.bereidingswijze.forEach((step, idx) => {
       const expectedStap = idx + 1;
       if (step?.stap !== expectedStap) {
@@ -230,6 +235,27 @@ export function validateRecipeBody(
             )}). Verwijder harde getallen zodat dynamisch schalen blijft kloppen.`
           );
         }
+      }
+      const mins = (step as Partial<PreparationStep> | undefined)?.minutenVoorServeren;
+      if (mins === undefined && options?.allowLegacyMissingTiming) {
+        return;
+      }
+      if (
+        typeof mins !== 'number' ||
+        !Number.isInteger(mins) ||
+        mins < 0 ||
+        mins > 1440
+      ) {
+        errors.push(
+          `${prefix}Stap ${expectedStap} vereist een geheel getal voor minutenVoorServeren (0–1440).`
+        );
+      } else {
+        if (mins > prevMinuten) {
+          errors.push(
+            `${prefix}Stap ${expectedStap} heeft minutenVoorServeren=${mins} (> vorige stap ${prevMinuten}). Tijden moeten aflopen richting 0 (serveren).`
+          );
+        }
+        prevMinuten = mins;
       }
     });
   }
@@ -259,7 +285,10 @@ export function validateRecipeBody(
   };
 }
 
-export function validateFullRecipe(recipe: Recipe): RecipeValidationResult {
+export function validateFullRecipe(
+  recipe: Recipe,
+  options?: { allowLegacyMissingTiming?: boolean }
+): RecipeValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
 
@@ -304,6 +333,12 @@ export function validateFullRecipe(recipe: Recipe): RecipeValidationResult {
     errors.push(`Ongeldige rol "${String(recipe.rol)}".`);
   }
   if (
+    recipe.bereidingsMoment !== undefined &&
+    !VALID_PREP_MOMENTS.has(recipe.bereidingsMoment)
+  ) {
+    errors.push(`Ongeldig bereidingsMoment "${String(recipe.bereidingsMoment)}".`);
+  }
+  if (
     typeof recipe.basisPersonen !== 'number' ||
     !Number.isInteger(recipe.basisPersonen) ||
     recipe.basisPersonen < 1 ||
@@ -312,7 +347,9 @@ export function validateFullRecipe(recipe: Recipe): RecipeValidationResult {
     errors.push('basisPersonen moet een geheel getal tussen 1 en 20 zijn.');
   }
 
-  const baseResult = validateRecipeBody(recipe);
+  const baseResult = validateRecipeBody(recipe, {
+    allowLegacyMissingTiming: options?.allowLegacyMissingTiming,
+  });
   errors.push(...baseResult.errors);
   warnings.push(...baseResult.warnings);
 
@@ -340,6 +377,7 @@ export function validateFullRecipe(recipe: Recipe): RecipeValidationResult {
         }
         const optResult = validateRecipeBody(opt, {
           scopeLabel: `Variant "${opt.label || opt.id}"`,
+          allowLegacyMissingTiming: options?.allowLegacyMissingTiming,
         });
         errors.push(...optResult.errors);
         warnings.push(...optResult.warnings);

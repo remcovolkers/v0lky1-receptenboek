@@ -1,5 +1,5 @@
 import { Recipe, RecipeCategory, RecipeCuisine } from '../types/recipe';
-import { ComposedMeal } from './compose';
+import { ComposedMeal, PrepViewMode } from './compose';
 import { PantryCatalogIndex } from './pantry';
 import { formatRawGroceryLine, RecipeCookingNote } from './recipeOverrides';
 
@@ -40,6 +40,7 @@ export interface CookingContextRecipeSummary {
     stap: number;
     titel: string;
     tekst: string;
+    minutenVoorServeren?: number;
     done: boolean;
   }>;
   notes: string[];
@@ -50,6 +51,9 @@ export interface CookingAssistantContext {
   personen: number;
   kitchenName: string;
   isComposed: boolean;
+  prepMode: PrepViewMode;
+  separateRecipeIds: string[];
+  targetServeTime: string | null;
   phase: CookingPhase;
   phaseLabel: string;
   subtitle: string;
@@ -59,6 +63,7 @@ export interface CookingAssistantContext {
     stap: number;
     titel: string;
     tekst: string;
+    minutenVoorServeren?: number;
   } | null;
   progress: {
     groceriesChecked: number;
@@ -79,6 +84,8 @@ export interface BuildCookingContextInput {
   activeVariantLabel: string | null;
   personen: number;
   kitchenName?: string;
+  prepMode?: PrepViewMode;
+  targetServeTime?: string | null;
   checkedGroceries: ReadonlySet<string>;
   checkedMiseEnPlace: ReadonlySet<string>;
   checkedSteps: ReadonlySet<string>;
@@ -95,7 +102,13 @@ function summarizeRecipeComponent(
     activeVariantLabel: string | null;
     personen: number;
     miseSectionItems: Array<{ key: string; text: string }>;
-    stepSectionItems: Array<{ key: string; stap: number; titel: string; tekst: string }>;
+    stepSectionItems: Array<{
+      key: string;
+      stap: number;
+      titel: string;
+      tekst: string;
+      minutenVoorServeren?: number;
+    }>;
     checkedMiseEnPlace: ReadonlySet<string>;
     checkedSteps: ReadonlySet<string>;
     notes: RecipeCookingNote[];
@@ -141,6 +154,9 @@ function summarizeRecipeComponent(
       stap: s.stap,
       titel: s.titel,
       tekst: s.tekst,
+      ...(typeof s.minutenVoorServeren === 'number'
+        ? { minutenVoorServeren: s.minutenVoorServeren }
+        : {}),
       done: options.checkedSteps.has(s.key),
     })),
     notes: options.notes.map((n) => n.text),
@@ -156,6 +172,8 @@ export function buildCookingContext(
     activeVariantLabel,
     personen,
     kitchenName = 'Remco',
+    prepMode = 'combined',
+    targetServeTime = null,
     checkedGroceries,
     checkedMiseEnPlace,
     checkedSteps,
@@ -174,13 +192,33 @@ export function buildCookingContext(
   const allMise = meal.miseSections.flatMap((s) => s.items);
   const miseChecked = allMise.filter((m) => checkedMiseEnPlace.has(m.key)).length;
 
-  const allSteps = meal.stepSections.flatMap((section) =>
-    section.steps.map((step) => ({
-      recipeId: section.recipeId,
-      recipeTitle: section.recipeTitle,
-      ...step,
-    }))
-  );
+  const allSteps =
+    meal.isComposed && prepMode === 'combined'
+      ? [
+          ...meal.separateStepSections.flatMap((section) =>
+            section.steps.map((step) => ({
+              recipeId: section.recipeId,
+              recipeTitle: section.recipeTitle,
+              ...step,
+            }))
+          ),
+          ...meal.combinedTimeline.map((step) => ({
+            recipeId: step.recipeId,
+            recipeTitle: step.recipeTitle,
+            key: step.key,
+            stap: step.stap,
+            titel: step.titel,
+            tekst: step.tekst,
+            minutenVoorServeren: step.minutenVoorServeren,
+          })),
+        ]
+      : meal.stepSections.flatMap((section) =>
+          section.steps.map((step) => ({
+            recipeId: section.recipeId,
+            recipeTitle: section.recipeTitle,
+            ...step,
+          }))
+        );
   const stepsDone = allSteps.filter((s) => checkedSteps.has(s.key)).length;
   const firstOpenStep = allSteps.find((s) => !checkedSteps.has(s.key)) ?? null;
 
@@ -301,6 +339,9 @@ export function buildCookingContext(
     personen,
     kitchenName,
     isComposed: meal.isComposed,
+    prepMode,
+    separateRecipeIds: [...meal.separateRecipeIds],
+    targetServeTime: targetServeTime && targetServeTime.trim().length > 0 ? targetServeTime.trim() : null,
     phase,
     phaseLabel,
     subtitle: subtitleParts.join(' · '),
@@ -311,6 +352,9 @@ export function buildCookingContext(
           stap: firstOpenStep.stap,
           titel: firstOpenStep.titel,
           tekst: firstOpenStep.tekst,
+          ...(typeof firstOpenStep.minutenVoorServeren === 'number'
+            ? { minutenVoorServeren: firstOpenStep.minutenVoorServeren }
+            : {}),
         }
       : null,
     progress: {

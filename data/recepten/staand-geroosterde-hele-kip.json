@@ -166,27 +166,32 @@
     {
       "stap": 1,
       "titel": "Kip droogdeppen en insmeren",
-      "tekst": "Dep de hele kip van binnen en buiten kurkdroog met keukenpapier voor een extra knapperig vel. Masseer de kruidenboter royaal over de hele kip en voorzichtig iets onder het borstvel."
+      "tekst": "Dep de hele kip van binnen en buiten kurkdroog met keukenpapier voor een extra knapperig vel. Masseer de kruidenboter royaal over de hele kip en voorzichtig iets onder het borstvel.",
+      "minutenVoorServeren": 85
     },
     {
       "stap": 2,
       "titel": "Houder en aardappels vullen",
-      "tekst": "Vul het middenreservoir van de gietijzeren kiphouder met de kippenbouillon en uitgeperste citroen. Hussel aardappelen, uienparten, knoflook en de rest van de kruiden met olijfolie, peper en zout en verdeel rondom in de lekbak."
+      "tekst": "Vul het middenreservoir van de gietijzeren kiphouder met de kippenbouillon en uitgeperste citroen. Hussel aardappelen, uienparten, knoflook en de rest van de kruiden met olijfolie, peper en zout en verdeel rondom in de lekbak.",
+      "minutenVoorServeren": 80
     },
     {
       "stap": 3,
       "titel": "Staand roosteren",
-      "tekst": "Zet de kip stevig rechtop over de kegel van de houder. Braad 60 tot 70 minuten in de oven tot het vel rondom diep goudbruin en krokant is en de kerntemperatuur in de borst 72°C (dij 78°C) bereikt."
+      "tekst": "Zet de kip stevig rechtop over de kegel van de houder. Braad 60 tot 70 minuten in de oven tot het vel rondom diep goudbruin en krokant is en de kerntemperatuur in de borst 72°C (dij 78°C) bereikt.",
+      "minutenVoorServeren": 75
     },
     {
       "stap": 4,
       "titel": "Aardappels omscheppen in kippenvet",
-      "tekst": "Schep de aardappelen halverwege de oventijd voorzichtig om zodat ze rondom garen en knapperig worden in de afdruipende kippensappen."
+      "tekst": "Schep de aardappelen halverwege de oventijd voorzichtig om zodat ze rondom garen en knapperig worden in de afdruipende kippensappen.",
+      "minutenVoorServeren": 40
     },
     {
       "stap": 5,
       "titel": "Rusten en aansnijden",
-      "tekst": "Til de kip voorzichtig van de houder en laat 10 minuten losjes rusten op een snijplank. Serveer direct met de krokante, goudbruine aardappelen en uien uit de pan."
+      "tekst": "Til de kip voorzichtig van de houder en laat 10 minuten losjes rusten op een snijplank. Serveer direct met de krokante, goudbruine aardappelen en uien uit de pan.",
+      "minutenVoorServeren": 10
     }
   ]
 }

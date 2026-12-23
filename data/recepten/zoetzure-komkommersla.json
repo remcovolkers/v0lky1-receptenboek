@@ -7,6 +7,7 @@
   ],
   "effort": "Laag",
   "rol": "bijgerecht",
+  "bereidingsMoment": "vooraf",
   "basisPersonen": 2,
   "bereidingstijd": "ca. 10 minuten",
   "extraKostenSchatting": 3,
@@ -90,12 +91,14 @@
     {
       "stap": 1,
       "titel": "Zoetzure dressing roeren",
-      "tekst": "Roer in een kom de azijn, suiker (of honing), verse dille, zout en zwarte peper door elkaar tot de suiker volledig is opgelost."
+      "tekst": "Roer in een kom de azijn, suiker (of honing), verse dille, zout en zwarte peper door elkaar tot de suiker volledig is opgelost.",
+      "minutenVoorServeren": 30
     },
     {
       "stap": 2,
       "titel": "Kort laten marineren",
-      "tekst": "Schep de komkommerplakjes en rode ui luchtig door de dressing en zet tot serveren koud in de koelkast zodat de smaken lekker intrekken."
+      "tekst": "Schep de komkommerplakjes en rode ui luchtig door de dressing en zet tot serveren koud in de koelkast zodat de smaken lekker intrekken.",
+      "minutenVoorServeren": 25
     }
   ]
 }

@@ -7,6 +7,7 @@
   ],
   "effort": "Gemiddeld",
   "rol": "hoofdgerecht",
+  "bereidingsMoment": "vooraf",
   "basisPersonen": 8,
   "bereidingstijd": "ca. 50 minuten",
   "extraKostenSchatting": 8.5,
@@ -99,27 +100,32 @@
     {
       "stap": 1,
       "titel": "Eieren en suiker luchtig kloppen",
-      "tekst": "Klop de eieren en fijne kristalsuiker met de elektrische handmixer of staande mixer in ongeveer 5 minuten tot een licht, bleek en luchtig geheel. Er gaat geen rijsmiddel in deze taart, dus zo veel mogelijk lucht in het beslag kloppen is essentieel."
+      "tekst": "Klop de eieren en fijne kristalsuiker met de elektrische handmixer of staande mixer in ongeveer 5 minuten tot een licht, bleek en luchtig geheel. Er gaat geen rijsmiddel in deze taart, dus zo veel mogelijk lucht in het beslag kloppen is essentieel.",
+      "minutenVoorServeren": 65
     },
     {
       "stap": 2,
       "titel": "Amandelmeel en smaakmakers spatelen",
-      "tekst": "Spatel het amandelmeel heel luchtig met een paar eetlepels tegelijk door het eimengsel, samen met de citroenrasp en de gemalen kaneel. Werk rustig van onder naar boven zodat de geklopte lucht behouden blijft."
+      "tekst": "Spatel het amandelmeel heel luchtig met een paar eetlepels tegelijk door het eimengsel, samen met de citroenrasp en de gemalen kaneel. Werk rustig van onder naar boven zodat de geklopte lucht behouden blijft.",
+      "minutenVoorServeren": 60
     },
     {
       "stap": 3,
       "titel": "Goudbruin en stevig bakken",
-      "tekst": "Schep het beslag in de beklede taartvorm en strijk de bovenkant voorzichtig glad. Bak de taart 40 minuten in het midden van de oven tot hij goudbruin en stevig is."
+      "tekst": "Schep het beslag in de beklede taartvorm en strijk de bovenkant voorzichtig glad. Bak de taart 40 minuten in het midden van de oven tot hij goudbruin en stevig is.",
+      "minutenVoorServeren": 55
     },
     {
       "stap": 4,
       "titel": "Afkoelen op een rooster",
-      "tekst": "Laat de taart volledig in de vorm afkoelen zodat hij goed opstijft. Verwijder daarna de taartvorm en het bakpapier en zet de taart op een rooster."
+      "tekst": "Laat de taart volledig in de vorm afkoelen zodat hij goed opstijft. Verwijder daarna de taartvorm en het bakpapier en zet de taart op een rooster.",
+      "minutenVoorServeren": 15
     },
     {
       "stap": 5,
       "titel": "Bestuiven en serveren",
-      "tekst": "Leg desgewenst het patroon van het kruis van Sint-Jacob op de taart, bestuif royaal door een zeefje met poedersuiker en verwijder het patroon voorzichtig (of bestuif de taart zonder kruis). Serveer warm of op kamertemperatuur; in een trommel blijft hij 2 tot 3 dagen lekker."
+      "tekst": "Leg desgewenst het patroon van het kruis van Sint-Jacob op de taart, bestuif royaal door een zeefje met poedersuiker en verwijder het patroon voorzichtig (of bestuif de taart zonder kruis). Serveer warm of op kamertemperatuur; in een trommel blijft hij 2 tot 3 dagen lekker.",
+      "minutenVoorServeren": 0
     }
   ]
 }

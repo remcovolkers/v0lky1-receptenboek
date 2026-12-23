@@ -158,17 +158,20 @@
     {
       "stap": 1,
       "titel": "Napoli-saus koken",
-      "tekst": "Fruit de knoflook kort in olijfolie op middellaag vuur zonder te bruinen. Giet de tomatenblokjes of passata erbij, kook in 10 minuten dik in, scheur de basilicum erdoor en breng op smaak."
+      "tekst": "Fruit de knoflook kort in olijfolie op middellaag vuur zonder te bruinen. Giet de tomatenblokjes of passata erbij, kook in 10 minuten dik in, scheur de basilicum erdoor en breng op smaak.",
+      "minutenVoorServeren": 35
     },
     {
       "stap": 2,
       "titel": "Kip paneren en krokant bakken",
-      "tekst": "Haal de kipfilets door bloem, losgeklopt ei en druk stevig in de panko. Bak in een royale laag zonnebloemolie in 3 tot 4 minuten per kant goudbruin en laat kort uitlekken."
+      "tekst": "Haal de kipfilets door bloem, losgeklopt ei en druk stevig in de panko. Bak in een royale laag zonnebloemolie in 3 tot 4 minuten per kant goudbruin en laat kort uitlekken.",
+      "minutenVoorServeren": 25
     },
     {
       "stap": 3,
       "titel": "Opbouwen en gratineren",
-      "tekst": "Leg de gepaneerde kip op een met bakpapier bekleed ovenrooster. Beleg met Napoli-saus, ham en geraspte mozzarella en gratineer 5 tot 10 minuten tot de kaas bubbelt en goudbruin kleurt."
+      "tekst": "Leg de gepaneerde kip op een met bakpapier bekleed ovenrooster. Beleg met Napoli-saus, ham en geraspte mozzarella en gratineer 5 tot 10 minuten tot de kaas bubbelt en goudbruin kleurt.",
+      "minutenVoorServeren": 10
     }
   ]
 }

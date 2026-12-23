@@ -236,4 +236,55 @@ describe('recipeOverrides — 2-traps aanpassingen, inline diff en Gist-merge', 
       getAllRecipes().length
     );
   });
+
+  it('behoudt en wijzigt minutenVoorServeren bij update_step en add_step inclusief inline diff', () => {
+    const baseHutspot = getRecipeById('hutspot')!;
+    const preview = previewRecipeProposal(
+      baseHutspot,
+      baseHutspot,
+      {
+        targetRecipeId: 'hutspot',
+        targetVariantId: null,
+        summary: 'Extra ruststap en eerdere start voor uien',
+        operations: [
+          {
+            type: 'update_step',
+            stap: 2,
+            tekst: 'Fruit de uien rustig goudbruin op laag vuur.',
+            minutenVoorServeren: 22,
+          },
+          {
+            type: 'add_step',
+            afterStap: 4,
+            titel: 'Warm serveren',
+            tekst: 'Schep direct op voorverwarmde borden.',
+            minutenVoorServeren: 0,
+          },
+        ],
+      },
+      4
+    );
+
+    expect(preview.ok).toBe(true);
+    expect(preview.updatedRecipe.bereidingswijze).toHaveLength(5);
+    expect(preview.updatedRecipe.bereidingswijze[0].minutenVoorServeren).toBe(30);
+    expect(preview.updatedRecipe.bereidingswijze[1].minutenVoorServeren).toBe(22);
+    expect(preview.updatedRecipe.bereidingswijze[4].minutenVoorServeren).toBe(0);
+
+    const state = applyValidatedProposalToOverridesState(
+      getDefaultRecipeOverridesState(),
+      'hutspot',
+      preview,
+      '2026-12-23T12:00:00.000Z'
+    );
+    const diff = computeActiveBodyInlineDiff(
+      baseHutspot,
+      preview.updatedRecipe,
+      state.byRecipeId['hutspot'],
+      null,
+      4
+    );
+    expect(diff.changedStepsByNumber.has(2)).toBe(true);
+    expect(diff.changedStepsByNumber.get(5)?.status).toBe('added');
+  });
 });

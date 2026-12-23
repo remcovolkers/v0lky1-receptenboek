@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, Plus, Search, X } from 'lucide-react';
 import { usePantry } from '../context/PantryContext';
 import { getRecipeRole } from '../data/recipes';
@@ -91,7 +92,7 @@ export function AddOnPickerDrawer({
 
   const atLimit = selectedAddonIds.length >= MAX_ADDONS;
 
-  return (
+  return createPortal(
     <div
       className="modal-backdrop"
       role="presentation"
@@ -247,6 +248,7 @@ export function AddOnPickerDrawer({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

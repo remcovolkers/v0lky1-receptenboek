@@ -756,7 +756,9 @@ p {
   position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.4rem;
+  min-width: var(--touch-min);
   min-height: var(--touch-min);
   padding: 0.45rem 0.1rem;
   border: 0;
@@ -1560,8 +1562,38 @@ html[data-theme='dark'] .check-input:checked::before {
   font-weight: 600;
 }
 
+.recipe-top-btn--update {
+  border: 1px solid var(--accent-border);
+  padding: 0 0.65rem;
+}
+
+@media (max-width: 380px) {
+  .recipe-top-bar {
+    gap: 0.25rem;
+  }
+
+  .recipe-top-bar .back-link {
+    gap: 0.25rem;
+    font-size: 0.84rem;
+  }
+
+  .recipe-top-actions {
+    gap: 0.05rem;
+  }
+
+  .recipe-top-btn--update {
+    padding: 0 0.42rem;
+    font-size: 0.78rem;
+    gap: 0.25rem;
+  }
+}
+
 .recipe-top-btn-label {
   display: none;
+}
+
+.recipe-top-btn-label--always {
+  display: inline;
 }
 
 .recipe-top-btn--desktop-only {
@@ -2081,6 +2113,8 @@ html[data-theme='dark'] .check-input:checked::before {
   padding: 0 0.25rem;
   font-size: 0.8rem;
   color: var(--ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 @media (hover: hover) {
@@ -2132,15 +2166,23 @@ html[data-theme='dark'] .check-input:checked::before {
 
 .editorial-step-label {
   display: grid;
-  grid-template-columns: 2.35rem minmax(0, 1fr) auto;
-  gap: 0.85rem;
+  grid-template-columns: 3.75rem minmax(0, 1fr) auto;
+  gap: 0.75rem;
   align-items: start;
   cursor: pointer;
 }
 
+.editorial-step-aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
 .editorial-step-num {
   font-family: var(--font-serif);
-  font-size: 1.65rem;
+  font-size: 1.55rem;
   font-weight: 500;
   line-height: 1.05;
   color: var(--ink-primary);
@@ -2148,12 +2190,191 @@ html[data-theme='dark'] .check-input:checked::before {
   letter-spacing: -0.02em;
 }
 
-.editorial-step--active .editorial-step-num {
+.editorial-step-time {
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.editorial-step--active .editorial-step-num,
+.editorial-step--active .editorial-step-time {
   color: var(--accent-ink);
 }
 
-.editorial-step--done .editorial-step-num {
+.editorial-step--done .editorial-step-num,
+.editorial-step--done .editorial-step-time {
   color: var(--ink-muted);
+}
+
+.editorial-step-source {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.editorial-step-source--primary {
+  color: var(--accent-ink);
+}
+
+.editorial-step--done .editorial-step-source {
+  color: var(--ink-muted);
+}
+
+/* Gecombineerde tijdlijn, per-component split en optionele eettijd (Warm Editorial Paper) */
+.prep-controls-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-bottom: 1.05rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.prep-mode-tabs {
+  gap: 1.35rem;
+}
+
+.timeline-components-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.65rem;
+}
+
+.timeline-components-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.timeline-components-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.timeline-component-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: var(--touch-min);
+  padding: 0.3rem 0.65rem;
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.timeline-component-toggle--active {
+  border-style: solid;
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .timeline-component-toggle:hover {
+    background: var(--bg-subtle);
+    color: var(--ink-primary);
+    border-color: var(--border-strong);
+  }
+
+  .timeline-component-toggle--active:hover {
+    background: var(--accent-soft);
+    color: var(--accent-soft-ink);
+    border-color: var(--accent);
+  }
+}
+
+.schedule-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.85rem;
+}
+
+.schedule-bar-input-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.schedule-bar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.schedule-time-input {
+  min-height: var(--touch-min);
+  padding: 0 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-time-input:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+  border-color: var(--accent);
+}
+
+.schedule-clear-btn {
+  margin-left: -0.25rem;
+}
+
+.schedule-bar-summary {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-bar-summary strong {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.timeline-section-block {
+  margin-top: 0.35rem;
+}
+
+.timeline-section-block + .timeline-section-block {
+  margin-top: 1.5rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.timeline-section-kicker {
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  margin-bottom: 0.65rem;
 }
 
 .editorial-step-body {
@@ -2955,6 +3176,32 @@ html[data-theme='dark'] .check-input:checked::before {
   }
 }
 
+/* Mobiele visualViewport-verankering: voorkomt dat drawers/chats omhoog schuiven bij het schermtoetsenbord */
+@media screen and (max-width: 1023px) {
+  .modal-backdrop {
+    top: var(--vv-top, 0px);
+    left: 0;
+    right: 0;
+    bottom: auto;
+    height: var(--vvh, 100dvh);
+  }
+
+  .drawer-panel {
+    height: 100%;
+    max-height: 100%;
+  }
+
+  html[data-keyboard-open='true'] .drawer-footer {
+    padding-bottom: 0.65rem;
+  }
+
+  html[data-keyboard-open='true'] .bottom-nav,
+  html[data-keyboard-open='true'] .shopping-floating-finish,
+  html[data-keyboard-open='true'] .cook-assistant-fab {
+    display: none !important;
+  }
+}
+
 .drawer-header {
   display: flex;
   align-items: flex-start;
@@ -2991,7 +3238,9 @@ html[data-theme='dark'] .check-input:checked::before {
 
 .drawer-body {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: 1rem 1.25rem 1.5rem;
 }
 
@@ -4200,19 +4449,35 @@ html[data-theme='dark'] .check-input:checked::before {
 
 .preview-dialog-header {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.6rem;
-  padding: 0.85rem 1.15rem;
+  gap: 0.5rem;
+  padding: 0.65rem 0.9rem;
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.preview-dialog-header h2 {
+  font-size: 1.1rem;
+  white-space: nowrap;
+}
+
+@media (min-width: 680px) {
+  .preview-dialog-header {
+    padding: 0.85rem 1.15rem;
+  }
+
+  .preview-dialog-header h2 {
+    font-size: 1.25rem;
+  }
 }
 
 .preview-dialog-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.35rem;
+  flex-shrink: 0;
 }
 
 .preview-subbar {
@@ -4220,11 +4485,30 @@ html[data-theme='dark'] .check-input:checked::before {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.55rem 1.15rem;
+  gap: 0.4rem 0.5rem;
+  padding: 0.45rem 0.9rem;
   background: var(--bg-canvas);
   border-bottom: 1px solid var(--border-subtle);
   font-size: 0.82rem;
+}
+
+@media (min-width: 680px) {
+  .preview-subbar {
+    padding: 0.55rem 1.15rem;
+  }
+}
+
+.preview-subbar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.preview-mode-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .preview-fit-pill {
@@ -4241,19 +4525,45 @@ html[data-theme='dark'] .check-input:checked::before {
 
 .preview-dialog-body {
   flex: 1;
+  min-height: 0;
   overflow: auto;
-  padding: 1.25rem;
+  padding: 0.85rem;
   background: var(--preview-stage-bg);
   display: flex;
   justify-content: center;
 }
 
-.preview-paper-frame {
+@media (min-width: 680px) {
+  .preview-dialog-body {
+    padding: 1.25rem;
+  }
+}
+
+.preview-stage-inner {
   width: 100%;
   max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.preview-paper-frame {
+  width: 100%;
   background: #ffffff;
-  padding: 1.5rem;
+  padding: 1.15rem;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+}
+
+@media (min-width: 680px) {
+  .preview-paper-frame {
+    padding: 1.5rem;
+  }
+}
+
+.preview-mobile-note {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  text-align: center;
 }
 
 /* ---------- Keukenwissel (Remco | Melany) — onderstreept, nul pills ---------- */

@@ -81,6 +81,7 @@ Zodra ik aangeef dat ik tevreden ben (bijv. *"Deze wordt het"*, *"Opslaan"*, *"M
 3. **Niet-schaalbare items:** Geef ingrediënten zonder vaste maat (zoals *"Olie of boter om te bakken"* of *"Zout"* / *"Zwarte peper"* met `note: "naar smaak"`) `amount: null`, `unit: null` en `scalable: false`.
 4. **Losse producten & duidelijke pepersoort:** Combineer **nooit** peper en zout op één regel (sla altijd los `Zout` en de specifieke peper op) en schrijf nooit vaag *"peper"* — benoem altijd welke soort (`Zwarte peper`, `Witte peper`, `Tricolore peper`, `Cayennepeper`, enz.). Zo kloppen voorraadkast en boodschappenlijst per product.
 5. **Past op 1 A4-pagina:** Houd zinnen kort, praktisch en scanbaar tijdens het koken. Maximaal 4–5 mise-en-place punten en 4–6 overzichtelijke bereidingsstappen.
+6. **Tijd vanaf serveren (`minutenVoorServeren`) & vooraf bereiden (`bereidingsMoment`):** Geef **elke** bereidingsstap een verplicht geheel getal `minutenVoorServeren` (`0..1440`) — hoeveel minuten vóór het serveermoment (`0` = klaar om te serveren) je met die stap begint, aflopend per stap (`stap[i] <= stap[i-1]`). Zo kan de app gecombineerde gerechten automatisch synchroniseren op één gedeelde tijdlijn en een optionele eettijd doorrekenen. Zet optioneel `"bereidingsMoment": "vooraf"` op taarten, toetjes, gebak of koude bijgerechten die je vooraf maakt (anders weglaten).
 
 #### Vaste Supermarktafdelingen (voor groepering in `boodschappen`)
 Gebruik uitsluitend deze afdelingsnamen (laat lege afdelingen weg):
@@ -171,7 +172,8 @@ Sla elk nieuw recept direct op in `data/recepten/<slug>.json` en werk `data/rece
     {
       "stap": 1,
       "titel": "Het gehakt rullen",
-      "tekst": "Zet de pan op middelhoog tot hoog vuur en voeg eventueel een klein scheutje olie toe. Bak het gehaktmengsel tot het mooi bruin en krokant is."
+      "tekst": "Zet de pan op middelhoog tot hoog vuur en voeg eventueel een klein scheutje olie toe. Bak het gehaktmengsel tot het mooi bruin en krokant is.",
+      "minutenVoorServeren": 20
     }
   ]
 }

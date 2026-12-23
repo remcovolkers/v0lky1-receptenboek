@@ -41,6 +41,7 @@ const MAX_CUISINES_PER_RECIPE = 2;
 
 const VALID_EFFORTS = new Set(['Laag', 'Gemiddeld', 'Hoog']);
 const VALID_ROLES = new Set(['hoofdgerecht', 'bijgerecht', 'basis']);
+const VALID_PREP_MOMENTS = new Set(['direct', 'vooraf']);
 
 const VALID_SECTIONS = new Set([
   'Vleeswaren & Gevogelte',
@@ -192,6 +193,7 @@ function validateRecipeBody(scopeLabel, body) {
         `bereidingswijze heeft ${body.bereidingswijze.length} stappen (richtlijn voor 1 A4-pagina: max 4–6).`
       );
     }
+    let prevMinuten = Infinity;
     body.bereidingswijze.forEach((step, idx) => {
       const expectedStap = idx + 1;
       if (step?.stap !== expectedStap) {
@@ -212,6 +214,28 @@ function validateRecipeBody(scopeLabel, body) {
             )}). Verwijder harde getallen/maten zodat dynamisch schalen klopt.`
           );
         }
+      }
+      const mins = step?.minutenVoorServeren;
+      if (
+        typeof mins !== 'number' ||
+        !Number.isInteger(mins) ||
+        mins < 0 ||
+        mins > 1440
+      ) {
+        fail(
+          scopeLabel,
+          `bereidingswijze[${idx}].minutenVoorServeren moet een geheel getal tussen 0 en 1440 zijn (gevonden: ${JSON.stringify(
+            mins
+          )}).`
+        );
+      } else {
+        if (mins > prevMinuten) {
+          fail(
+            scopeLabel,
+            `bereidingswijze stap ${expectedStap} heeft minutenVoorServeren=${mins} wat groter is dan vorige stap (${prevMinuten}). Tijden moeten aflopen richting 0 (serveren).`
+          );
+        }
+        prevMinuten = mins;
       }
     });
   }
@@ -276,6 +300,15 @@ if (!fs.existsSync(RECIPES_DIR)) {
       fail(
         fileName,
         `Ongeldige rol "${recipe.rol}". Kies hoofdgerecht, bijgerecht of basis (of laat weg).`
+      );
+    }
+    if (
+      recipe.bereidingsMoment !== undefined &&
+      !VALID_PREP_MOMENTS.has(recipe.bereidingsMoment)
+    ) {
+      fail(
+        fileName,
+        `Ongeldig bereidingsMoment "${recipe.bereidingsMoment}". Kies "direct" of "vooraf" (of laat weg).`
       );
     }
     if (!indexedById.has(recipe.id)) {

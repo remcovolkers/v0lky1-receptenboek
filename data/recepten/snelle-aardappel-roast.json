@@ -79,12 +79,14 @@
     {
       "stap": 1,
       "titel": "Coaten voor extra crunch",
-      "tekst": "Schep de droge aardappelpartjes in de mengkom om met de bloem (of maïzena) tot elk partje een dun laagje heeft. Meng daarna met de olijfolie, zout, zwarte peper en optioneel knoflookpoeder of rozemarijn."
+      "tekst": "Schep de droge aardappelpartjes in de mengkom om met de bloem (of maïzena) tot elk partje een dun laagje heeft. Meng daarna met de olijfolie, zout, zwarte peper en optioneel knoflookpoeder of rozemarijn.",
+      "minutenVoorServeren": 40
     },
     {
       "stap": 2,
       "titel": "Krokant roosteren",
-      "tekst": "Verdeel de aardappels ruim over de bakplaat (niet op elkaar) en rooster 30 tot 40 minuten goudbruin en krokant; schep halverwege een keer om."
+      "tekst": "Verdeel de aardappels ruim over de bakplaat (niet op elkaar) en rooster 30 tot 40 minuten goudbruin en krokant; schep halverwege een keer om.",
+      "minutenVoorServeren": 35
     }
   ]
 }
