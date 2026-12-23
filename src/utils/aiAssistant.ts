@@ -18,6 +18,7 @@ import {
 } from '../types/recipe';
 import { CookingAssistantContext } from './cookingContext';
 import { slugifyRecipeTitle } from './customRecipes';
+import { normalizeRecipeStandardPantry } from './pantry';
 import {
   normalizeKeukens,
   RecipePatchOperation,
@@ -938,7 +939,7 @@ export function buildCoachSystemInstruction(context: RecipeCoachContext): string
     '9. HARDE PRODUCTREGEL: Combineer NOOIT peper en zout op één regel! Gebruik los `Zout` en de specifieke pepersoort (`Zwarte peper`, `Witte peper`, `Cayennepeper`, enz.). Schrijf nooit vaag alleen "peper".',
     '10. 1-A4 INVARIANT: Houd zinnen kort en praktisch. Maximaal 4-5 `miseEnPlace`-punten en 4-6 overzichtelijke `bereidingswijze`-stappen.',
     '11. TIJDLIJNREGEL (`minutenVoorServeren` & `bereidingsMoment`): Geef ELKE stap in `bereidingswijze` een realistisch geheel getal `minutenVoorServeren` (0–1440): hoeveel minuten vóór het serveermoment (0 = klaar om te serveren) je met die stap begint, aflopend van stap 1 naar de laatste stap (`stap[i] <= stap[i-1]`, bijv. 40 → 30 → 15 → 0). Zet `bereidingsMoment: "vooraf"` alleen bij taarten, desserts, gebak of koude bijgerechten die je vooraf maakt; laat anders weg of zet `"direct"`.',
-    '12. Zet `inVoorraad: true` voor ingrediënten die al in `inPantryLabels` staan, anders `false`. Bereken `extraKostenSchatting` als realistische winkelverpakkingen van de nog te kopen items.',
+    '12. Zet in `newRecipe` alleen `inVoorraad: true` voor de vaste standaard voorraadkast (bakolie/olijfolie/roomboter, zout, zwarte peper, basiskruiden, sojasaus, azijn, mosterd, honing, bloem, suiker, bouillonblokjes, tomatenpuree, eieren, melk, uien, knoflook) en `false` voor verse/tijdelijke producten zoals vlees, vis, room, groente of verse kruiden. Bereken `extraKostenSchatting` op basis van realistische winkelverpakkingen van die `inVoorraad: false` items (de app trekt live extra voorraad uit `inPantryLabels` er automatisch vanaf!).',
     '',
     'Antwoord UITSLUITEND als geldig JSON-object volgens het opgegeven schema met velden: reply, quickReplies, newRecipe.',
     '',
@@ -1125,7 +1126,7 @@ function sanitizeCoachRecipe(raw: unknown): Recipe | null {
     }
   }
 
-  return {
+  return normalizeRecipeStandardPantry({
     id,
     titel,
     categorie,
@@ -1140,7 +1141,7 @@ function sanitizeCoachRecipe(raw: unknown): Recipe | null {
     keukengerei: keukengerei.length > 0 ? keukengerei : ['Ruime pan', 'Snijplank en koksmes'],
     miseEnPlace,
     bereidingswijze,
-  };
+  });
 }
 
 export function parseGeminiCoachReply(data: unknown): {

@@ -1,4 +1,5 @@
 import {
+  GroceryGroup,
   GroceryItem,
   Recipe,
   SUPERMARKET_SECTIONS,
@@ -2036,6 +2037,115 @@ export function calculateDynamicMealCost(
     baseCost,
     estimatedCost,
     isAdjusted: Math.abs(estimatedCost - baseCost) >= 0.01,
+  };
+}
+
+/**
+ * Normaliseert `inVoorraad` per ingrediënt naar de 22 vaste standaard-voorraadproducten
+ * (zodat recepten die vanuit de Kookcoach of een actuele koelkastvoorraad zijn gemaakt
+ * altijd consistent in `data/recepten/` en `pantry.test.ts` passen).
+ * Past `extraKostenSchatting` alleen aan wanneer items van onterecht `inVoorraad: true`
+ * naar `false` verhuizen (of naar `0` wanneer alle ingrediënten standaard op voorraad staan).
+ */
+export function normalizeRecipeStandardPantry(recipe: Recipe): Recipe {
+  const catalog = buildPantryCatalogIndex([recipe], []);
+  const defaultActive = new Set<string>(DEFAULT_PANTRY_IDS);
+
+  const normalizeBlock = (
+    boodschappen: GroceryGroup[],
+    currentExtraCost: number
+  ): {
+    boodschappen: GroceryGroup[];
+    extraKostenSchatting: number;
+    changed: boolean;
+  } => {
+    let anyChanged = false;
+    let toBuyCount = 0;
+    const promotedPrices = new Map<string, number>();
+    const allToBuyPrices = new Map<string, number>();
+
+    const nextGroups: GroceryGroup[] = boodschappen.map((group) => ({
+      ...group,
+      items: group.items.map((item) => {
+        const resolved = resolveGroceryItemPantry(
+          item,
+          group.afdeling,
+          catalog,
+          defaultActive
+        );
+        const canonicalInPantry = resolved.isInPantry;
+        if (!canonicalInPantry) {
+          toBuyCount++;
+          const priceKey =
+            resolved.pantryIds[0] ??
+            `${group.afdeling}::${normalizeIngredientName(item.name)}`;
+          if (!allToBuyPrices.has(priceKey)) {
+            allToBuyPrices.set(priceKey, resolved.estimatedPackPrice);
+          }
+          if (item.inVoorraad && !promotedPrices.has(priceKey)) {
+            promotedPrices.set(priceKey, resolved.estimatedPackPrice);
+          }
+        }
+        if (item.inVoorraad !== canonicalInPantry) {
+          anyChanged = true;
+          return { ...item, inVoorraad: canonicalInPantry };
+        }
+        return item;
+      }),
+    }));
+
+    let nextCost = currentExtraCost;
+    if (toBuyCount === 0) {
+      if (nextCost !== 0) {
+        nextCost = 0;
+        anyChanged = true;
+      }
+    } else if (promotedPrices.size > 0) {
+      let added = 0;
+      for (const p of promotedPrices.values()) added += p;
+      nextCost = roundToQuarterEuro(Math.max(0, currentExtraCost) + added);
+      anyChanged = true;
+    } else if (nextCost <= 0 && allToBuyPrices.size > 0) {
+      let total = 0;
+      for (const p of allToBuyPrices.values()) total += p;
+      nextCost = roundToQuarterEuro(total);
+      anyChanged = true;
+    }
+
+    return {
+      boodschappen: nextGroups,
+      extraKostenSchatting: nextCost,
+      changed: anyChanged,
+    };
+  };
+
+  const mainNorm = normalizeBlock(recipe.boodschappen, recipe.extraKostenSchatting);
+  let variantChanged = false;
+  const nextVarianten = recipe.varianten
+    ? {
+        ...recipe.varianten,
+        opties: recipe.varianten.opties.map((opt) => {
+          const optNorm = normalizeBlock(opt.boodschappen, opt.extraKostenSchatting);
+          if (!optNorm.changed) return opt;
+          variantChanged = true;
+          return {
+            ...opt,
+            boodschappen: optNorm.boodschappen,
+            extraKostenSchatting: optNorm.extraKostenSchatting,
+          };
+        }),
+      }
+    : undefined;
+
+  if (!mainNorm.changed && !variantChanged) {
+    return recipe;
+  }
+
+  return {
+    ...recipe,
+    boodschappen: mainNorm.boodschappen,
+    extraKostenSchatting: mainNorm.extraKostenSchatting,
+    ...(nextVarianten ? { varianten: nextVarianten } : {}),
   };
 }
 

@@ -1806,10 +1806,18 @@ test('AI-Kookassistent: live kookcontext, validatieblokkade, 2-traps aanpassing 
   });
 
   await page.route(
-    'https://api.github.com/repos/remcovolkers/v0lky1-receptenboek/contents/**',
+    'https://api.github.com/repos/remcovolkers/v0lky1-receptenboek/**',
     async (route) => {
       const url = route.request().url();
       const method = route.request().method();
+      if (method === 'GET' && url.includes('/git/ref/heads/main')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ object: { sha: 'mock-head-sha' } }),
+        });
+        return;
+      }
       if (method === 'GET' && url.includes('hutspot.json')) {
         await route.fulfill({
           status: 200,

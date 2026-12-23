@@ -642,6 +642,7 @@ export async function fetchPantryGist(
       `${GITHUB_GIST_API_BASE}/${encodeURIComponent(config.gistId)}`,
       {
         method: 'GET',
+        cache: 'no-store',
         headers: buildHeaders(config.token, extraHeaders),
       }
     );

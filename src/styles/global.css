@@ -979,7 +979,7 @@ html[data-theme='dark'] .check-input:checked::before {
 }
 
 .editorial-page-title {
-  font-size: clamp(1.42rem, 5.8vw, 1.75rem);
+  font-size: clamp(1.3rem, 5.8vw, 1.75rem);
   line-height: 1.15;
   color: var(--ink-primary);
   min-width: 0;

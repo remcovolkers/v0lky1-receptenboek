@@ -8,9 +8,17 @@
   ],
   "effort": "Gemiddeld",
   "rol": "hoofdgerecht",
+  "aanbevolenErbij": {
+    "label": "Lekker erbij",
+    "selectie": "meerdere",
+    "receptIds": [
+      "geglazuurde-winterpeen-honing-tijm",
+      "snelle-aardappel-roast"
+    ]
+  },
   "basisPersonen": 4,
-  "bereidingstijd": "40 minuten",
-  "extraKostenSchatting": 0,
+  "bereidingstijd": "ca. 40 minuten",
+  "extraKostenSchatting": 11.5,
   "boodschappen": [
     {
       "afdeling": "Vers (Groente & Fruit)",
@@ -29,7 +37,7 @@
           "name": "Verse tijm / rozemarijn",
           "note": "blaadjes gerist",
           "scalable": true,
-          "inVoorraad": true
+          "inVoorraad": false
         }
       ]
     },
@@ -38,19 +46,19 @@
       "items": [
         {
           "amount": 600,
-          "unit": "g",
+          "unit": "gram",
           "name": "Kipdijfilet",
           "note": null,
           "scalable": true,
-          "inVoorraad": true
+          "inVoorraad": false
         },
         {
           "amount": 100,
-          "unit": "g",
+          "unit": "gram",
           "name": "Ontbijtspek / bacon",
           "note": "in reepjes",
           "scalable": true,
-          "inVoorraad": true
+          "inVoorraad": false
         }
       ]
     },
@@ -63,11 +71,11 @@
           "name": "Slagroom / kookroom",
           "note": null,
           "scalable": true,
-          "inVoorraad": true
+          "inVoorraad": false
         },
         {
           "amount": 25,
-          "unit": "g",
+          "unit": "gram",
           "name": "Roomboter",
           "note": null,
           "scalable": true,

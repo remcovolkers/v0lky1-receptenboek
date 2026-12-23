@@ -9,8 +9,8 @@
   "effort": "Laag",
   "rol": "bijgerecht",
   "basisPersonen": 4,
-  "bereidingstijd": "20 min",
-  "extraKostenSchatting": 0,
+  "bereidingstijd": "ca. 20 minuten",
+  "extraKostenSchatting": 4.25,
   "boodschappen": [
     {
       "afdeling": "Vers (Groente & Fruit)",
@@ -21,7 +21,7 @@
           "name": "Winterpeen",
           "note": "geschild en schuin in plakken",
           "scalable": true,
-          "inVoorraad": true
+          "inVoorraad": false
         },
         {
           "amount": 4,
@@ -29,7 +29,7 @@
           "name": "Verse tijm",
           "note": null,
           "scalable": true,
-          "inVoorraad": true
+          "inVoorraad": false
         },
         {
           "amount": 0.5,
@@ -37,7 +37,7 @@
           "name": "Citroen",
           "note": "alleen het sap",
           "scalable": true,
-          "inVoorraad": true
+          "inVoorraad": false
         }
       ]
     },
