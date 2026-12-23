@@ -1,0 +1,133 @@
+{
+  "id": "geglazuurde-winterpeen-honing-tijm",
+  "titel": "Geglazuurde Winterpeen met Honing & Tijm",
+  "categorie": "Bijgerechten & Borrel",
+  "keukens": [
+    "Hollands",
+    "Frans"
+  ],
+  "effort": "Laag",
+  "rol": "bijgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "20 min",
+  "extraKostenSchatting": 0,
+  "boodschappen": [
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 600,
+          "unit": "gram",
+          "name": "Winterpeen",
+          "note": "geschild en schuin in plakken",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 4,
+          "unit": "takjes",
+          "name": "Verse tijm",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 0.5,
+          "unit": "stuks",
+          "name": "Citroen",
+          "note": "alleen het sap",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 40,
+          "unit": "gram",
+          "name": "Roomboter",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "Honing",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 100,
+          "unit": "ml",
+          "name": "Water",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zout",
+          "note": "naar smaak",
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zwarte peper",
+          "note": "naar smaak",
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Dunschiller",
+    "Snijplank & scherp mes",
+    "Ruime koekenpan met deksel",
+    "Spatel"
+  ],
+  "miseEnPlace": [
+    "Schil de winterpeen en snijd schuin in gelijke plakken voor een egale garing.",
+    "Ris de blaadjes van de verse tijm of houd de takjes heel voor extra aroma.",
+    "Pers het sap uit de citroen en zet klaar.",
+    "Weeg de roomboter af en houd de honing bij de hand."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Kort aanbakken",
+      "tekst": "Smelt de roomboter in een ruime koekenpan op middelhoog vuur. Voeg de plakken winterpeen en de tijm toe en bak kort rondom aan tot ze licht beginnen te glanzen.",
+      "minutenVoorServeren": 20
+    },
+    {
+      "stap": 2,
+      "titel": "Gaar stomen",
+      "tekst": "Schenk het water bij de wortels, leg een deksel op de pan en laat op laag tot middelhoog vuur ongeveer 10 minuten zachtjes garen tot ze beetgaar zijn.",
+      "minutenVoorServeren": 17
+    },
+    {
+      "stap": 3,
+      "titel": "Glazuren",
+      "tekst": "Haal het deksel van de pan en zet het vuur iets hoger. Voeg de honing toe en kook al omscheppend in tot al het vocht verdampt is en de wortels een glanzend laagje krijgen.",
+      "minutenVoorServeren": 7
+    },
+    {
+      "stap": 4,
+      "titel": "Op smaak brengen",
+      "tekst": "Haal de pan van het vuur, sprenkel het citroensap erover voor frisheid en breng op smaak met zout en zwarte peper. Serveer direct.",
+      "minutenVoorServeren": 0
+    }
+  ]
+}

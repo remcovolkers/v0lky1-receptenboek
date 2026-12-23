@@ -579,6 +579,21 @@
       "basisPersonen": 4,
       "bereidingstijd": "40 minuten",
       "extraKostenSchatting": 0
+    },
+    {
+      "id": "geglazuurde-winterpeen-honing-tijm",
+      "bestand": "geglazuurde-winterpeen-honing-tijm.json",
+      "titel": "Geglazuurde Winterpeen met Honing & Tijm",
+      "categorie": "Bijgerechten & Borrel",
+      "keukens": [
+        "Hollands",
+        "Frans"
+      ],
+      "effort": "Laag",
+      "rol": "bijgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "20 min",
+      "extraKostenSchatting": 0
     }
   ]
 }
