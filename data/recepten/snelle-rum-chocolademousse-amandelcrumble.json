@@ -1,0 +1,141 @@
+{
+  "id": "snelle-rum-chocolademousse-amandelcrumble",
+  "titel": "Snelle Rum-Chocolademousse met Amandelcrumble",
+  "categorie": "Taart, Gebak & Zoet",
+  "keukens": [
+    "Frans"
+  ],
+  "effort": "Laag",
+  "rol": "bijgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "15 min (+ 1 uur opstijven)",
+  "extraKostenSchatting": 0,
+  "boodschappen": [
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 400,
+          "unit": "ml",
+          "name": "Slagroom",
+          "note": "koud uit de koelkast",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 15,
+          "unit": "gram",
+          "name": "Roomboter",
+          "note": "voor de crumble",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 4,
+          "unit": "el",
+          "name": "Donkere cacaopoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 4,
+          "unit": "el",
+          "name": "Poedersuiker",
+          "note": "gezeefd",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "el",
+          "name": "Rum",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "zakje",
+          "name": "Vanillesuiker",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 40,
+          "unit": "gram",
+          "name": "Amandelmeel",
+          "note": "voor de crumble",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "el",
+          "name": "Suiker",
+          "note": "voor de crumble",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Grof zeezout (vlokken)",
+          "note": "een snufje ter garnering",
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Grote mengkom",
+    "Mixer of garde",
+    "Zeef",
+    "Kleine koekenpan",
+    "4 glaasjes of schaaltjes"
+  ],
+  "miseEnPlace": [
+    "Zet de mengkom en kloppers eventueel kort in de koelkast zodat de slagroom extra snel stijf wordt.",
+    "Zeef de donkere cacaopoeder en poedersuiker boven een klein schaaltje om klontjes te voorkomen.",
+    "Zet de vier glaasjes of schaaltjes klaar om te vullen."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Slagroom opkloppen",
+      "tekst": "Klop de koude slagroom samen met de vanillesuiker in een grote mengkom lobbig tot hij net begint te binden.",
+      "minutenVoorServeren": 75
+    },
+    {
+      "stap": 2,
+      "titel": "Cacao en rum toevoegen",
+      "tekst": "Voeg de gezeefde cacaopoeder, poedersuiker en de rum toe. Klop alles op middelhoge snelheid verder tot een luchtige, stevige mousse die in pieken blijft staan.",
+      "minutenVoorServeren": 70
+    },
+    {
+      "stap": 3,
+      "titel": "Opstijven in de koelkast",
+      "tekst": "Verdeel de mousse over de glaasjes en zet ze minstens een uur in de koelkast zodat de smaken goed intrekken en de mousse verder opstijft.",
+      "minutenVoorServeren": 65
+    },
+    {
+      "stap": 4,
+      "titel": "Krokante amandelcrumble bakken",
+      "tekst": "Smelt de roomboter in een kleine koekenpan op middelhoog vuur. Bak het amandelmeel en de suiker al roerend goudbruin en krokant. Laat de crumble volledig afkoelen op een bord.",
+      "minutenVoorServeren": 15
+    },
+    {
+      "stap": 5,
+      "titel": "Serveren",
+      "tekst": "Strooi de afgekoelde amandelcrumble vlak voor het serveren over de mousse en maak af met een heel klein snufje grof zeezout (vlokken).",
+      "minutenVoorServeren": 0
+    }
+  ]
+}
