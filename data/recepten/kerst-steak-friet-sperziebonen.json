@@ -37,10 +37,10 @@
       "afdeling": "Vleeswaren & Gevogelte",
       "items": [
         {
-          "amount": 2,
-          "unit": "stuks",
-          "name": "Biefstuk of ribeye",
-          "note": "ca. 200 g per stuk",
+          "name": "New York strip (Duitse versie / entrecote met vetrandje) aan één stuk",
+          "amount": 950,
+          "unit": "g",
+          "note": "zelf in twee grote steaks te snijden",
           "scalable": true,
           "inVoorraad": false
         }
@@ -134,7 +134,7 @@
     "Vleestang en eventueel kernthermometer"
   ],
   "miseEnPlace": [
-    "Haal de steaks ruim op tijd uit de koelkast zodat ze op kamertemperatuur komen en dep ze vlak voor het bakken kurkdroog.",
+    "Snijd de New York strip doormidden tot twee gelijke, dikke steaks. Haal ze ruim op tijd uit de koelkast zodat ze op kamertemperatuur komen en dep ze vlak voor het bakken kurkdroog.",
     "Verwarm de oven voor op 160 °C voor het doorgaren van de steak en zet een rooster met bakplaat klaar."
   ],
   "bereidingswijze": [
