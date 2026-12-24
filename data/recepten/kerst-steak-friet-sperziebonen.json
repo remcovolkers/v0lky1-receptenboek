@@ -1,0 +1,192 @@
+{
+  "id": "kerst-steak-friet-sperziebonen",
+  "titel": "Kerst-Steak met Sperziebonen in Spek & Huisgemaakte Friet",
+  "categorie": "Vlees & Kip",
+  "keukens": [
+    "Frans",
+    "Hollands"
+  ],
+  "effort": "Gemiddeld",
+  "rol": "hoofdgerecht",
+  "basisPersonen": 2,
+  "bereidingstijd": "45 min",
+  "extraKostenSchatting": 21.75,
+  "boodschappen": [
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 300,
+          "unit": "g",
+          "name": "Sperziebonen",
+          "note": "vers, afgehaald",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 500,
+          "unit": "g",
+          "name": "Frites",
+          "note": "koelvers of zelfgesneden",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 2,
+          "unit": "teentjes",
+          "name": "Knoflook",
+          "note": "gekneusd",
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 2,
+          "unit": "takjes",
+          "name": "Verse tijm",
+          "note": "voor bij de steak",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 2,
+          "unit": "stuks",
+          "name": "Biefstuk of ribeye",
+          "note": "ca. 200 g per stuk",
+          "scalable": true,
+          "inVoorraad": false
+        },
+        {
+          "amount": 100,
+          "unit": "g",
+          "name": "Ontbijtspek",
+          "note": "dunne plakken",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 40,
+          "unit": "g",
+          "name": "Roomboter",
+          "note": "ongezouten",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Frituurolie",
+          "note": "om in te frituren",
+          "scalable": false,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Neutrale bakolie",
+          "note": "om in te bakken",
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zout",
+          "note": "naar smaak",
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Grof zeezout",
+          "note": "voor de frietjes en steak",
+          "scalable": false,
+          "inVoorraad": false
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zwarte peper",
+          "note": "versgemalen",
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Mosterd-tijmsaus",
+          "note": "restant van de kipdijfilet",
+          "scalable": false,
+          "inVoorraad": false
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "RVS koekenpan",
+    "Gietijzeren skillet",
+    "Gietijzeren braadpan (voor frituren)",
+    "Steelpannetje (voor de saus)",
+    "Schuimspaan en keukenpapier",
+    "Vleestang en eventueel kernthermometer"
+  ],
+  "miseEnPlace": [
+    "Haal de steaks ruim op tijd uit de koelkast zodat ze op kamertemperatuur komen en dep ze vlak voor het bakken kurkdroog.",
+    "Haal de sperziebonen af, blancheer ze kort in gezouten kokend water en giet af.",
+    "Wikkel bundeltjes sperziebonen strak in het ontbijtspek.",
+    "Zet de borden vast klaar op een warme plek (of in een lage oven op 60 °C)."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Olie verhitten en eerste frituurronde",
+      "tekst": "Verhit de frituurolie in de gietijzeren braadpan tot 160 °C. Bak de frietjes in porties voor tot ze zacht zijn maar nog nauwelijks kleuren. Laat uitlekken op keukenpapier.",
+      "minutenVoorServeren": 40
+    },
+    {
+      "stap": 2,
+      "titel": "Sperziebonen in spek aanzetten",
+      "tekst": "Zet de gietijzeren skillet op middelhoog vuur en bak de spekbundeltjes met de naad naar beneden rondom goudbruin en krokant. Draai het vuur daarna heel laag om ze warm te houden.",
+      "minutenVoorServeren": 25
+    },
+    {
+      "stap": 3,
+      "titel": "Olie opstoken en saus verwarmen",
+      "tekst": "Verwarm de overgebleven mosterd-tijmsaus heel zachtjes in een steelpannetje (niet laten koken). Verhoog het vuur onder de gietijzeren braadpan zodat de frituurolie richting 180 °C gaat.",
+      "minutenVoorServeren": 15
+    },
+    {
+      "stap": 4,
+      "titel": "Steak bakken in de RVS pan",
+      "tekst": "Verhit de RVS pan goed heet met een scheutje neutrale bakolie. Bestrooi de steaks met zout en bak ze kort en krachtig rondom diepbruin. Zet het vuur lager, voeg de roomboter, gekneusd knoflook en verse tijm toe en bedruip (arroseer) de steaks continu tot je gewenste garing.",
+      "minutenVoorServeren": 10
+    },
+    {
+      "stap": 5,
+      "titel": "Steak laten rusten & frietjes afbakken",
+      "tekst": "Haal de steaks uit de pan en laat ze losjes onder folie rusten. Bak intussen de frietjes in de hete braadpan (180 °C) in enkele minuten goudbruin en knapperig. Bestrooi direct na het uitlekken met grof zeezout.",
+      "minutenVoorServeren": 5
+    },
+    {
+      "stap": 6,
+      "titel": "Serveren als een kerstdiner",
+      "tekst": "Roer een lepeltje van het rustvocht van de steak door de warme mosterd-tijmsaus. Leg de sperziebonen in spek en de steak op de voorverwarmde borden, maal er zwarte peper over en serveer met de knapperige frietjes en de saus in een apart kannetje.",
+      "minutenVoorServeren": 0
+    }
+  ]
+}

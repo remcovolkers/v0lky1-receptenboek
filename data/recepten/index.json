@@ -608,6 +608,21 @@
       "basisPersonen": 4,
       "bereidingstijd": "ca. 15 min (+ 1 uur opstijven)",
       "extraKostenSchatting": 16.75
+    },
+    {
+      "id": "kerst-steak-friet-sperziebonen",
+      "bestand": "kerst-steak-friet-sperziebonen.json",
+      "titel": "Kerst-Steak met Sperziebonen in Spek & Huisgemaakte Friet",
+      "categorie": "Vlees & Kip",
+      "keukens": [
+        "Frans",
+        "Hollands"
+      ],
+      "effort": "Gemiddeld",
+      "rol": "hoofdgerecht",
+      "basisPersonen": 2,
+      "bereidingstijd": "45 min",
+      "extraKostenSchatting": 21.75
     }
   ]
 }
