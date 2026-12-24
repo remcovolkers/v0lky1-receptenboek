@@ -623,6 +623,20 @@
       "basisPersonen": 2,
       "bereidingstijd": "45 min",
       "extraKostenSchatting": 21.75
+    },
+    {
+      "id": "sperziebonen-in-spek",
+      "bestand": "sperziebonen-in-spek.json",
+      "titel": "Sperziebonen in Spek",
+      "categorie": "Bijgerechten & Borrel",
+      "keukens": [
+        "Hollands"
+      ],
+      "effort": "Laag",
+      "rol": "bijgerecht",
+      "basisPersonen": 4,
+      "bereidingstijd": "30 min",
+      "extraKostenSchatting": 4.25
     }
   ]
 }

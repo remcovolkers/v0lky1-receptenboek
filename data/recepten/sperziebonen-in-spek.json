@@ -1,0 +1,138 @@
+{
+  "id": "sperziebonen-in-spek",
+  "titel": "Sperziebonen in Spek",
+  "categorie": "Bijgerechten & Borrel",
+  "keukens": [
+    "Hollands"
+  ],
+  "effort": "Laag",
+  "rol": "bijgerecht",
+  "basisPersonen": 4,
+  "bereidingstijd": "30 min",
+  "extraKostenSchatting": 4.25,
+  "boodschappen": [
+    {
+      "afdeling": "Vers (Groente & Fruit)",
+      "items": [
+        {
+          "amount": 500,
+          "unit": "gram",
+          "name": "Sperziebonen",
+          "note": "vers",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Vleeswaren & Gevogelte",
+      "items": [
+        {
+          "amount": 16,
+          "unit": "plakken",
+          "name": "Ontbijtspek",
+          "note": "dun gesneden",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
+    },
+    {
+      "afdeling": "Zuivel & Koeling",
+      "items": [
+        {
+          "amount": 30,
+          "unit": "gram",
+          "name": "Roomboter",
+          "note": "gesmolten",
+          "scalable": true,
+          "inVoorraad": true
+        }
+      ]
+    },
+    {
+      "afdeling": "Kruidenierswaren",
+      "items": [
+        {
+          "amount": 1.5,
+          "unit": "el",
+          "name": "Honing",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 1,
+          "unit": "tl",
+          "name": "Mosterd",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": 0.5,
+          "unit": "tl",
+          "name": "Knoflookpoeder",
+          "note": null,
+          "scalable": true,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zout",
+          "note": "naar smaak, voor het kookwater",
+          "scalable": false,
+          "inVoorraad": true
+        },
+        {
+          "amount": null,
+          "unit": null,
+          "name": "Zwarte peper",
+          "note": "naar smaak",
+          "scalable": false,
+          "inVoorraad": true
+        }
+      ]
+    }
+  ],
+  "keukengerei": [
+    "Kookpan",
+    "Vergiet",
+    "Ovenschaal of bakplaat",
+    "Bakpapier",
+    "Klein kommetje",
+    "Kwastje"
+  ],
+  "miseEnPlace": [
+    "Verwarm de oven voor op 200 °C en bekleed een bakplaat met bakpapier.",
+    "Dop de sperziebonen en spoel ze schoon onder koud water.",
+    "Smelt de roomboter in een klein kommetje en roer de honing, mosterd, knoflookpoeder en zwarte peper erdoor."
+  ],
+  "bereidingswijze": [
+    {
+      "stap": 1,
+      "titel": "Sperziebonen voorkoken",
+      "tekst": "Breng een pan met ruim water en zout aan de kook. Kook de sperziebonen in ongeveer 5 minuten beetgaar. Giet ze af in een vergiet en spoel ze direct koud af zodat ze mooi groen blijven.",
+      "minutenVoorServeren": 25
+    },
+    {
+      "stap": 2,
+      "titel": "Bundeltjes wikkelen",
+      "tekst": "Verdeel de gekookte sperziebonen in nette bosjes. Wikkel om elk bosje strak een plak ontbijtspek en leg de bundeltjes met de naad naar beneden op de bakplaat.",
+      "minutenVoorServeren": 18
+    },
+    {
+      "stap": 3,
+      "titel": "Glazuur aanbrengen",
+      "tekst": "Bestrijk het ontbijtspek en de uiteinden van de sperziebonen royaal met het honing-mosterd-botermengsel.",
+      "minutenVoorServeren": 14
+    },
+    {
+      "stap": 4,
+      "titel": "Bakken in de oven",
+      "tekst": "Schuif de bakplaat in het midden van de oven en bak de bundeltjes in 12 tot 15 minuten goudbruin en krokant. Serveer direct warm.",
+      "minutenVoorServeren": 0
+    }
+  ]
+}
