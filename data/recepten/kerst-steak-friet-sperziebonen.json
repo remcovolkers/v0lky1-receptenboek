@@ -16,22 +16,6 @@
       "afdeling": "Vers (Groente & Fruit)",
       "items": [
         {
-          "amount": 300,
-          "unit": "g",
-          "name": "Sperziebonen",
-          "note": "vers, afgehaald",
-          "scalable": true,
-          "inVoorraad": false
-        },
-        {
-          "amount": 500,
-          "unit": "g",
-          "name": "Frites",
-          "note": "koelvers of zelfgesneden",
-          "scalable": true,
-          "inVoorraad": false
-        },
-        {
           "amount": 2,
           "unit": "teentjes",
           "name": "Knoflook",
@@ -57,14 +41,6 @@
           "unit": "stuks",
           "name": "Biefstuk of ribeye",
           "note": "ca. 200 g per stuk",
-          "scalable": true,
-          "inVoorraad": false
-        },
-        {
-          "amount": 100,
-          "unit": "g",
-          "name": "Ontbijtspek",
-          "note": "dunne plakken",
           "scalable": true,
           "inVoorraad": false
         }
@@ -135,11 +111,23 @@
           "inVoorraad": false
         }
       ]
+    },
+    {
+      "afdeling": "Diepvries",
+      "items": [
+        {
+          "name": "Diepvriesfriet",
+          "amount": 500,
+          "unit": "g",
+          "note": "om in één keer af te bakken",
+          "scalable": true,
+          "inVoorraad": false
+        }
+      ]
     }
   ],
   "keukengerei": [
     "RVS koekenpan",
-    "Gietijzeren skillet",
     "Gietijzeren braadpan (voor frituren)",
     "Steelpannetje (voor de saus)",
     "Schuimspaan en keukenpapier",
@@ -147,45 +135,37 @@
   ],
   "miseEnPlace": [
     "Haal de steaks ruim op tijd uit de koelkast zodat ze op kamertemperatuur komen en dep ze vlak voor het bakken kurkdroog.",
-    "Haal de sperziebonen af, blancheer ze kort in gezouten kokend water en giet af.",
-    "Wikkel bundeltjes sperziebonen strak in het ontbijtspek.",
-    "Zet de borden vast klaar op een warme plek (of in een lage oven op 60 °C)."
+    "Verwarm de oven voor op 160 °C voor het doorgaren van de steak en zet een rooster met bakplaat klaar."
   ],
   "bereidingswijze": [
     {
       "stap": 1,
-      "titel": "Olie verhitten en eerste frituurronde",
-      "tekst": "Verhit de frituurolie in de gietijzeren braadpan tot 160 °C. Bak de frietjes in porties voor tot ze zacht zijn maar nog nauwelijks kleuren. Laat uitlekken op keukenpapier.",
-      "minutenVoorServeren": 40
+      "titel": "Olie verhitten voor diepvriesfriet",
+      "tekst": "Verhit de frituurolie in de gietijzeren braadpan tot 180 °C voor het straks in één keer afbakken van de diepvriesfriet.",
+      "minutenVoorServeren": 30
     },
     {
       "stap": 2,
-      "titel": "Sperziebonen in spek aanzetten",
-      "tekst": "Zet de gietijzeren skillet op middelhoog vuur en bak de spekbundeltjes met de naad naar beneden rondom goudbruin en krokant. Draai het vuur daarna heel laag om ze warm te houden.",
-      "minutenVoorServeren": 25
+      "titel": "Saus verwarmen",
+      "tekst": "Verwarm de overgebleven mosterd-tijmsaus heel zachtjes in een steelpannetje (niet laten koken).",
+      "minutenVoorServeren": 15
     },
     {
       "stap": 3,
-      "titel": "Olie opstoken en saus verwarmen",
-      "tekst": "Verwarm de overgebleven mosterd-tijmsaus heel zachtjes in een steelpannetje (niet laten koken). Verhoog het vuur onder de gietijzeren braadpan zodat de frituurolie richting 180 °C gaat.",
+      "titel": "Steak aanbakken en doorgaren in de oven",
+      "tekst": "Verhit de RVS pan goed heet met een scheutje neutrale bakolie. Bestrooi de steaks met zout en bak ze kort en krachtig rondom diepbruin. Zet het vuur lager, voeg roomboter, gekneusd knoflook en verse tijm toe en bedruip (arroseer) kort. Schuif de steaks daarna in de oven op 160 °C tot je gewenste kerntemperatuur is bereikt.",
       "minutenVoorServeren": 15
     },
     {
       "stap": 4,
-      "titel": "Steak bakken in de RVS pan",
-      "tekst": "Verhit de RVS pan goed heet met een scheutje neutrale bakolie. Bestrooi de steaks met zout en bak ze kort en krachtig rondom diepbruin. Zet het vuur lager, voeg de roomboter, gekneusd knoflook en verse tijm toe en bedruip (arroseer) de steaks continu tot je gewenste garing.",
-      "minutenVoorServeren": 10
-    },
-    {
-      "stap": 5,
-      "titel": "Steak laten rusten & frietjes afbakken",
-      "tekst": "Haal de steaks uit de pan en laat ze losjes onder folie rusten. Bak intussen de frietjes in de hete braadpan (180 °C) in enkele minuten goudbruin en knapperig. Bestrooi direct na het uitlekken met grof zeezout.",
+      "titel": "Steak laten rusten & diepvriesfriet bakken",
+      "tekst": "Haal de steaks uit de oven en laat ze losjes onder folie rusten. Bak intussen de diepvriesfriet in de hete frituurolie (180 °C) in enkele minuten goudbruin en knapperig. Bestrooi direct na het uitlekken met grof zeezout.",
       "minutenVoorServeren": 5
     },
     {
-      "stap": 6,
-      "titel": "Serveren als een kerstdiner",
-      "tekst": "Roer een lepeltje van het rustvocht van de steak door de warme mosterd-tijmsaus. Leg de sperziebonen in spek en de steak op de voorverwarmde borden, maal er zwarte peper over en serveer met de knapperige frietjes en de saus in een apart kannetje.",
+      "stap": 5,
+      "titel": "Serveren",
+      "tekst": "Roer een lepeltje van het rustvocht van de steak door de warme mosterd-tijmsaus. Serveer de steak met de knapperige diepvriesfriet en de saus in een apart kannetje.",
       "minutenVoorServeren": 0
     }
   ]
